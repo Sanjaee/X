@@ -162,7 +162,9 @@ export function UpgradeModal() {
     remaining: 10,
   });
   const [contactType, setContactType] = useState<'email' | 'whatsapp'>('email');
-  const [contactValue, setContactValue] = useState<string>('');
+  const [emailContact, setEmailContact] = useState<string>('');
+  const [whatsappContact, setWhatsappContact] = useState<string>('');
+  const contactValue = contactType === 'email' ? emailContact : whatsappContact;
   const [manualTxHash, setManualTxHash] = useState<string>('');
   const [proofImageUrl, setProofImageUrl] = useState<string>('');
   const [isUploadingProof, setIsUploadingProof] = useState(false);
@@ -271,7 +273,7 @@ export function UpgradeModal() {
       // Load manual payment quota & wallets + check active pending proof
       if (currentUser) {
         setCheckingManualQueue(true);
-        setContactValue((prev) => prev || currentUser.email || '');
+        setEmailContact((prev) => prev || currentUser.email || '');
         apiRequest<{
           used: number;
           limit: number;
@@ -1360,7 +1362,10 @@ export function UpgradeModal() {
                         <div className="grid grid-cols-2 gap-2 mb-2">
                           <button
                             type="button"
-                            onClick={() => setContactType('email')}
+                            onClick={() => {
+                              setContactType('email');
+                              setManualError(null);
+                            }}
                             className={cn(
                               'py-2 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition-all',
                               contactType === 'email'
@@ -1372,7 +1377,10 @@ export function UpgradeModal() {
                           </button>
                           <button
                             type="button"
-                            onClick={() => setContactType('whatsapp')}
+                            onClick={() => {
+                              setContactType('whatsapp');
+                              setManualError(null);
+                            }}
                             className={cn(
                               'py-2 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition-all',
                               contactType === 'whatsapp'
@@ -1385,13 +1393,22 @@ export function UpgradeModal() {
                         </div>
                         <input
                           type={contactType === 'email' ? 'email' : 'tel'}
+                          inputMode={contactType === 'email' ? 'email' : 'tel'}
                           placeholder={
                             contactType === 'email'
                               ? 'Enter your email address (e.g. you@example.com)'
                               : 'Enter your WhatsApp number (e.g. +6281234567890)'
                           }
                           value={contactValue}
-                          onChange={(e) => setContactValue(e.target.value)}
+                          onChange={(e) => {
+                            if (contactType === 'email') {
+                              setEmailContact(e.target.value);
+                            } else {
+                              // Keep only valid phone number characters when WhatsApp is selected
+                              const cleaned = e.target.value.replace(/[^0-9+\-\s()]/g, '');
+                              setWhatsappContact(cleaned);
+                            }
+                          }}
                           className="w-full px-3 py-2 bg-black/50 border border-[#2f3336] rounded-xl text-xs text-white placeholder-gray-500 outline-none focus:border-[#1d9bf0]"
                         />
                       </div>

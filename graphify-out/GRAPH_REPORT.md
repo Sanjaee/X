@@ -4,21 +4,21 @@
 - cluster-only mode — file stats not available
 
 ## Summary
-- 1513 nodes · 3875 edges · 206 communities (54 shown, 152 thin omitted)
+- 1513 nodes · 3875 edges · 208 communities (56 shown, 152 thin omitted)
 - Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 106 edges (avg confidence: 0.8)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `b4c32af2`
+- Built from commit: `d1c4351c`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
-- MemoryRepository
 - PostgresRepository
 - models.go
 - T
 - Handler
+- Context
 - MockCandidateProvider
 - index.ts
 - search/page.tsx
@@ -26,6 +26,7 @@
 - Context
 - .CheckoutSubscription
 - PhotoViewerModal.tsx
+- MemoryRepository
 - sidebar.tsx
 - Context
 - writeJSON
@@ -56,17 +57,16 @@
 - .GetActiveSubscription
 - MembershipPlan
 - .GetTrendingTopics
-- MediaObject
 - route.ts
 - TopLoadingBar.tsx
 - config.go
+- PaymentOrder
 - .GetActiveSubscription
 - manual_payments.go
-- Notification
 - Permission
 - .GetAdminPosts
 - middleware.ts
-- FollowRequest
+- .GetMediaObjectByID
 - test_all_apis.py
 - next.config.js
 - next-env.d.ts
@@ -76,6 +76,7 @@
 - .MarkOutboxEventFailed
 - backup-db.sh
 - monitoring.sh
+- main
 - Conn
 - CounterReconciliationResult
 - FeedFeedback
@@ -219,6 +220,8 @@
 10. `MemoryRepository` - 21 edges
 
 ## Surprising Connections (you probably didn't know these)
+- `main()` --calls--> `Handler`  [INFERRED]
+  services/api/cmd/server/main.go → services/api/internal/handler/handler.go
 - `setupTestRouter()` --calls--> `AuthMiddleware()`  [INFERRED]
   services/api/internal/handler/handler_test.go → services/api/internal/middleware/middleware.go
 - `setupTestApp()` --calls--> `AuthMiddleware()`  [INFERRED]
@@ -227,33 +230,31 @@
   services/api/internal/handler/social_messaging_test.go → services/api/internal/realtime/hub.go
 - `RateLimiter()` --calls--> `GetUserFromContext()`  [INFERRED]
   services/api/internal/middleware/ratelimit.go → services/api/internal/middleware/middleware.go
-- `BenchmarkScoringEngine()` --calls--> `DefaultRankingWeights()`  [INFERRED]
-  services/api/internal/recommendation/engine_test.go → services/api/internal/domain/models.go
 
 ## Import Cycles
 - None detected.
 
-## Communities (206 total, 152 thin omitted)
+## Communities (208 total, 152 thin omitted)
 
-### Community 0 - "MemoryRepository"
-Cohesion: 0.06
-Nodes (13): Conversation, PaymentOrder, RWMutex, Community, CommunityJoinRequest, CommunityMember, CommunityRule, Context (+5 more)
+### Community 0 - "PostgresRepository"
+Cohesion: 0.07
+Nodes (5): DB, Context, Message, PostgresRepository, UUID
 
-### Community 1 - "PostgresRepository"
-Cohesion: 0.06
-Nodes (6): DB, Context, MediaObject, Message, PostgresRepository, UUID
-
-### Community 2 - "models.go"
+### Community 1 - "models.go"
 Cohesion: 0.07
 Nodes (68): AdminOverview, AdminPostFilter, AuditLog, Community, CommunityInvitation, CommunityJoinRequest, CommunityMember, CommunityPost (+60 more)
 
-### Community 3 - "T"
+### Community 2 - "T"
 Cohesion: 0.07
 Nodes (61): CryptoGateway, Hub, MediaService, Mux, Repository, Repository, setupTestFullAdminRouter(), TestAdminPostModerationAndAuditLogging() (+53 more)
 
-### Community 4 - "Handler"
+### Community 3 - "Handler"
 Cohesion: 0.09
-Nodes (4): Handler, Request, ResponseWriter, main()
+Nodes (3): Handler, Request, ResponseWriter
+
+### Community 4 - "Context"
+Cohesion: 0.06
+Nodes (3): Conversation, Context, UUID
 
 ### Community 5 - "MockCandidateProvider"
 Cohesion: 0.06
@@ -283,99 +284,103 @@ Nodes (28): CryptoInvoice, CryptoOperation, Handler, CheckoutRequest, Logger, co
 Cohesion: 0.09
 Nodes (19): metadata, ComposerProvider(), AppShell(), MediaDetailSidebar(), MediaViewerContext, MediaViewerContextType, MediaViewerProvider(), useMediaViewer() (+11 more)
 
-### Community 12 - "sidebar.tsx"
+### Community 12 - "MemoryRepository"
+Cohesion: 0.08
+Nodes (13): FollowRequest, MediaObject, Notification, RWMutex, Community, CommunityJoinRequest, CommunityMember, CommunityRule (+5 more)
+
+### Community 13 - "sidebar.tsx"
 Cohesion: 0.10
 Nodes (29): react, AdminSidebar(), AdminSidebarProps, AdminTabKey, AdminSiteHeader(), AdminSiteHeaderProps, TAB_TITLES, Badge() (+21 more)
 
-### Community 13 - "Context"
+### Community 14 - "Context"
 Cohesion: 0.13
 Nodes (13): Community, CommunityJoinRequest, CommunityMember, CommunityRule, CreateCommunityRequest, ReviewJoinRequestPayload, UpdateCommunityRequest, UpdateMemberRolePayload (+5 more)
 
-### Community 14 - "writeJSON"
+### Community 15 - "writeJSON"
 Cohesion: 0.17
 Nodes (5): Handler, Request, ResponseWriter, writeError(), writeJSON()
 
-### Community 15 - "CryptoGateway"
+### Community 16 - "CryptoGateway"
 Cohesion: 0.11
 Nodes (17): Client, Config, Image, MediaService, CryptoCurrency, CryptoGateway, CryptoInvoice, CryptoOperation (+9 more)
 
-### Community 16 - "Context"
+### Community 17 - "Context"
 Cohesion: 0.17
 Nodes (9): Community, CommunityJoinRequest, CommunityMember, CommunityRule, Context, Post, MemoryRepository, Time (+1 more)
 
-### Community 17 - "[postId]/page.tsx"
+### Community 18 - "[postId]/page.tsx"
 Cohesion: 0.13
 Nodes (18): StagedFile, ComposerContext, ComposerContextValue, ComposerErrorModal(), ComposerErrorModalProps, MediaUrlInputModal(), MediaUrlInputModalProps, PostComposerProps (+10 more)
 
-### Community 18 - "compilerOptions"
+### Community 19 - "compilerOptions"
 Cohesion: 0.07
 Nodes (26): compilerOptions, allowJs, esModuleInterop, incremental, isolatedModules, jsx, lib, module (+18 more)
 
-### Community 19 - "Hub"
+### Community 20 - "Hub"
 Cohesion: 0.16
 Nodes (13): RawMessage, Client, Hub, InboundEvent, OutboundEvent, Conn, Context, Request (+5 more)
 
-### Community 20 - "Post"
+### Community 21 - "Post"
 Cohesion: 0.17
 Nodes (3): FeedCursor, Rows, Post
 
-### Community 21 - "api.ts"
+### Community 22 - "api.ts"
 Cohesion: 0.20
 Nodes (14): AuthModalProps, RightSidebarProps, RecentSearchItem, SearchBarDropdown(), SearchBarDropdownProps, SuggestionData, apiRequest(), getApiBase() (+6 more)
 
-### Community 22 - "User"
+### Community 23 - "User"
 Cohesion: 0.19
 Nodes (12): SearchPostsResponse, SearchUsersResponse, ConfirmModal(), ConfirmModalProps, PostCard(), PostCardProps, MediaDetailSidebarProps, VirtualizedFeedProps (+4 more)
 
-### Community 23 - "totp.go"
+### Community 24 - "totp.go"
 Cohesion: 0.17
 Nodes (15): mfaTokenPayload, buildOTPAuthURL(), checkTOTPWindow(), computeTOTPCode(), createMFAToken(), fetchNetworkTime(), generateDeterministicBackupCodes(), generateRecoverySeedPhrase() (+7 more)
 
-### Community 26 - "UserNameWithRole.tsx"
+### Community 27 - "UserNameWithRole.tsx"
 Cohesion: 0.16
 Nodes (13): EditProfileModal(), EditProfileModalProps, NAME_STYLE_PRESETS, TwoFactorManager(), TwoFactorManagerProps, buildCustomNameInlineStyle(), parseCustomNameStyle(), UserNameWithRole() (+5 more)
 
-### Community 27 - "UpgradeModal.tsx"
+### Community 28 - "UpgradeModal.tsx"
 Cohesion: 0.16
 Nodes (13): VerifiedBadge(), VerifiedBadgeProps, CryptoCurrencyOption, num(), ParsedRolePlan, PaymentOrderStatus, ROLE_METADATA, UpgradeModal() (+5 more)
 
-### Community 28 - "FeedSkeleton.tsx"
+### Community 29 - "FeedSkeleton.tsx"
 Cohesion: 0.19
 Nodes (4): FeedSkeleton(), PostCardSkeleton(), PostDetailSkeleton(), ProfileSkeleton()
 
-### Community 29 - "components.json"
+### Community 30 - "components.json"
 Cohesion: 0.14
 Nodes (13): aliases, components, ui, utils, rsc, $schema, style, tailwind (+5 more)
 
-### Community 30 - "admin.go"
+### Community 31 - "admin.go"
 Cohesion: 0.16
 Nodes (13): AdminDeletePostRequest, AssignMembershipRequest, CreateRoleRequest, SetPermissionsRequest, SetPlanEntitlementsRequest, UpdatePlanRequest, UpdatePostModerationRequest, UpdateRoleRequest (+5 more)
 
-### Community 32 - "OtherSkeletons.tsx"
+### Community 33 - "OtherSkeletons.tsx"
 Cohesion: 0.23
 Nodes (3): ExploreSkeleton(), MessagesSkeleton(), NotificationsSkeleton()
 
-### Community 33 - "qrcode.tsx"
+### Community 34 - "qrcode.tsx"
 Cohesion: 0.24
 Nodes (11): ALIGNMENT_PATTERNS, EC_CODEWORDS_L, encodeQRMatrix(), GF_EXP, GF_LOG, gfMul(), NUM_BLOCKS_L, QRCodeSVG() (+3 more)
 
-### Community 35 - "handler.go"
+### Community 36 - "handler.go"
 Cohesion: 0.20
 Nodes (9): CreatePostRequest, FeedFeedbackRequest, FeedImpressionsRequest, GoogleAuthRequest, LoginRequest, RegisterRequest, SimulatePaymentRequest, UpdatePostRequest (+1 more)
 
-### Community 37 - "VideoControls.tsx"
+### Community 38 - "VideoControls.tsx"
 Cohesion: 0.31
 Nodes (7): formatTime(), SPEED_OPTIONS, VideoControls(), VideoControlsProps, formatTime(), VideoProgressBar(), VideoProgressBarProps
 
-### Community 38 - "Engine"
+### Community 39 - "Engine"
 Cohesion: 0.31
 Nodes (7): DiversityReranker, FeedOptions, FeedResult, CandidateProvider, Engine, Context, NewEngine()
 
-### Community 39 - "Duration"
+### Community 40 - "Duration"
 Cohesion: 0.25
 Nodes (5): Duration, memoryLimiter, Mutex, Time, RateLimiter()
 
-### Community 43 - ".GetTrendingTopics"
+### Community 44 - ".GetTrendingTopics"
 Cohesion: 0.29
 Nodes (3): categorizeTopic(), NewPostgresRepository(), TrendingTopic
 
@@ -387,7 +392,7 @@ Nodes (3): getDynamicAuthOptions(), handler(), authOptions
 Cohesion: 0.70
 Nodes (4): Config, getEnv(), getEnvInt(), Load()
 
-### Community 50 - "manual_payments.go"
+### Community 51 - "manual_payments.go"
 Cohesion: 0.50
 Nodes (4): ManualPaymentWallet, ReviewManualPaymentRequest, SubmitManualPaymentRequest, findManualWallet()
 
@@ -399,17 +404,17 @@ Nodes (4): ManualPaymentWallet, ReviewManualPaymentRequest, SubmitManualPaymentR
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `MemoryRepository` connect `MemoryRepository` to `models.go`, `T`, `AuditLog`, `Role`, `.GetActiveSubscription`, `MembershipPlan`, `MediaObject`, `Notification`, `Permission`, `FollowRequest`, `User`, `Post`?**
-  _High betweenness centrality (0.109) - this node is a cross-community bridge._
-- **Why does `NewMemoryRepository()` connect `T` to `MemoryRepository`, `models.go`?**
+- **Why does `MemoryRepository` connect `MemoryRepository` to `models.go`, `T`, `Role`, `Context`, `AuditLog`, `.GetActiveSubscription`, `MembershipPlan`, `PaymentOrder`, `Permission`, `Post`, `User`?**
+  _High betweenness centrality (0.108) - this node is a cross-community bridge._
+- **Why does `NewMemoryRepository()` connect `T` to `models.go`, `MemoryRepository`?**
   _High betweenness centrality (0.047) - this node is a cross-community bridge._
-- **Why does `Handler` connect `Handler` to `T`, `handler.go`, `Context`, `.GetPostByID`, `writeJSON`, `CryptoGateway`, `totp.go`?**
+- **Why does `Handler` connect `Handler` to `T`, `main`, `handler.go`, `Context`, `.GetPostByID`, `.GetUnreadNotificationsCount`, `writeJSON`, `CryptoGateway`, `totp.go`?**
   _High betweenness centrality (0.032) - this node is a cross-community bridge._
 - **What connects `config`, `target`, `dom` to the rest of the system?**
   _159 weakly-connected nodes found - possible documentation gaps or missing edges._
-- **Should `MemoryRepository` be split into smaller, more focused modules?**
-  _Cohesion score 0.060083594566353184 - nodes in this community are weakly interconnected._
 - **Should `PostgresRepository` be split into smaller, more focused modules?**
-  _Cohesion score 0.06253585771658061 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.06512345679012346 - nodes in this community are weakly interconnected._
 - **Should `models.go` be split into smaller, more focused modules?**
   _Cohesion score 0.06793206793206794 - nodes in this community are weakly interconnected._
+- **Should `T` be split into smaller, more focused modules?**
+  _Cohesion score 0.06924882629107981 - nodes in this community are weakly interconnected._
