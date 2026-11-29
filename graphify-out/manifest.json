@@ -60,7 +60,7 @@
     "semantic_hash": "1078e7aeca2fff125a78d7bcea8e57f0"
   },
   "apps/web/src/app/notifications/page.tsx": {
-    "mtime": 1794624701.3593075,
+    "mtime": 1795876426.9590442,
     "ast_hash": "50e0acfc6a20b32542cf971adc4aeee4",
     "semantic_hash": "50e0acfc6a20b32542cf971adc4aeee4"
   },
@@ -190,9 +190,9 @@
     "semantic_hash": "c9c8e259359693de00055bc57a6dcead"
   },
   "services/api/internal/domain/models.go": {
-    "mtime": 1795357618.190458,
-    "ast_hash": "e5e53fd14293be2986244570f3152a84",
-    "semantic_hash": "e5e53fd14293be2986244570f3152a84"
+    "mtime": 1795952629.3398426,
+    "ast_hash": "9359ff3b24288b87dfdfb06bdf2e101a",
+    "semantic_hash": "9359ff3b24288b87dfdfb06bdf2e101a"
   },
   "services/api/internal/handler/handler.go": {
     "mtime": 1795871562.3352466,
@@ -290,9 +290,9 @@
     "semantic_hash": "e463553cb959c6c9d382836a0b90f031"
   },
   "services/api/internal/repository/repository.go": {
-    "mtime": 1795101705.905311,
-    "ast_hash": "40eb8f84725445a88d93b56d165990b8",
-    "semantic_hash": "40eb8f84725445a88d93b56d165990b8"
+    "mtime": 1795952631.8291852,
+    "ast_hash": "503d424729171be515008471d6706d6d",
+    "semantic_hash": "503d424729171be515008471d6706d6d"
   },
   "services/api/internal/search/parser.go": {
     "mtime": 1792075147.5899203,
@@ -415,9 +415,9 @@
     "semantic_hash": "b11f4a1898f3e963b4db57e5ef502b22"
   },
   "services/api/cmd/server/main.go": {
-    "mtime": 1795360005.8229525,
-    "ast_hash": "c4fd0a7f64da95e8419f16e80e84bb49",
-    "semantic_hash": "c4fd0a7f64da95e8419f16e80e84bb49"
+    "mtime": 1795952709.8065705,
+    "ast_hash": "97797bec54961e9ab74f0aa3af664139",
+    "semantic_hash": "97797bec54961e9ab74f0aa3af664139"
   },
   "scripts/test-auth-flow.ps1": {
     "mtime": 1792082013.9908762,
@@ -475,9 +475,9 @@
     "semantic_hash": "7ac26849ee733950aacd00451df9b164"
   },
   "apps/web/src/app/admin/page.tsx": {
-    "mtime": 1794840699.84358,
-    "ast_hash": "d6ee98177ef42049384d301bb2adf48c",
-    "semantic_hash": "d6ee98177ef42049384d301bb2adf48c"
+    "mtime": 1795952882.1441207,
+    "ast_hash": "450512a24f3375b9a880f33ab5003dde",
+    "semantic_hash": "450512a24f3375b9a880f33ab5003dde"
   },
   "apps/web/src/components/common/TierPresentation.tsx": {
     "mtime": 1794626173.5624385,
@@ -675,9 +675,9 @@
     "semantic_hash": "343c6ca25576ca7326a768574e4c8cf9"
   },
   "apps/web/src/components/subscription/UpgradeModal.tsx": {
-    "mtime": 1794628812.1995714,
-    "ast_hash": "b5e179820fc15e3fcb52ad809b39f1cb",
-    "semantic_hash": "b5e179820fc15e3fcb52ad809b39f1cb"
+    "mtime": 1795952835.253762,
+    "ast_hash": "ce3bae5c47d7460bccb0657c3ac330d5",
+    "semantic_hash": "ce3bae5c47d7460bccb0657c3ac330d5"
   },
   "apps/web/src/components/subscription/UpgradeModalContext.tsx": {
     "mtime": 1793531721.6725962,
@@ -783,5 +783,30 @@
     "mtime": 1795871574.0548646,
     "ast_hash": "8bed1c5b866183f9eb0544bde0c611a0",
     "semantic_hash": "8bed1c5b866183f9eb0544bde0c611a0"
+  },
+  "services/api/internal/handler/manual_payments.go": {
+    "mtime": 1795952702.56226,
+    "ast_hash": "07d3aed2207bd3b8d507c8a9425bd996",
+    "semantic_hash": "07d3aed2207bd3b8d507c8a9425bd996"
+  },
+  "services/api/internal/repository/memory_manual_payments.go": {
+    "mtime": 1795952638.4174657,
+    "ast_hash": "f36c076837e572410599f50dc4d8e820",
+    "semantic_hash": "f36c076837e572410599f50dc4d8e820"
+  },
+  "services/api/internal/repository/postgres_manual_payments.go": {
+    "mtime": 1795952635.1919205,
+    "ast_hash": "9cc5c0c2e2160684d3f5aaea99087467",
+    "semantic_hash": "9cc5c0c2e2160684d3f5aaea99087467"
+  },
+  "services/api/migrations/000013_manual_payments.down.sql": {
+    "mtime": 1795952582.76801,
+    "ast_hash": "18429f160be16b4d821efe94391e831e",
+    "semantic_hash": "18429f160be16b4d821efe94391e831e"
+  },
+  "services/api/migrations/000013_manual_payments.up.sql": {
+    "mtime": 1795952580.74953,
+    "ast_hash": "6337939b44acda54d1e405ca99cf8eba",
+    "semantic_hash": "6337939b44acda54d1e405ca99cf8eba"
   }
 }

@@ -185,6 +185,7 @@ func main() {
 			pub.Get("/subscription-plans", h.GetSubscriptionPlans)
 			pub.Get("/membership/plans", h.GetMembershipPlansCatalog)
 			pub.Get("/payments/currencies", h.GetCryptoCurrencies)
+			pub.Get("/payments/manual/wallets", h.GetManualPaymentConfig)
 
 			// Social Graph public reads
 			pub.Get("/users/{username}/followers", h.GetFollowers)
@@ -291,6 +292,8 @@ func main() {
 			auth.Post("/subscriptions/orders/{orderId}/cancel", h.CancelSubscriptionOrder)
 			auth.Post("/subscriptions/{subscriptionId}/cancel", h.CancelSubscription)
 			auth.Post("/subscriptions/simulate-payment", h.SimulatePayment)
+			auth.Get("/subscriptions/manual/quota", h.GetMyManualPaymentQuota)
+			auth.Post("/subscriptions/manual", h.SubmitManualPaymentProof)
 			auth.Get("/billing/history", h.GetBillingHistory)
 
 			// Verification Application & Badges
@@ -333,6 +336,8 @@ func main() {
 				admin.Get("/admin/memberships", h.AdminGetMembershipPlans)
 				admin.Patch("/admin/memberships/{id}", h.AdminUpdateMembershipPlan)
 				admin.Put("/admin/plans/{id}/entitlements", h.AdminSetPlanEntitlements)
+				admin.Get("/admin/manual-payments", h.AdminGetManualPayments)
+				admin.Post("/admin/manual-payments/{id}/review", h.AdminReviewManualPayment)
 				admin.Post("/admin/users/{id}/membership", h.AdminAssignUserMembership)
 				admin.Delete("/admin/users/{id}/membership/{planId}", h.AdminRevokeUserMembership)
 

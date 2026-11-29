@@ -237,5 +237,13 @@ type Repository interface {
 	LinkPostToCommunity(ctx context.Context, postID, commID uuid.UUID) error
 	GetCommunityPosts(ctx context.Context, commID uuid.UUID, limit, offset int, viewerID *uuid.UUID) ([]domain.Post, error)
 	PinCommunityPost(ctx context.Context, commID, postID, modID uuid.UUID, isPinned bool) error
+
+	// Manual Crypto Payment Proofs & Monthly Rate Limiting
+	CreateManualPaymentProof(ctx context.Context, proof *domain.ManualPaymentProof) error
+	CountMonthlyManualPaymentProofs(ctx context.Context, userID uuid.UUID) (int, error)
+	GetUserManualPaymentProofs(ctx context.Context, userID uuid.UUID, limit int) ([]domain.ManualPaymentProof, error)
+	GetManualPaymentProofByID(ctx context.Context, id uuid.UUID) (*domain.ManualPaymentProof, error)
+	GetAdminManualPaymentProofs(ctx context.Context, status string, limit, offset int) ([]domain.ManualPaymentProof, error)
+	ReviewManualPaymentProof(ctx context.Context, id, reviewerID uuid.UUID, status, note string) error
 }
 

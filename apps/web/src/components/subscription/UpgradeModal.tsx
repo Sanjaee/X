@@ -14,7 +14,12 @@ import {
   XCircle,
   QrCode,
   RefreshCw,
+  Upload,
+  Mail,
+  MessageCircle,
+  ShieldCheck,
 } from 'lucide-react';
+import { QRCodeSVG } from '@/lib/qrcode';
 import { useUpgradeModal } from './UpgradeModalContext';
 import { useCurrentUser } from '@/lib/useCurrentUser';
 import { apiRequest } from '@/lib/api';
@@ -140,6 +145,31 @@ export function UpgradeModal() {
   const [loadingCoins, setLoadingCoins] = useState(false);
 
   // Checkout and Payment state
+  const [paymentMethod, setPaymentMethod] = useState<'plisio' | 'manual'>('plisio');
+  const [manualWallets, setManualWallets] = useState<
+    Array<{ coin: string; name: string; network: string; address: string }>
+  >([
+    { coin: 'SOL', name: 'Solana', network: 'Solana Network', address: 'GkcDytsCMddrPtjsuKHnfby4B5Ez2aEeMfJYCwN1X6cX' },
+    { coin: 'BTC', name: 'Bitcoin', network: 'Bitcoin (Taproot / SegWit)', address: 'bc1pxlqcy0qzgzhfqrdkfd9rthed5l4azdjsc8t3ss3wdcezfn8rcxzqjemgf0' },
+    { coin: 'ETH', name: 'Ethereum', network: 'Ethereum (ERC-20)', address: '0xa5b1D92FA97f947accFA9355B437616370F32Fc4' },
+    { coin: 'BNB', name: 'BNB', network: 'BNB Smart Chain (BEP-20)', address: '0xa5b1D92FA97f947accFA9355B437616370F32Fc4' },
+    { coin: 'XMR', name: 'Monero', network: 'Monero Network', address: 'WXMRyRZhsa19ety5erZhHg4N3xj3EVN92u94422teJp' },
+  ]);
+  const [selectedManualCoin, setSelectedManualCoin] = useState<string>('SOL');
+  const [manualQuota, setManualQuota] = useState<{ used: number; limit: number; remaining: number }>({
+    used: 0,
+    limit: 10,
+    remaining: 10,
+  });
+  const [contactType, setContactType] = useState<'email' | 'whatsapp'>('email');
+  const [contactValue, setContactValue] = useState<string>('');
+  const [manualTxHash, setManualTxHash] = useState<string>('');
+  const [proofImageUrl, setProofImageUrl] = useState<string>('');
+  const [isUploadingProof, setIsUploadingProof] = useState(false);
+  const [isSubmittingManual, setIsSubmittingManual] = useState(false);
+  const [manualSubmittedMsg, setManualSubmittedMsg] = useState<string | null>(null);
+  const [manualError, setManualError] = useState<string | null>(null);
+
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isCancelling, setIsCancelling] = useState(false);
   const [orderNotice, setOrderNotice] = useState<string | null>(null);
@@ -231,6 +261,30 @@ export function UpgradeModal() {
       setActiveOrderId(null);
       setPaymentError(null);
       setOrderNotice(null);
+      setManualSubmittedMsg(null);
+      setManualError(null);
+      setProofImageUrl('');
+      setManualTxHash('');
+
+      // Load manual payment quota & wallets
+      if (currentUser) {
+        setContactValue((prev) => prev || currentUser.email || '');
+        apiRequest<{
+          used: number;
+          limit: number;
+          remaining: number;
+          wallets?: Array<{ coin: string; name: string; network: string; address: string }>;
+        }>('/subscriptions/manual/quota')
+          .then((q) => {
+            if (typeof q?.limit === 'number') {
+              setManualQuota({ used: q.used, limit: q.limit, remaining: q.remaining });
+            }
+            if (q?.wallets && q.wallets.length > 0) {
+              setManualWallets(q.wallets);
+            }
+          })
+          .catch(() => {});
+      }
 
       // Check if user has an existing active transaction and redirect immediately
       if (currentUser) {
@@ -405,6 +459,94 @@ export function UpgradeModal() {
       }
     } catch {}
   };
+
+  // Handle manual payment proof image upload
+  const handleProofFileUpload = async (file: File) => {
+    if (!currentUser) {
+      setAuthModalOpen(true);
+      return;
+    }
+    setIsUploadingProof(true);
+    setManualError(null);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      const uploaded = await apiRequest<{ url: string }>('/media/upload', {
+        method: 'POST',
+        body: formData,
+      });
+      if (!uploaded?.url) {
+        throw new Error('Failed to upload payment proof image');
+      }
+      setProofImageUrl(uploaded.url);
+    } catch (err: any) {
+      setManualError(err?.message || 'Failed to upload proof image');
+    } finally {
+      setIsUploadingProof(false);
+    }
+  };
+
+  // Handle manual payment proof submission (max 10 attempts per 30 days)
+  const handleSubmitManualProof = async () => {
+    if (!currentUser) {
+      setAuthModalOpen(true);
+      return;
+    }
+    if (!selectedPlan) return;
+    if (manualQuota.remaining <= 0) {
+      setManualError('Monthly manual payment proof limit reached (10/10 attempts in the last 30 days).');
+      return;
+    }
+    if (!contactValue.trim()) {
+      setManualError(
+        contactType === 'email'
+          ? 'Please enter your email address for confirmation.'
+          : 'Please enter your WhatsApp number for confirmation.'
+      );
+      return;
+    }
+    if (!proofImageUrl) {
+      setManualError('Please upload a screenshot or image of your payment proof.');
+      return;
+    }
+
+    setIsSubmittingManual(true);
+    setManualError(null);
+    setManualSubmittedMsg(null);
+    try {
+      const res = await apiRequest<{
+        message: string;
+        quota?: { used: number; limit: number; remaining: number };
+      }>('/subscriptions/manual', {
+        method: 'POST',
+        body: JSON.stringify({
+          plan_id: selectedPlan.id,
+          billing_cycle: billingCycle,
+          coin: selectedManualCoin,
+          contact_type: contactType,
+          contact_value: contactValue.trim(),
+          proof_image_url: proofImageUrl,
+          tx_hash: manualTxHash.trim(),
+        }),
+      });
+      if (res?.quota) {
+        setManualQuota(res.quota);
+      }
+      setManualSubmittedMsg(
+        res?.message ||
+          `Payment proof submitted! Confirmation will be sent to your ${contactType} (${contactValue.trim()}).`
+      );
+      setProofImageUrl('');
+      setManualTxHash('');
+    } catch (err: any) {
+      setManualError(err?.message || 'Failed to submit manual payment proof.');
+    } finally {
+      setIsSubmittingManual(false);
+    }
+  };
+
+  const activeManualWallet =
+    manualWallets.find((w) => w.coin === selectedManualCoin) || manualWallets[0];
 
   const previewUserName = currentUser?.display_name || currentUser?.username || 'Username';
 
@@ -749,7 +891,44 @@ export function UpgradeModal() {
                 </div>
               )}
 
+              {/* Payment Method Tabs (Option 1: Plisio Auto | Option 2: Manual QR & Address) */}
+              <div className="grid grid-cols-2 gap-2 p-1 bg-[#16181c] border border-[#2f3336] rounded-2xl">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPaymentMethod('plisio');
+                    setManualError(null);
+                  }}
+                  className={cn(
+                    'py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-all',
+                    paymentMethod === 'plisio'
+                      ? 'bg-[#1d9bf0] text-white shadow'
+                      : 'text-gray-400 hover:text-white'
+                  )}
+                >
+                  <Wallet className="w-4 h-4" />
+                  <span>Option 1: Plisio Checkout</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPaymentMethod('manual');
+                    setPaymentError(null);
+                  }}
+                  className={cn(
+                    'py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-all',
+                    paymentMethod === 'manual'
+                      ? 'bg-[#1d9bf0] text-white shadow'
+                      : 'text-gray-400 hover:text-white'
+                  )}
+                >
+                  <QrCode className="w-4 h-4" />
+                  <span>Option 2: Manual QR / Transfer</span>
+                </button>
+              </div>
+
               {/* Two Column Layout (Image 3) */}
+              {paymentMethod === 'plisio' ? (
               <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
                 {/* Left Column: Crypto Selection & Account Info */}
                 <div className="md:col-span-7 space-y-4">
@@ -934,6 +1113,270 @@ export function UpgradeModal() {
                   </div>
                 </div>
               </div>
+              ) : (
+                /* ========================================================== */
+                /* OPTION 2: MANUAL CRYPTO TRANSFER (QR + ADDRESS + PROOF)    */
+                /* ========================================================== */
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
+                  {/* Left Column: Wallet Selection, QR Code & Contract Address */}
+                  <div className="md:col-span-6 space-y-4">
+                    <div>
+                      <label className="block text-xs font-bold uppercase tracking-wider text-gray-400 mb-2">
+                        Select Network / Coin
+                      </label>
+                      <div className="grid grid-cols-5 gap-1.5">
+                        {manualWallets.map((w) => {
+                          const isSel = selectedManualCoin === w.coin;
+                          return (
+                            <button
+                              key={w.coin}
+                              type="button"
+                              onClick={() => setSelectedManualCoin(w.coin)}
+                              className={cn(
+                                'py-2 px-1 rounded-xl border text-center transition-all',
+                                isSel
+                                  ? 'bg-[#1d9bf0]/15 border-[#1d9bf0] text-white font-extrabold'
+                                  : 'bg-[#16181c] border-[#2f3336] text-gray-400 hover:text-white hover:border-[#444a50]'
+                              )}
+                            >
+                              <div className="text-xs font-bold">{w.coin}</div>
+                              <div className="text-[9px] text-gray-400 truncate">{w.name}</div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {activeManualWallet && (
+                      <div className="bg-[#16181c] border border-[#2f3336] rounded-2xl p-4 space-y-4 text-center">
+                        <div>
+                          <div className="text-xs font-bold text-white">
+                            {activeManualWallet.name} ({activeManualWallet.coin})
+                          </div>
+                          <div className="text-[11px] text-[#71767b]">
+                            {activeManualWallet.network}
+                          </div>
+                        </div>
+
+                        {/* Scannable QR Code */}
+                        <div className="mx-auto w-44 h-44 bg-white p-2.5 rounded-2xl shadow flex items-center justify-center">
+                          <QRCodeSVG value={activeManualWallet.address} size={156} />
+                        </div>
+
+                        {/* Exact Amount Reminder */}
+                        <div className="text-xs text-gray-300">
+                          Send equivalent of{' '}
+                          <span className="font-bold text-cyan-400">
+                            $
+                            {(
+                              (billingCycle === 'annual'
+                                ? selectedPlan.annualPriceCents * 12
+                                : selectedPlan.monthlyPriceCents) / 100
+                            ).toFixed(2)}{' '}
+                            USD
+                          </span>{' '}
+                          in {activeManualWallet.coin}
+                        </div>
+
+                        {/* Copyable Wallet / Contract Address */}
+                        <div className="bg-black/40 border border-[#2f3336] rounded-xl p-3 text-left">
+                          <div className="flex items-center justify-between mb-1">
+                            <span className="text-[11px] font-bold uppercase tracking-wider text-gray-400">
+                              Wallet / Contract Address
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => copyToClipboard(activeManualWallet.address, 'address')}
+                              className="text-[11px] bg-white/10 hover:bg-white/20 text-white px-2 py-0.5 rounded flex items-center gap-1 font-semibold"
+                            >
+                              {copiedAddress ? (
+                                <>
+                                  <Check className="w-3 h-3 text-emerald-400" /> Copied
+                                </>
+                              ) : (
+                                <>
+                                  <Copy className="w-3 h-3" /> Copy
+                                </>
+                              )}
+                            </button>
+                          </div>
+                          <code className="block text-[11px] font-mono break-all text-gray-200 select-all">
+                            {activeManualWallet.address}
+                          </code>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Right Column: Upload Payment Proof Form + 10/month Rate Limit */}
+                  <div className="md:col-span-6 bg-[#16181c] border border-[#2f3336] rounded-2xl p-4 sm:p-5 flex flex-col justify-between space-y-4">
+                    <div className="space-y-4">
+                      <div className="flex items-center justify-between border-b border-[#2f3336] pb-3">
+                        <div>
+                          <span className="text-[11px] text-[#71767b] font-bold uppercase tracking-wider block">
+                            Upload Payment Proof
+                          </span>
+                          <h3 className="text-base font-extrabold text-white">
+                            {selectedPlan.name} (${((billingCycle === 'annual' ? selectedPlan.annualPriceCents * 12 : selectedPlan.monthlyPriceCents) / 100).toFixed(2)}/{billingCycle})
+                          </h3>
+                        </div>
+                        <span
+                          className={cn(
+                            'text-[10px] font-bold px-2.5 py-1 rounded-full border',
+                            manualQuota.remaining > 0
+                              ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
+                              : 'bg-red-500/10 border-red-500/30 text-red-400'
+                          )}
+                        >
+                          {manualQuota.used}/{manualQuota.limit} monthly uploads
+                        </span>
+                      </div>
+
+                      {manualSubmittedMsg && (
+                        <div className="p-3.5 bg-emerald-500/10 border border-emerald-500/30 rounded-xl text-xs text-emerald-300 space-y-1">
+                          <div className="font-bold flex items-center gap-1.5">
+                            <ShieldCheck className="w-4 h-4" /> Proof Submitted!
+                          </div>
+                          <p className="leading-relaxed">{manualSubmittedMsg}</p>
+                        </div>
+                      )}
+
+                      {manualError && (
+                        <div className="p-3 bg-red-950/40 border border-red-800 rounded-xl text-xs text-red-300">
+                          {manualError}
+                        </div>
+                      )}
+
+                      {/* Contact Channel Selector (Email or WhatsApp) */}
+                      <div>
+                        <label className="block text-xs font-bold text-gray-300 mb-1.5">
+                          Receive Confirmation Via
+                        </label>
+                        <div className="grid grid-cols-2 gap-2 mb-2">
+                          <button
+                            type="button"
+                            onClick={() => setContactType('email')}
+                            className={cn(
+                              'py-2 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition-all',
+                              contactType === 'email'
+                                ? 'bg-[#1d9bf0]/15 border-[#1d9bf0] text-white'
+                                : 'bg-black/40 border-[#2f3336] text-gray-400 hover:text-white'
+                            )}
+                          >
+                            <Mail className="w-3.5 h-3.5" /> Email
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setContactType('whatsapp')}
+                            className={cn(
+                              'py-2 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition-all',
+                              contactType === 'whatsapp'
+                                ? 'bg-emerald-500/15 border-emerald-500 text-emerald-300'
+                                : 'bg-black/40 border-[#2f3336] text-gray-400 hover:text-white'
+                            )}
+                          >
+                            <MessageCircle className="w-3.5 h-3.5" /> WhatsApp
+                          </button>
+                        </div>
+                        <input
+                          type={contactType === 'email' ? 'email' : 'tel'}
+                          placeholder={
+                            contactType === 'email'
+                              ? 'Enter your email address (e.g. you@example.com)'
+                              : 'Enter your WhatsApp number (e.g. +6281234567890)'
+                          }
+                          value={contactValue}
+                          onChange={(e) => setContactValue(e.target.value)}
+                          className="w-full px-3 py-2 bg-black/50 border border-[#2f3336] rounded-xl text-xs text-white placeholder-gray-500 outline-none focus:border-[#1d9bf0]"
+                        />
+                      </div>
+
+                      {/* Optional TX Hash */}
+                      <div>
+                        <label className="block text-xs font-bold text-gray-300 mb-1">
+                          Transaction Hash / Notes <span className="text-gray-500 font-normal">(optional)</span>
+                        </label>
+                        <input
+                          type="text"
+                          placeholder="Paste blockchain TX hash or transfer note"
+                          value={manualTxHash}
+                          onChange={(e) => setManualTxHash(e.target.value)}
+                          className="w-full px-3 py-2 bg-black/50 border border-[#2f3336] rounded-xl text-xs text-white placeholder-gray-500 outline-none focus:border-[#1d9bf0]"
+                        />
+                      </div>
+
+                      {/* Proof Image Upload */}
+                      <div>
+                        <label className="block text-xs font-bold text-gray-300 mb-1.5">
+                          Transfer Screenshot / Proof Image <span className="text-red-400">*</span>
+                        </label>
+                        <label className="flex flex-col items-center justify-center gap-2 p-3 rounded-xl border border-dashed border-[#2f3336] hover:border-[#1d9bf0] bg-black/40 cursor-pointer transition-colors">
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            disabled={isUploadingProof || manualQuota.remaining <= 0}
+                            onChange={(e) => {
+                              const file = e.target.files?.[0];
+                              if (file) handleProofFileUpload(file);
+                              e.target.value = '';
+                            }}
+                          />
+                          {isUploadingProof ? (
+                            <div className="flex items-center gap-2 text-xs text-[#1d9bf0]">
+                              <Loader2 className="w-4 h-4 animate-spin" /> Uploading image...
+                            </div>
+                          ) : proofImageUrl ? (
+                            <div className="w-full space-y-2 text-center">
+                              <img
+                                src={proofImageUrl}
+                                alt="Payment proof preview"
+                                className="max-h-28 mx-auto rounded-lg object-contain border border-[#2f3336]"
+                              />
+                              <span className="text-[11px] text-emerald-400 font-semibold block">
+                                Image uploaded! Click to replace.
+                              </span>
+                            </div>
+                          ) : (
+                            <>
+                              <Upload className="w-5 h-5 text-gray-400" />
+                              <span className="text-xs text-gray-400">
+                                Click to upload transfer receipt (PNG, JPG, WebP)
+                              </span>
+                            </>
+                          )}
+                        </label>
+                      </div>
+                    </div>
+
+                    <div className="space-y-2 pt-2">
+                      <button
+                        type="button"
+                        onClick={handleSubmitManualProof}
+                        disabled={
+                          isSubmittingManual ||
+                          isUploadingProof ||
+                          manualQuota.remaining <= 0 ||
+                          !proofImageUrl
+                        }
+                        className="w-full bg-white hover:bg-gray-200 text-black font-bold py-3 px-6 rounded-full text-sm transition-all disabled:opacity-50 flex items-center justify-center gap-2 shadow"
+                      >
+                        {isSubmittingManual ? (
+                          <>
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                            <span>Submitting Proof...</span>
+                          </>
+                        ) : (
+                          <span>Submit Payment Proof</span>
+                        )}
+                      </button>
+                      <p className="text-[10px] text-[#71767b] text-center leading-snug">
+                        Rate limit: maximum 10 proof uploads per 30 days. Our team will verify and send confirmation to your {contactType}.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           )}
 

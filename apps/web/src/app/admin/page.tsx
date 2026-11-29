@@ -67,6 +67,7 @@ type AdminTab =
   | 'posts'
   | 'roles'
   | 'memberships'
+  | 'manual_payments'
   | 'security'
   | 'monitoring'
   | 'audit';
@@ -125,6 +126,9 @@ export default function AdminDashboardPage() {
     description: string;
     price_usd: string;
   }>({ name: '', description: '', price_usd: '1.00' });
+  const [manualPayments, setManualPayments] = useState<any[]>([]);
+  const [manualFilter, setManualFilter] = useState<'pending' | 'approved' | 'rejected' | 'all'>('pending');
+  const [reviewingManualId, setReviewingManualId] = useState<string | null>(null);
 
   const queryClient = useQueryClient();
 
@@ -242,6 +246,7 @@ export default function AdminDashboardPage() {
         fetchPosts(),
         fetchSecurityEvents(),
         fetchAuditLogs(),
+        fetchManualPayments('pending'),
       ]);
     } catch (err: any) {
       setAuthStatus('denied');
@@ -326,6 +331,38 @@ export default function AdminDashboardPage() {
       setAuditLogs(res.audit_logs || []);
     } catch (err: any) {
       console.error('Failed to load audit logs', err);
+    }
+  };
+
+  const fetchManualPayments = async (status: string = manualFilter) => {
+    try {
+      const res = await apiRequest<{ manual_payments: any[] }>(
+        `/admin/manual-payments?status=${encodeURIComponent(status)}&limit=50`
+      );
+      setManualPayments(res.manual_payments || []);
+    } catch (err: any) {
+      console.error('Failed to load manual payments', err);
+    }
+  };
+
+  const handleReviewManualPayment = async (id: string, status: 'approved' | 'rejected') => {
+    setReviewingManualId(id);
+    try {
+      await apiRequest(`/admin/manual-payments/${id}/review`, {
+        method: 'POST',
+        body: JSON.stringify({
+          status,
+          review_note:
+            status === 'approved'
+              ? 'Payment verified and membership activated by owner.'
+              : 'Payment proof could not be verified.',
+        }),
+      });
+      await fetchManualPayments(manualFilter);
+    } catch (err: any) {
+      alert(err?.message || 'Failed to review manual payment');
+    } finally {
+      setReviewingManualId(null);
     }
   };
 
@@ -737,6 +774,7 @@ export default function AdminDashboardPage() {
               { id: 'posts', label: 'Post Moderation', icon: Flag },
               { id: 'roles', label: 'Roles & RBAC', icon: Key },
               { id: 'memberships', label: 'Memberships & Quotas', icon: CreditCard },
+              { id: 'manual_payments', label: 'Manual Payments', icon: CheckCircle2 },
               { id: 'security', label: 'Security Events', icon: ShieldAlert },
               { id: 'monitoring', label: 'Infrastructure', icon: Server },
               { id: 'audit', label: 'Audit Trail', icon: FileText },
@@ -1509,6 +1547,149 @@ export default function AdminDashboardPage() {
                   );
                 })}
               </div>
+            </div>
+          )}
+
+          {/* ============================================================ */}
+          {/* TAB 5B: MANUAL CRYPTO PAYMENTS VERIFICATION QUEUE            */}
+          {/* ============================================================ */}
+          {activeTab === 'manual_payments' && (
+            <div className="mt-6 space-y-5 animate-in fade-in">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-lg font-black">Manual Crypto Payment Proofs</h2>
+                  <p className="text-xs text-muted">
+                    Review uploaded transfer screenshots, contact buyers via Email/WhatsApp, and activate role memberships.
+                  </p>
+                </div>
+                <div className="flex items-center gap-1.5 bg-subtle/60 border border-border rounded-xl p-1">
+                  {(['pending', 'approved', 'rejected', 'all'] as const).map((st) => (
+                    <button
+                      key={st}
+                      onClick={() => {
+                        setManualFilter(st);
+                        fetchManualPayments(st);
+                      }}
+                      className={cn(
+                        'px-3 py-1.5 rounded-lg text-xs font-bold capitalize transition-all',
+                        manualFilter === st
+                          ? 'bg-brand text-white'
+                          : 'text-muted hover:text-foreground'
+                      )}
+                    >
+                      {st}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {manualPayments.length === 0 ? (
+                <div className="border border-border rounded-2xl p-10 text-center text-sm text-muted">
+                  No manual payment proofs found for filter "{manualFilter}".
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {manualPayments.map((mp) => (
+                    <div
+                      key={mp.id}
+                      className="border border-border rounded-2xl p-4 bg-subtle/20 flex flex-col justify-between gap-4"
+                    >
+                      <div className="space-y-3">
+                        <div className="flex items-start justify-between gap-3">
+                          <div>
+                            <div className="font-bold text-sm text-foreground">
+                              @{mp.user?.username || 'user'}{' '}
+                              <span className="text-xs text-muted font-normal">
+                                ({mp.plan_name || mp.plan_id} · ${(mp.amount_cents / 100).toFixed(2)}/{mp.billing_cycle})
+                              </span>
+                            </div>
+                            <div className="text-xs text-muted mt-0.5">
+                              Coin: <span className="font-bold text-foreground">{mp.coin}</span> ·{' '}
+                              {new Date(mp.created_at).toLocaleString()}
+                            </div>
+                          </div>
+                          <span
+                            className={cn(
+                              'text-[10px] font-extrabold uppercase px-2.5 py-1 rounded-full',
+                              mp.status === 'approved'
+                                ? 'bg-emerald-500/15 text-emerald-400'
+                                : mp.status === 'rejected'
+                                ? 'bg-red-500/15 text-red-400'
+                                : 'bg-amber-500/15 text-amber-400'
+                            )}
+                          >
+                            {mp.status}
+                          </span>
+                        </div>
+
+                        <div className="bg-background/60 border border-border rounded-xl p-2.5 text-xs space-y-1">
+                          <div>
+                            <span className="text-muted font-semibold uppercase text-[10px]">
+                              Contact ({mp.contact_type}):
+                            </span>{' '}
+                            {mp.contact_type === 'email' ? (
+                              <a
+                                href={`mailto:${mp.contact_value}`}
+                                className="text-brand font-semibold hover:underline"
+                              >
+                                {mp.contact_value}
+                              </a>
+                            ) : (
+                              <a
+                                href={`https://wa.me/${String(mp.contact_value).replace(/\D/g, '')}`}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="text-emerald-400 font-semibold hover:underline"
+                              >
+                                {mp.contact_value}
+                              </a>
+                            )}
+                          </div>
+                          {mp.tx_hash && (
+                            <div className="break-all font-mono text-[11px] text-muted">
+                              TX: {mp.tx_hash}
+                            </div>
+                          )}
+                        </div>
+
+                        {mp.proof_image_url && (
+                          <a
+                            href={mp.proof_image_url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="block rounded-xl overflow-hidden border border-border bg-black/40"
+                          >
+                            <img
+                              src={mp.proof_image_url}
+                              alt="Manual payment proof"
+                              className="w-full max-h-56 object-contain mx-auto"
+                            />
+                          </a>
+                        )}
+                      </div>
+
+                      {mp.status === 'pending' && (
+                        <div className="flex items-center gap-2 pt-2 border-t border-border">
+                          <button
+                            onClick={() => handleReviewManualPayment(mp.id, 'approved')}
+                            disabled={reviewingManualId === mp.id}
+                            className="flex-1 py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-colors disabled:opacity-50"
+                          >
+                            {reviewingManualId === mp.id ? 'Processing...' : 'Approve & Activate'}
+                          </button>
+                          <button
+                            onClick={() => handleReviewManualPayment(mp.id, 'rejected')}
+                            disabled={reviewingManualId === mp.id}
+                            className="py-2 px-3 rounded-xl border border-red-500/40 text-red-400 hover:bg-red-500/10 text-xs font-bold transition-colors disabled:opacity-50"
+                          >
+                            Reject
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           )}
 

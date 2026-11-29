@@ -748,6 +748,29 @@ type CommunityPost struct {
 	CreatedAt   time.Time  `json:"created_at"`
 }
 
+// ManualPaymentProof represents a user's submitted manual crypto transfer proof
+type ManualPaymentProof struct {
+	ID            uuid.UUID  `json:"id"`
+	UserID        uuid.UUID  `json:"user_id"`
+	User          *User      `json:"user,omitempty"`
+	PlanID        string     `json:"plan_id"`
+	PlanName      string     `json:"plan_name,omitempty"`
+	BillingCycle  string     `json:"billing_cycle"`
+	AmountCents   int        `json:"amount_cents"`
+	Coin          string     `json:"coin"`
+	WalletAddress string     `json:"wallet_address"`
+	ContactType   string     `json:"contact_type"`  // "email" or "whatsapp"
+	ContactValue  string     `json:"contact_value"` // email or WhatsApp number
+	ProofImageURL string     `json:"proof_image_url"`
+	TxHash        string     `json:"tx_hash,omitempty"`
+	Status        string     `json:"status"` // "pending", "approved", "rejected"
+	ReviewedBy    *uuid.UUID `json:"reviewed_by,omitempty"`
+	ReviewNote    string     `json:"review_note,omitempty"`
+	ReviewedAt    *time.Time `json:"reviewed_at,omitempty"`
+	CreatedAt     time.Time  `json:"created_at"`
+	UpdatedAt     time.Time  `json:"updated_at"`
+}
+
 
 
 
