@@ -5,9 +5,9 @@
     "semantic_hash": "187b4b5b507c358a018aeeadd81abe57"
   },
   "apps/web/package.json": {
-    "mtime": 1792074898.7350628,
-    "ast_hash": "dcb7ad5290e0d45991c307b11316e469",
-    "semantic_hash": "dcb7ad5290e0d45991c307b11316e469"
+    "mtime": 1795954698.7625587,
+    "ast_hash": "f6be722c19df7b6b5ec8c56391d96a6f",
+    "semantic_hash": "f6be722c19df7b6b5ec8c56391d96a6f"
   },
   "apps/web/postcss.config.js": {
     "mtime": 1791988123.7324593,
@@ -475,9 +475,9 @@
     "semantic_hash": "7ac26849ee733950aacd00451df9b164"
   },
   "apps/web/src/app/admin/page.tsx": {
-    "mtime": 1795953835.298837,
-    "ast_hash": "db2e4f1e6e0af766e4c91afb73c44ce9",
-    "semantic_hash": "db2e4f1e6e0af766e4c91afb73c44ce9"
+    "mtime": 1795954837.0073757,
+    "ast_hash": "ba4b1924acda27fa3d356eb23a5c0bea",
+    "semantic_hash": "ba4b1924acda27fa3d356eb23a5c0bea"
   },
   "apps/web/src/components/common/TierPresentation.tsx": {
     "mtime": 1794626173.5624385,
@@ -808,5 +808,50 @@
     "mtime": 1795952580.74953,
     "ast_hash": "6337939b44acda54d1e405ca99cf8eba",
     "semantic_hash": "6337939b44acda54d1e405ca99cf8eba"
+  },
+  "apps/web/components.json": {
+    "mtime": 1795954725.7842786,
+    "ast_hash": "ea021b66ce0f26f06151e66c8fed6803",
+    "semantic_hash": "ea021b66ce0f26f06151e66c8fed6803"
+  },
+  "apps/web/src/components/admin/AdminOverviewWidgets.tsx": {
+    "mtime": 1795954776.7628307,
+    "ast_hash": "755921e6371a658594a9081b76102e46",
+    "semantic_hash": "755921e6371a658594a9081b76102e46"
+  },
+  "apps/web/src/components/admin/AdminSidebar.tsx": {
+    "mtime": 1795954770.9961486,
+    "ast_hash": "6d59ccf3f045411af08a3c547f003748",
+    "semantic_hash": "6d59ccf3f045411af08a3c547f003748"
+  },
+  "apps/web/src/components/admin/AdminSiteHeader.tsx": {
+    "mtime": 1795954774.078446,
+    "ast_hash": "0df9c362e779cb088e93a57e738f982b",
+    "semantic_hash": "0df9c362e779cb088e93a57e738f982b"
+  },
+  "apps/web/src/components/ui/badge.tsx": {
+    "mtime": 1795954730.1949224,
+    "ast_hash": "3e269943d7745e8b4cb5be44b0c7ff5e",
+    "semantic_hash": "3e269943d7745e8b4cb5be44b0c7ff5e"
+  },
+  "apps/web/src/components/ui/button.tsx": {
+    "mtime": 1795954732.586904,
+    "ast_hash": "2c4286d525bb6d46bf6390e270af01d3",
+    "semantic_hash": "2c4286d525bb6d46bf6390e270af01d3"
+  },
+  "apps/web/src/components/ui/card.tsx": {
+    "mtime": 1795954728.1121745,
+    "ast_hash": "05a7070d6b9989819259aabc35b3edcb",
+    "semantic_hash": "05a7070d6b9989819259aabc35b3edcb"
+  },
+  "apps/web/src/components/ui/separator.tsx": {
+    "mtime": 1795954735.2691424,
+    "ast_hash": "75ea1c3b2c56064f1fbf143bbde1935b",
+    "semantic_hash": "75ea1c3b2c56064f1fbf143bbde1935b"
+  },
+  "apps/web/src/components/ui/sidebar.tsx": {
+    "mtime": 1795954737.420029,
+    "ast_hash": "38343f217cf8adf36781c7ae4ac39c6c",
+    "semantic_hash": "38343f217cf8adf36781c7ae4ac39c6c"
   }
 }

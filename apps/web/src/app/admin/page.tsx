@@ -60,6 +60,10 @@ import {
 import { apiRequest } from '@/lib/api';
 import { cn, formatNumber } from '@/lib/utils';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
+import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
+import { AdminSidebar } from '@/components/admin/AdminSidebar';
+import { AdminSiteHeader } from '@/components/admin/AdminSiteHeader';
+import { AdminSectionCards, AdminAreaChart } from '@/components/admin/AdminOverviewWidgets';
 
 type AdminTab =
   | 'overview'
@@ -694,89 +698,40 @@ export default function AdminDashboardPage() {
     );
   }
 
+  const handleRefreshAll = () => {
+    fetchOverview();
+    fetchSecurityEvents();
+    fetchAuditLogs();
+    fetchManualPayments(manualFilter);
+    showStatus('success', 'Refreshed live data');
+  };
+
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col">
-      {/* Top Admin Sticky Navigation Bar (Full Page Layout) */}
-      <header className="sticky top-0 z-40 w-full border-b border-border bg-background/95 backdrop-blur-md">
-        <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <Link
-              href="/"
-              className="flex items-center gap-2 p-1.5 -ml-1.5 rounded-full hover:bg-subtle transition-colors group"
-              title="Return to Main App"
-            >
-              <div className="w-9 h-9 rounded-full bg-subtle border border-border flex items-center justify-center font-black group-hover:scale-105 group-hover:border-foreground/30 transition-all p-1">
-                <img src="/LM.png" alt="LM Logo" className="w-5 h-5 object-contain" />
-              </div>
-            </Link>
+    <SidebarProvider>
+      <AdminSidebar
+        activeTab={activeTab}
+        onSelectTab={setActiveTab}
+        pendingManualCount={pendingManualCount}
+        currentUser={currentUser}
+        onRefresh={handleRefreshAll}
+        isRefreshing={refreshingOverview}
+      />
+      <SidebarInset>
+        <AdminSiteHeader
+          activeTab={activeTab}
+          ownerEmail={currentUser?.email || 'afrizaahmad18@gmail.com'}
+          onRefresh={handleRefreshAll}
+          isRefreshing={refreshingOverview}
+        />
 
-            <div className="h-6 w-px bg-border hidden sm:block" />
-
-            <div className="flex items-center gap-2.5">
-              <div className="p-2 bg-brand/10 text-brand rounded-xl">
-                <Shield className="w-5 h-5" />
-              </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <h1 className="text-base font-black tracking-tight leading-none">Platform Owner Admin Panel</h1>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-brand/15 text-brand border border-brand/30">
-                    Console
-                  </span>
-                </div>
-                <p className="text-[11px] text-muted leading-tight mt-0.5 hidden sm:block">
-                  RBAC Governance, Dynamic Limits, Posts Moderation & Security Monitoring
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 sm:gap-3">
-            <Link
-              href="/"
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-border hover:bg-subtle text-xs font-semibold text-muted hover:text-foreground transition-colors"
-            >
-              <ChevronLeft className="w-3.5 h-3.5" />
-              <span>Back to App</span>
-            </Link>
-
-            {isOwner ? (
-              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-500 text-xs font-bold">
-                <Crown className="w-3.5 h-3.5 fill-current" />
-                <span className="hidden md:inline">Verified Owner:</span>
-                <span className="font-mono text-[11px]">{currentUser?.email || 'afrizaahmad18@gmail.com'}</span>
-              </div>
-            ) : (
-              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-subtle border border-border text-muted text-xs font-semibold">
-                <ShieldAlert className="w-3.5 h-3.5" />
-                <span>Scoped Admin Access</span>
-              </div>
-            )}
-
-            <button
-              onClick={() => {
-                fetchOverview();
-                fetchSecurityEvents();
-                fetchAuditLogs();
-                showStatus('success', 'Refreshed live data');
-              }}
-              disabled={refreshingOverview}
-              className="p-2 hover:bg-subtle rounded-full text-muted hover:text-foreground transition-colors disabled:opacity-50 border border-border"
-              title="Refresh metrics"
-            >
-              <RefreshCw className={cn('w-4 h-4', refreshingOverview && 'animate-spin')} />
-            </button>
-          </div>
-        </div>
-      </header>
-
-      {/* Main Full-Width Admin Panel */}
-      <main className="flex-1 w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        {/* Main Admin Content Area */}
+        <div className="flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
 
           {/* Toast Status Notification */}
           {statusMsg && (
             <div
               className={cn(
-                'my-4 p-3 rounded-xl border text-sm flex items-center justify-between transition-all animate-in fade-in',
+                'mb-4 p-3 rounded-xl border text-sm flex items-center justify-between transition-all animate-in fade-in',
                 statusMsg.type === 'success'
                   ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
                   : 'bg-rose-500/10 border-rose-500/30 text-rose-400'
@@ -796,106 +751,14 @@ export default function AdminDashboardPage() {
             </div>
           )}
 
-          {/* Tab Navigation Navigation Bar */}
-          <div className="flex items-center gap-1 mt-6 border-b border-border overflow-x-auto no-scrollbar pb-px text-sm font-semibold">
-            {[
-              { id: 'overview', label: 'Overview', icon: Activity },
-              { id: 'users', label: 'Users', icon: Users },
-              { id: 'posts', label: 'Post Moderation', icon: Flag },
-              { id: 'roles', label: 'Roles & RBAC', icon: Key },
-              { id: 'memberships', label: 'Memberships & Quotas', icon: CreditCard },
-              {
-                id: 'manual_payments',
-                label: pendingManualCount > 0 ? `Role Purchase Queue (${pendingManualCount})` : 'Role Purchase Queue',
-                icon: CheckCircle2,
-              },
-              { id: 'security', label: 'Security Events', icon: ShieldAlert },
-              { id: 'monitoring', label: 'Infrastructure', icon: Server },
-              { id: 'audit', label: 'Audit Trail', icon: FileText },
-            ].map((tab) => {
-              const Icon = tab.icon;
-              const isActive = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  onClick={() => setActiveTab(tab.id as AdminTab)}
-                  className={cn(
-                    'flex items-center gap-2 px-4 py-3 border-b-2 transition-all whitespace-nowrap',
-                    isActive
-                      ? 'border-brand text-foreground font-bold'
-                      : 'border-transparent text-muted hover:text-foreground hover:bg-subtle/50'
-                  )}
-                >
-                  <Icon className="w-4 h-4" />
-                  <span>{tab.label}</span>
-                </button>
-              );
-            })}
-          </div>
-
           {/* ============================================================ */}
           {/* TAB 1: OVERVIEW DASHBOARD */}
           {/* ============================================================ */}
           {activeTab === 'overview' && (
-            <div className="mt-6 space-y-6 animate-in fade-in">
-              {/* KPI Top Cards */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                <div className="p-4 rounded-2xl bg-card border border-border flex flex-col justify-between">
-                  <div className="flex items-center justify-between text-muted text-xs font-bold uppercase tracking-wider">
-                    <span>Total Users</span>
-                    <Users className="w-4 h-4 text-brand" />
-                  </div>
-                  <div className="mt-3">
-                    <span className="text-2xl font-black">
-                      {overview ? formatNumber(overview.total_users) : '—'}
-                    </span>
-                    <span className="text-xs text-muted block mt-0.5">
-                      +{overview?.new_users_today || 0} registered today
-                    </span>
-                  </div>
-                </div>
-
-                <div className="p-4 rounded-2xl bg-card border border-border flex flex-col justify-between">
-                  <div className="flex items-center justify-between text-muted text-xs font-bold uppercase tracking-wider">
-                    <span>24h Active Users</span>
-                    <Activity className="w-4 h-4 text-emerald-400" />
-                  </div>
-                  <div className="mt-3">
-                    <span className="text-2xl font-black">
-                      {overview ? formatNumber(overview.active_users_24h) : '—'}
-                    </span>
-                    <span className="text-xs text-emerald-400 block mt-0.5">Live period active</span>
-                  </div>
-                </div>
-
-                <div className="p-4 rounded-2xl bg-card border border-border flex flex-col justify-between">
-                  <div className="flex items-center justify-between text-muted text-xs font-bold uppercase tracking-wider">
-                    <span>Total Posts</span>
-                    <FileText className="w-4 h-4 text-purple-400" />
-                  </div>
-                  <div className="mt-3">
-                    <span className="text-2xl font-black">
-                      {overview ? formatNumber(overview.total_posts) : '—'}
-                    </span>
-                    <span className="text-xs text-muted block mt-0.5">
-                      +{overview?.posts_today || 0} posted today
-                    </span>
-                  </div>
-                </div>
-
-                <div className="p-4 rounded-2xl bg-card border border-border flex flex-col justify-between">
-                  <div className="flex items-center justify-between text-muted text-xs font-bold uppercase tracking-wider">
-                    <span>Flagged Content</span>
-                    <Flag className="w-4 h-4 text-rose-400" />
-                  </div>
-                  <div className="mt-3">
-                    <span className="text-2xl font-black text-rose-400">
-                      {overview?.flagged_posts_count ?? 0}
-                    </span>
-                    <span className="text-xs text-muted block mt-0.5">Pending moderation</span>
-                  </div>
-                </div>
-              </div>
+            <div className="space-y-6 animate-in fade-in">
+              {/* Shadcn SectionCards + Interactive Area Chart */}
+              <AdminSectionCards overview={overview} />
+              <AdminAreaChart overview={overview} />
 
               {/* System Dependency Health Grid */}
               <div>
@@ -1917,7 +1780,8 @@ export default function AdminDashboardPage() {
               </div>
             </div>
           )}
-        </main>
+        </div>
+      </SidebarInset>
 
       {/* ============================================================ */}
       {/* MODAL: POST MODERATION */}
@@ -2378,6 +2242,6 @@ export default function AdminDashboardPage() {
         variant={confirmDialog.variant}
         isLoading={confirmDialog.isLoading}
       />
-    </div>
+    </SidebarProvider>
   );
 }
