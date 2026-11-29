@@ -2,6 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import {
   Activity,
   Users,
@@ -24,27 +25,14 @@ import {
   SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
-  SidebarMenuButton,
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
 import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 import { User } from "@/types";
 
-export type AdminTabKey =
-  | "overview"
-  | "users"
-  | "posts"
-  | "roles"
-  | "memberships"
-  | "manual_payments"
-  | "security"
-  | "monitoring"
-  | "audit";
-
 interface AdminSidebarProps {
-  activeTab: AdminTabKey;
-  onSelectTab: (tab: AdminTabKey) => void;
   pendingManualCount: number;
   currentUser: User | null;
   onRefresh: () => void;
@@ -52,48 +40,36 @@ interface AdminSidebarProps {
 }
 
 export function AdminSidebar({
-  activeTab,
-  onSelectTab,
   pendingManualCount,
   currentUser,
   onRefresh,
   isRefreshing,
 }: AdminSidebarProps) {
+  const pathname = usePathname();
   const { setOpenMobile } = useSidebar();
 
-  const handleSelect = (tab: AdminTabKey) => {
-    onSelectTab(tab);
-    setOpenMobile(false);
-  };
-
-  const navMain: Array<{
-    id: AdminTabKey;
-    title: string;
-    icon: React.ComponentType<{ className?: string }>;
-    badge?: number;
-  }> = [
-    { id: "overview", title: "Overview", icon: Activity },
-    { id: "users", title: "Users", icon: Users },
-    { id: "posts", title: "Post Moderation", icon: Flag },
-    { id: "roles", title: "Roles & RBAC", icon: Key },
-    { id: "memberships", title: "Memberships & Quotas", icon: CreditCard },
+  const navMain = [
+    { href: "/admin", title: "Overview", icon: Activity },
+    { href: "/admin/users", title: "Users", icon: Users },
+    { href: "/admin/posts", title: "Post Moderation", icon: Flag },
+    { href: "/admin/roles", title: "Roles & RBAC", icon: Key },
+    { href: "/admin/memberships", title: "Memberships & Quotas", icon: CreditCard },
     {
-      id: "manual_payments",
+      href: "/admin/manual-payments",
       title: "Role Purchase Queue",
       icon: CheckCircle2,
       badge: pendingManualCount > 0 ? pendingManualCount : undefined,
     },
   ];
 
-  const navSystem: Array<{
-    id: AdminTabKey;
-    title: string;
-    icon: React.ComponentType<{ className?: string }>;
-  }> = [
-    { id: "security", title: "Security Events", icon: ShieldAlert },
-    { id: "monitoring", title: "Infrastructure", icon: Server },
-    { id: "audit", title: "Audit Trail", icon: FileText },
+  const navSystem = [
+    { href: "/admin/security", title: "Security Events", icon: ShieldAlert },
+    { href: "/admin/infrastructure", title: "Infrastructure", icon: Server },
+    { href: "/admin/audit", title: "Audit Trail", icon: FileText },
   ];
+
+  const isRouteActive = (href: string) =>
+    href === "/admin" ? pathname === "/admin" : pathname?.startsWith(href);
 
   return (
     <Sidebar>
@@ -127,23 +103,30 @@ export function AdminSidebar({
           <SidebarMenu>
             {navMain.map((item) => {
               const Icon = item.icon;
+              const active = isRouteActive(item.href);
               return (
-                <SidebarMenuItem key={item.id}>
-                  <SidebarMenuButton
-                    isActive={activeTab === item.id}
-                    onClick={() => handleSelect(item.id)}
+                <SidebarMenuItem key={item.href}>
+                  <Link
+                    href={item.href}
+                    onClick={() => setOpenMobile(false)}
+                    className={cn(
+                      "flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold transition-all",
+                      active
+                        ? "bg-foreground text-background font-bold shadow-sm"
+                        : "text-muted hover:bg-subtle hover:text-foreground"
+                    )}
                   >
                     <Icon className="w-4 h-4 shrink-0" />
                     <span className="flex-1 truncate">{item.title}</span>
                     {item.badge !== undefined && (
                       <Badge
-                        variant={activeTab === item.id ? "default" : "warning"}
+                        variant={active ? "default" : "warning"}
                         className="ml-auto px-1.5 py-0 text-[10px]"
                       >
                         {item.badge}
                       </Badge>
                     )}
-                  </SidebarMenuButton>
+                  </Link>
                 </SidebarMenuItem>
               );
             })}
@@ -155,15 +138,22 @@ export function AdminSidebar({
           <SidebarMenu>
             {navSystem.map((item) => {
               const Icon = item.icon;
+              const active = isRouteActive(item.href);
               return (
-                <SidebarMenuItem key={item.id}>
-                  <SidebarMenuButton
-                    isActive={activeTab === item.id}
-                    onClick={() => handleSelect(item.id)}
+                <SidebarMenuItem key={item.href}>
+                  <Link
+                    href={item.href}
+                    onClick={() => setOpenMobile(false)}
+                    className={cn(
+                      "flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold transition-all",
+                      active
+                        ? "bg-foreground text-background font-bold shadow-sm"
+                        : "text-muted hover:bg-subtle hover:text-foreground"
+                    )}
                   >
                     <Icon className="w-4 h-4 shrink-0" />
                     <span className="flex-1 truncate">{item.title}</span>
-                  </SidebarMenuButton>
+                  </Link>
                 </SidebarMenuItem>
               );
             })}

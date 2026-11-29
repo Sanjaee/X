@@ -262,7 +262,7 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
                 toastType = "system";
                 toastTitle = "New Role Purchase Proof";
                 toastMsg = `${actorLabel} submitted payment proof for ${payload.plan_name || payload.plan_id || "membership"}`;
-                toastLink = "/admin?tab=manual_payments";
+                toastLink = "/admin/manual-payments";
               } else if (notifType === "manual_payment_approved") {
                 toastType = "system";
                 toastTitle = "Role Purchase Approved!";

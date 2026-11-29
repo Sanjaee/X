@@ -503,7 +503,7 @@ export default function NotificationsPage() {
                         {notifType === "manual_payment_submitted" && (
                           <div className="mt-1.5">
                             <Link
-                              href="/admin?tab=manual_payments"
+                              href="/admin/manual-payments"
                               className="inline-flex items-center gap-1.5 text-[13px] text-amber-400 hover:underline font-bold"
                             >
                               Review in Role Purchase Queue →

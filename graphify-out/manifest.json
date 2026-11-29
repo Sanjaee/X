@@ -60,9 +60,9 @@
     "semantic_hash": "1078e7aeca2fff125a78d7bcea8e57f0"
   },
   "apps/web/src/app/notifications/page.tsx": {
-    "mtime": 1795953861.1546755,
-    "ast_hash": "b6362255334c2e0241778f3cc0b55584",
-    "semantic_hash": "b6362255334c2e0241778f3cc0b55584"
+    "mtime": 1795957024.9956863,
+    "ast_hash": "4d02edf5c3810fa2577f009a41556b82",
+    "semantic_hash": "4d02edf5c3810fa2577f009a41556b82"
   },
   "apps/web/src/app/page.tsx": {
     "mtime": 1794625128.6243584,
@@ -135,9 +135,9 @@
     "semantic_hash": "7be08f0749a65b7424ee97b1bd53f11b"
   },
   "apps/web/src/lib/useRealtime.tsx": {
-    "mtime": 1795953804.4489782,
-    "ast_hash": "97be3baef8a0982d41625f1ef071b2f8",
-    "semantic_hash": "97be3baef8a0982d41625f1ef071b2f8"
+    "mtime": 1795957028.017821,
+    "ast_hash": "37e6abd9cce84b6f200ff65aeca22dcc",
+    "semantic_hash": "37e6abd9cce84b6f200ff65aeca22dcc"
   },
   "apps/web/src/lib/utils.ts": {
     "mtime": 1791988180.9742856,
@@ -475,9 +475,9 @@
     "semantic_hash": "7ac26849ee733950aacd00451df9b164"
   },
   "apps/web/src/app/admin/page.tsx": {
-    "mtime": 1795956187.169965,
-    "ast_hash": "d230a2336aed9db4a8c10d76f1ba6863",
-    "semantic_hash": "d230a2336aed9db4a8c10d76f1ba6863"
+    "mtime": 1795957022.479963,
+    "ast_hash": "9385dca86aeda87fa0646fe12593023f",
+    "semantic_hash": "9385dca86aeda87fa0646fe12593023f"
   },
   "apps/web/src/components/common/TierPresentation.tsx": {
     "mtime": 1794626173.5624385,
@@ -820,14 +820,14 @@
     "semantic_hash": "755921e6371a658594a9081b76102e46"
   },
   "apps/web/src/components/admin/AdminSidebar.tsx": {
-    "mtime": 1795954770.9961486,
-    "ast_hash": "6d59ccf3f045411af08a3c547f003748",
-    "semantic_hash": "6d59ccf3f045411af08a3c547f003748"
+    "mtime": 1795956811.1052928,
+    "ast_hash": "23752891966f24fd1b9129dc1fb135dc",
+    "semantic_hash": "23752891966f24fd1b9129dc1fb135dc"
   },
   "apps/web/src/components/admin/AdminSiteHeader.tsx": {
-    "mtime": 1795954774.078446,
-    "ast_hash": "0df9c362e779cb088e93a57e738f982b",
-    "semantic_hash": "0df9c362e779cb088e93a57e738f982b"
+    "mtime": 1795956814.3852417,
+    "ast_hash": "a43828ec5f6162ae82e661cd1e90f6a6",
+    "semantic_hash": "a43828ec5f6162ae82e661cd1e90f6a6"
   },
   "apps/web/src/components/ui/badge.tsx": {
     "mtime": 1795954730.1949224,
@@ -853,5 +853,55 @@
     "mtime": 1795954737.420029,
     "ast_hash": "38343f217cf8adf36781c7ae4ac39c6c",
     "semantic_hash": "38343f217cf8adf36781c7ae4ac39c6c"
+  },
+  "apps/web/src/app/admin/audit/page.tsx": {
+    "mtime": 1795956870.9497623,
+    "ast_hash": "e9634d4443c7e4809b9af98a8d45a190",
+    "semantic_hash": "e9634d4443c7e4809b9af98a8d45a190"
+  },
+  "apps/web/src/app/admin/infrastructure/page.tsx": {
+    "mtime": 1795956868.182919,
+    "ast_hash": "f5dca365619a3cccf04fd07a665702a2",
+    "semantic_hash": "f5dca365619a3cccf04fd07a665702a2"
+  },
+  "apps/web/src/app/admin/layout.tsx": {
+    "mtime": 1795956787.8502276,
+    "ast_hash": "0a9977ae31924f4d03c9258cf1cb1093",
+    "semantic_hash": "0a9977ae31924f4d03c9258cf1cb1093"
+  },
+  "apps/web/src/app/admin/manual-payments/page.tsx": {
+    "mtime": 1795956862.3855088,
+    "ast_hash": "53016915c4702ed13b958dca6d4f480c",
+    "semantic_hash": "53016915c4702ed13b958dca6d4f480c"
+  },
+  "apps/web/src/app/admin/memberships/page.tsx": {
+    "mtime": 1795956976.65545,
+    "ast_hash": "3eea4b4b8822643028ab19659bd69b4e",
+    "semantic_hash": "3eea4b4b8822643028ab19659bd69b4e"
+  },
+  "apps/web/src/app/admin/posts/page.tsx": {
+    "mtime": 1795956970.988157,
+    "ast_hash": "879852ffc700e8ec93634a548084566d",
+    "semantic_hash": "879852ffc700e8ec93634a548084566d"
+  },
+  "apps/web/src/app/admin/roles/page.tsx": {
+    "mtime": 1795956973.8827498,
+    "ast_hash": "d8cd237967fc1393ff37d18f8764be14",
+    "semantic_hash": "d8cd237967fc1393ff37d18f8764be14"
+  },
+  "apps/web/src/app/admin/security/page.tsx": {
+    "mtime": 1795956865.48789,
+    "ast_hash": "3cd0c8dcbce3d6e896c1391098b40086",
+    "semantic_hash": "3cd0c8dcbce3d6e896c1391098b40086"
+  },
+  "apps/web/src/app/admin/users/page.tsx": {
+    "mtime": 1795956967.7151892,
+    "ast_hash": "094546cb9a64da0dbfbfd96f2bcc9427",
+    "semantic_hash": "094546cb9a64da0dbfbfd96f2bcc9427"
+  },
+  "apps/web/src/components/admin/AdminContext.tsx": {
+    "mtime": 1795956779.933115,
+    "ast_hash": "b94cf21aab61457dac7416de6bb82f16",
+    "semantic_hash": "b94cf21aab61457dac7416de6bb82f16"
   }
 }
