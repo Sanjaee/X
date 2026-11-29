@@ -120,9 +120,9 @@
     "semantic_hash": "cb67b24c5c21f9d468963513b769d296"
   },
   "apps/web/src/lib/api.ts": {
-    "mtime": 1793548672.7439625,
-    "ast_hash": "f7452166d706c4006cbd5131f008a4c5",
-    "semantic_hash": "f7452166d706c4006cbd5131f008a4c5"
+    "mtime": 1795957848.277347,
+    "ast_hash": "a14704a41e5a8628dde2961513a33cc5",
+    "semantic_hash": "a14704a41e5a8628dde2961513a33cc5"
   },
   "apps/web/src/lib/auth.ts": {
     "mtime": 1794153051.4869788,
@@ -135,9 +135,9 @@
     "semantic_hash": "7be08f0749a65b7424ee97b1bd53f11b"
   },
   "apps/web/src/lib/useRealtime.tsx": {
-    "mtime": 1795957028.017821,
-    "ast_hash": "37e6abd9cce84b6f200ff65aeca22dcc",
-    "semantic_hash": "37e6abd9cce84b6f200ff65aeca22dcc"
+    "mtime": 1795958065.660594,
+    "ast_hash": "3c3088b052565dfd8131b9fd95efe337",
+    "semantic_hash": "3c3088b052565dfd8131b9fd95efe337"
   },
   "apps/web/src/lib/utils.ts": {
     "mtime": 1791988180.9742856,
@@ -195,9 +195,9 @@
     "semantic_hash": "9359ff3b24288b87dfdfb06bdf2e101a"
   },
   "services/api/internal/handler/handler.go": {
-    "mtime": 1795871562.3352466,
-    "ast_hash": "81730cb861795f81d8a68a2ecb4ed857",
-    "semantic_hash": "81730cb861795f81d8a68a2ecb4ed857"
+    "mtime": 1795957784.0321882,
+    "ast_hash": "91a71af2d5bca74a676358587fd392f6",
+    "semantic_hash": "91a71af2d5bca74a676358587fd392f6"
   },
   "services/api/internal/handler/handler_test.go": {
     "mtime": 1791995513.6245914,
@@ -280,19 +280,19 @@
     "semantic_hash": "953cc15affc37c78174bff832cedd58c"
   },
   "services/api/internal/repository/memory.go": {
-    "mtime": 1795102205.9982255,
-    "ast_hash": "382ddeecfd108adbd290d33a4b3a5c38",
-    "semantic_hash": "382ddeecfd108adbd290d33a4b3a5c38"
+    "mtime": 1795957699.0710738,
+    "ast_hash": "94b2fe0d922fba8a4932523dad278c14",
+    "semantic_hash": "94b2fe0d922fba8a4932523dad278c14"
   },
   "services/api/internal/repository/postgres.go": {
-    "mtime": 1795357749.584172,
-    "ast_hash": "e463553cb959c6c9d382836a0b90f031",
-    "semantic_hash": "e463553cb959c6c9d382836a0b90f031"
+    "mtime": 1795957688.7463596,
+    "ast_hash": "658f469192888706d0e074b668729fe3",
+    "semantic_hash": "658f469192888706d0e074b668729fe3"
   },
   "services/api/internal/repository/repository.go": {
-    "mtime": 1795952631.8291852,
-    "ast_hash": "503d424729171be515008471d6706d6d",
-    "semantic_hash": "503d424729171be515008471d6706d6d"
+    "mtime": 1795957654.0832648,
+    "ast_hash": "4614b70048aa26fd816975d0127ac7c2",
+    "semantic_hash": "4614b70048aa26fd816975d0127ac7c2"
   },
   "services/api/internal/search/parser.go": {
     "mtime": 1792075147.5899203,
@@ -415,9 +415,9 @@
     "semantic_hash": "b11f4a1898f3e963b4db57e5ef502b22"
   },
   "services/api/cmd/server/main.go": {
-    "mtime": 1795952709.8065705,
-    "ast_hash": "97797bec54961e9ab74f0aa3af664139",
-    "semantic_hash": "97797bec54961e9ab74f0aa3af664139"
+    "mtime": 1795957753.7116196,
+    "ast_hash": "7c289c4a62e05812eceed3fd8c8e6a2f",
+    "semantic_hash": "7c289c4a62e05812eceed3fd8c8e6a2f"
   },
   "scripts/test-auth-flow.ps1": {
     "mtime": 1792082013.9908762,
@@ -485,9 +485,9 @@
     "semantic_hash": "de6b19b948ba00e0f188654295bdace6"
   },
   "services/api/internal/handler/admin.go": {
-    "mtime": 1794148676.8616498,
-    "ast_hash": "7590d54cfbbe2937d326a6b41666fc32",
-    "semantic_hash": "7590d54cfbbe2937d326a6b41666fc32"
+    "mtime": 1795957787.1146662,
+    "ast_hash": "50216cd930361755af4ef195406924cb",
+    "semantic_hash": "50216cd930361755af4ef195406924cb"
   },
   "services/api/internal/handler/rbac_quota_test.go": {
     "mtime": 1792226640.6626902,
@@ -650,9 +650,9 @@
     "semantic_hash": "b6cb46e4deaf66970e372bcfdf5e10bb"
   },
   "apps/web/src/lib/useCurrentUser.ts": {
-    "mtime": 1794155725.6324546,
-    "ast_hash": "16f9e17093bbd5566a1737ab5d0ef9db",
-    "semantic_hash": "16f9e17093bbd5566a1737ab5d0ef9db"
+    "mtime": 1795957850.6035666,
+    "ast_hash": "9e6a89aa0d5e2f3d23d252f2593c0bc4",
+    "semantic_hash": "9e6a89aa0d5e2f3d23d252f2593c0bc4"
   },
   "apps/web/src/components/profile/EditProfileModal.tsx": {
     "mtime": 1794665470.642285,
@@ -675,9 +675,9 @@
     "semantic_hash": "343c6ca25576ca7326a768574e4c8cf9"
   },
   "apps/web/src/components/subscription/UpgradeModal.tsx": {
-    "mtime": 1795956460.9814074,
-    "ast_hash": "cd5c35d092e66834099459b0180f5cb7",
-    "semantic_hash": "cd5c35d092e66834099459b0180f5cb7"
+    "mtime": 1795957887.6312304,
+    "ast_hash": "5be45d00c2c7363a26602c42dcee42ba",
+    "semantic_hash": "5be45d00c2c7363a26602c42dcee42ba"
   },
   "apps/web/src/components/subscription/UpgradeModalContext.tsx": {
     "mtime": 1793531721.6725962,
@@ -685,9 +685,9 @@
     "semantic_hash": "2afaa40210f02d5099836add464738d4"
   },
   "services/api/internal/handler/payments.go": {
-    "mtime": 1794035607.1862843,
-    "ast_hash": "99696ec7c5e2244623b3b3cd5efc731d",
-    "semantic_hash": "99696ec7c5e2244623b3b3cd5efc731d"
+    "mtime": 1795957751.4894724,
+    "ast_hash": "38e1de6003ff52ac11891ce0186fe847",
+    "semantic_hash": "38e1de6003ff52ac11891ce0186fe847"
   },
   "services/api/internal/payment/gateway.go": {
     "mtime": 1793555042.7356267,
@@ -785,9 +785,9 @@
     "semantic_hash": "8bed1c5b866183f9eb0544bde0c611a0"
   },
   "services/api/internal/handler/manual_payments.go": {
-    "mtime": 1795953706.9492724,
-    "ast_hash": "cf406ecfcaa3918972b32538eb8321ec",
-    "semantic_hash": "cf406ecfcaa3918972b32538eb8321ec"
+    "mtime": 1795957748.9267116,
+    "ast_hash": "978ee542ed49121cb267fb53c82e4af8",
+    "semantic_hash": "978ee542ed49121cb267fb53c82e4af8"
   },
   "services/api/internal/repository/memory_manual_payments.go": {
     "mtime": 1795952638.4174657,
@@ -903,5 +903,10 @@
     "mtime": 1795956779.933115,
     "ast_hash": "b94cf21aab61457dac7416de6bb82f16",
     "semantic_hash": "b94cf21aab61457dac7416de6bb82f16"
+  },
+  "services/api/internal/handler/manual_payment_refresh_test.go": {
+    "mtime": 1795957993.3177717,
+    "ast_hash": "87caae10e971eaaa6a4085f7f79a78ca",
+    "semantic_hash": "87caae10e971eaaa6a4085f7f79a78ca"
   }
 }

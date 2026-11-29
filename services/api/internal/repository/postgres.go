@@ -353,6 +353,44 @@ func (r *PostgresRepository) DeleteSession(ctx context.Context, hash string) err
 	return err
 }
 
+func (r *PostgresRepository) ListSessionTokenHashesByUser(ctx context.Context, userID uuid.UUID) ([]string, error) {
+	rows, err := r.db.QueryContext(ctx, `SELECT token_hash FROM sessions WHERE user_id = $1;`, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var hashes []string
+	for rows.Next() {
+		var h string
+		if err := rows.Scan(&h); err == nil && h != "" {
+			hashes = append(hashes, h)
+		}
+	}
+	return hashes, rows.Err()
+}
+
+func (r *PostgresRepository) RotateUserSessions(ctx context.Context, userID uuid.UUID, currentTokenHash, newTokenHash string, gracePeriod time.Duration) error {
+	graceDeadline := time.Now().Add(gracePeriod)
+	if currentTokenHash != "" {
+		_, _ = r.db.ExecContext(ctx, `
+			UPDATE sessions
+			SET expires_at = LEAST(expires_at, $1)
+			WHERE user_id = $2 AND token_hash = $3 AND expires_at > $1;
+		`, graceDeadline, userID, currentTokenHash)
+		_, err := r.db.ExecContext(ctx, `
+			DELETE FROM sessions
+			WHERE user_id = $1 AND token_hash <> $2 AND token_hash <> $3;
+		`, userID, newTokenHash, currentTokenHash)
+		return err
+	}
+	_, err := r.db.ExecContext(ctx, `
+		DELETE FROM sessions
+		WHERE user_id = $1 AND token_hash <> $2;
+	`, userID, newTokenHash)
+	return err
+}
+
 func (r *PostgresRepository) CreatePost(ctx context.Context, p *domain.Post) error {
 	tx, err := r.db.BeginTx(ctx, nil)
 	if err != nil {

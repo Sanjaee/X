@@ -405,55 +405,54 @@ func (h *Handler) GoogleAuth(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-func (h *Handler) Logout(w http.ResponseWriter, r *http.Request) {
-	token := ""
+func extractSessionToken(r *http.Request) string {
 	if cookie, err := r.Cookie("session_token"); err == nil && cookie.Value != "" {
-		token = cookie.Value
+		return cookie.Value
 	}
-	if token == "" {
-		authHeader := r.Header.Get("Authorization")
-		if strings.HasPrefix(authHeader, "Bearer ") {
-			token = strings.TrimPrefix(authHeader, "Bearer ")
-		}
+	authHeader := r.Header.Get("Authorization")
+	if strings.HasPrefix(authHeader, "Bearer ") {
+		return strings.TrimSpace(strings.TrimPrefix(authHeader, "Bearer "))
 	}
-	if token != "" {
-		hash := sha256.Sum256([]byte(token))
-		tokenHash := hex.EncodeToString(hash[:])
-		_ = h.repo.DeleteSession(r.Context(), tokenHash)
-		if h.rdb != nil {
-			_ = h.rdb.Del(r.Context(), fmt.Sprintf("session:token:%s", tokenHash)).Err()
-		}
-	}
-
-	http.SetCookie(w, &http.Cookie{
-		Name:     "session_token",
-		Value:    "",
-		Path:     "/",
-		MaxAge:   -1,
-		HttpOnly: true,
-	})
-	writeJSON(w, http.StatusOK, map[string]string{"message": "logged out"})
+	return ""
 }
 
-func (h *Handler) GetMe(w http.ResponseWriter, r *http.Request) {
-	user := middleware.GetUserFromContext(r.Context())
-	if user == nil {
-		writeError(w, http.StatusUnauthorized, "unauthorized")
+func hashSessionToken(token string) string {
+	hash := sha256.Sum256([]byte(token))
+	return hex.EncodeToString(hash[:])
+}
+
+func (h *Handler) invalidateUserCaches(ctx context.Context, userID uuid.UUID) {
+	if h.rdb == nil {
 		return
 	}
+	if hashes, err := h.repo.ListSessionTokenHashesByUser(ctx, userID); err == nil && len(hashes) > 0 {
+		keys := make([]string, 0, len(hashes))
+		for _, hash := range hashes {
+			if hash != "" {
+				keys = append(keys, fmt.Sprintf("session:token:%s", hash))
+			}
+		}
+		if len(keys) > 0 {
+			_ = h.rdb.Del(ctx, keys...).Err()
+		}
+	}
+	if u, err := h.repo.GetUserByID(ctx, userID, nil); err == nil && u != nil {
+		_ = h.rdb.Del(ctx, fmt.Sprintf("profile:user:%s", strings.ToLower(u.Username))).Err()
+	}
+}
 
-	// Idempotent owner bootstrap check for afrizaahmad18@gmail.com
+func (h *Handler) buildMePayload(ctx context.Context, user *domain.User) map[string]interface{} {
 	if strings.ToLower(strings.TrimSpace(user.Email)) == "afrizaahmad18@gmail.com" {
-		_, _ = h.repo.BootstrapOwner(r.Context(), user.Email)
+		_, _ = h.repo.BootstrapOwner(ctx, user.Email)
 		user.Role = "owner"
 	}
 
-	roles, _ := h.repo.GetUserRoles(r.Context(), user.ID)
-	perms, _ := h.repo.GetUserPermissions(r.Context(), user.ID)
-	membership, _ := h.repo.GetUserMembership(r.Context(), user.ID)
-	entitlements, _ := h.repo.GetResolvedEntitlements(r.Context(), user.ID)
+	roles, _ := h.repo.GetUserRoles(ctx, user.ID)
+	perms, _ := h.repo.GetUserPermissions(ctx, user.ID)
+	membership, _ := h.repo.GetUserMembership(ctx, user.ID)
+	entitlements, _ := h.repo.GetResolvedEntitlements(ctx, user.ID)
 
-	response := map[string]interface{}{
+	return map[string]interface{}{
 		"id":              user.ID,
 		"username":        user.Username,
 		"email":           user.Email,
@@ -480,8 +479,96 @@ func (h *Handler) GetMe(w http.ResponseWriter, r *http.Request) {
 		"entitlements":    entitlements,
 		"is_owner":        middleware.IsOwnerAccount(user),
 	}
+}
 
-	writeJSON(w, http.StatusOK, response)
+func (h *Handler) notifyUserSessionRefresh(ctx context.Context, userID uuid.UUID, reason, planID, planName string) {
+	h.invalidateUserCaches(ctx, userID)
+	if h.hub == nil {
+		return
+	}
+	payload := map[string]interface{}{
+		"reason":    reason,
+		"plan_id":   planID,
+		"plan_name": planName,
+	}
+	if u, err := h.repo.GetUserByID(ctx, userID, nil); err == nil && u != nil {
+		payload["role"] = u.Role
+		payload["user"] = h.buildMePayload(ctx, u)
+	}
+	h.hub.BroadcastToUser(userID, "session.refresh_required", payload)
+}
+
+func (h *Handler) Logout(w http.ResponseWriter, r *http.Request) {
+	token := extractSessionToken(r)
+	if token != "" {
+		tokenHash := hashSessionToken(token)
+		_ = h.repo.DeleteSession(r.Context(), tokenHash)
+		if h.rdb != nil {
+			_ = h.rdb.Del(r.Context(), fmt.Sprintf("session:token:%s", tokenHash)).Err()
+		}
+	}
+
+	http.SetCookie(w, &http.Cookie{
+		Name:     "session_token",
+		Value:    "",
+		Path:     "/",
+		MaxAge:   -1,
+		HttpOnly: true,
+	})
+	writeJSON(w, http.StatusOK, map[string]string{"message": "logged out"})
+}
+
+func (h *Handler) RefreshSession(w http.ResponseWriter, r *http.Request) {
+	actor := middleware.GetUserFromContext(r.Context())
+	if actor == nil {
+		writeError(w, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+
+	// Re-fetch authoritative user state from database so updated roles/verification never depend on Redis cache
+	freshUser, err := h.repo.GetUserByID(r.Context(), actor.ID, nil)
+	if err != nil || freshUser == nil {
+		writeError(w, http.StatusUnauthorized, "user not found")
+		return
+	}
+
+	oldToken := extractSessionToken(r)
+	oldTokenHash := ""
+	if oldToken != "" {
+		oldTokenHash = hashSessionToken(oldToken)
+	}
+
+	h.invalidateUserCaches(r.Context(), freshUser.ID)
+
+	newToken, err := h.createSessionForUser(r, freshUser.ID)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "failed to refresh session")
+		return
+	}
+	newTokenHash := hashSessionToken(newToken)
+
+	// Keep the just-rotated token valid for a 15s multi-tab grace period while removing any older stale sessions
+	_ = h.repo.RotateUserSessions(r.Context(), freshUser.ID, oldTokenHash, newTokenHash, 15*time.Second)
+
+	h.setSessionCookie(w, newToken)
+	writeJSON(w, http.StatusOK, map[string]interface{}{
+		"session_token": newToken,
+		"user":          h.buildMePayload(r.Context(), freshUser),
+	})
+}
+
+func (h *Handler) GetMe(w http.ResponseWriter, r *http.Request) {
+	user := middleware.GetUserFromContext(r.Context())
+	if user == nil {
+		writeError(w, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+
+	if fresh, err := h.repo.GetUserByID(r.Context(), user.ID, nil); err == nil && fresh != nil {
+		user = fresh
+	}
+
+	writeJSON(w, http.StatusOK, h.buildMePayload(r.Context(), user))
 }
 
 func (h *Handler) UpdateProfile(w http.ResponseWriter, r *http.Request) {
@@ -2209,6 +2296,14 @@ func (h *Handler) activateOrderMembershipAndRole(ctx context.Context, order *dom
 	}
 	_ = h.repo.CreateSubscription(ctx, sub)
 
+	// Clean up prior purchasable tier memberships so the newly activated tier takes clean precedence
+	purchasableTiers := []string{"vip", "mvp", "mod", "god"}
+	for _, tier := range purchasableTiers {
+		if !strings.EqualFold(tier, order.PlanID) {
+			_ = h.repo.RevokeUserMembership(ctx, order.UserID, tier)
+		}
+	}
+
 	// Activate dynamic membership plan if it exists
 	if memPlan, err := h.repo.GetMembershipPlanByID(ctx, order.PlanID); err == nil && memPlan != nil {
 		_ = h.repo.AssignUserMembership(ctx, &domain.UserMembership{
@@ -2220,13 +2315,27 @@ func (h *Handler) activateOrderMembershipAndRole(ctx context.Context, order *dom
 		})
 	}
 
-	// Assign matching RBAC role (vip, mvp, mod, god) and sync users.role
+	// Clean up prior tier RBAC roles (member, vip, mvp, mod, god) while preserving owner/admin, then assign new role & sync users.role
 	if roles, err := h.repo.GetAllRoles(ctx); err == nil {
-		for _, r := range roles {
-			if strings.EqualFold(r.Key, order.PlanID) {
-				_ = h.repo.AssignRoleToUser(ctx, order.UserID, r.ID, nil, "Crypto role membership purchase")
-				break
+		var targetRoleID *uuid.UUID
+		replaceableTierKeys := map[string]bool{
+			"member": true,
+			"vip":    true,
+			"mvp":    true,
+			"mod":    true,
+			"god":    true,
+		}
+		for i := range roles {
+			role := roles[i]
+			if strings.EqualFold(role.Key, order.PlanID) {
+				id := role.ID
+				targetRoleID = &id
+			} else if replaceableTierKeys[strings.ToLower(role.Key)] {
+				_ = h.repo.RemoveRoleFromUser(ctx, order.UserID, role.ID)
 			}
+		}
+		if targetRoleID != nil {
+			_ = h.repo.AssignRoleToUser(ctx, order.UserID, *targetRoleID, nil, "Crypto role membership purchase")
 		}
 	}
 
@@ -2247,6 +2356,8 @@ func (h *Handler) activateOrderMembershipAndRole(ctx context.Context, order *dom
 		Currency:    order.Currency,
 		Status:      "paid",
 	})
+
+	h.invalidateUserCaches(ctx, order.UserID)
 
 	return sub
 }
@@ -2317,6 +2428,7 @@ func (h *Handler) SimulatePayment(w http.ResponseWriter, r *http.Request) {
 
 	_ = h.repo.UpdatePaymentOrderStatus(r.Context(), order.ID, "completed", "")
 	sub := h.activateOrderMembershipAndRole(r.Context(), order)
+	h.notifyUserSessionRefresh(r.Context(), order.UserID, "payment_completed", order.PlanID, order.PlanID)
 
 	writeJSON(w, http.StatusOK, map[string]interface{}{
 		"status":        "completed",

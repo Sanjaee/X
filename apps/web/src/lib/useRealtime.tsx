@@ -2,8 +2,9 @@
 
 import React, { createContext, useContext, useEffect, useRef, useState, useCallback } from "react";
 import Link from "next/link";
+import { useQueryClient } from "@tanstack/react-query";
 import { Message, Notification, Conversation, User } from "@/types";
-import { apiRequest } from "@/lib/api";
+import { apiRequest, refreshAuthSession, setStoredUser } from "@/lib/api";
 import { Bell, Mail, UserPlus, UserCheck, Heart, Repeat2, MessageCircle, X } from "lucide-react";
 
 interface TypingEvent {
@@ -47,10 +48,34 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
   const [unreadMessageCount, setUnreadMessageCount] = useState<number>(0);
   const [toasts, setToasts] = useState<ToastNotification[]>([]);
   const wsRef = useRef<WebSocket | null>(null);
+  const activeWsTokenRef = useRef<string | null>(null);
   const reconnectTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const backoffRef = useRef<number>(1000);
   const currentUserIdRef = useRef<string | null>(null);
   const seenMessageIdsRef = useRef<Set<string>>(new Set());
+  const queryClient = useQueryClient();
+
+  const syncCleanSession = useCallback(
+    async (optimisticUser?: any) => {
+      if (optimisticUser && typeof window !== "undefined") {
+        setStoredUser(optimisticUser);
+        queryClient.setQueryData(["currentUser"], optimisticUser);
+      }
+      const refreshed = await refreshAuthSession();
+      const latestUser = refreshed?.user || optimisticUser;
+      if (latestUser && typeof window !== "undefined") {
+        setStoredUser(latestUser);
+        queryClient.setQueryData(["currentUser"], latestUser);
+      }
+      queryClient.invalidateQueries({ queryKey: ["currentUser"] });
+      queryClient.invalidateQueries({ queryKey: ["membership"] });
+      queryClient.invalidateQueries({ queryKey: ["feed"] });
+      queryClient.invalidateQueries({ queryKey: ["posts"] });
+      queryClient.invalidateQueries({ queryKey: ["user"] });
+      queryClient.invalidateQueries({ queryKey: ["profile"] });
+    },
+    [queryClient]
+  );
 
   const addToast = useCallback((t: Omit<ToastNotification, "id">) => {
     const id = Math.random().toString(36).substring(2, 9);
@@ -108,8 +133,27 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
 
     const token = localStorage.getItem("x_session_token");
     if (!token) {
+      activeWsTokenRef.current = null;
+      currentUserIdRef.current = null;
       setIsConnected(false);
       return;
+    }
+
+    if (
+      wsRef.current &&
+      (wsRef.current.readyState === WebSocket.OPEN || wsRef.current.readyState === WebSocket.CONNECTING) &&
+      activeWsTokenRef.current === token
+    ) {
+      return;
+    }
+
+    if (wsRef.current) {
+      try {
+        wsRef.current.close();
+      } catch {
+        // Ignore close errors during reconnect
+      }
+      wsRef.current = null;
     }
 
     if (retryCountRef.current >= MAX_RETRIES) {
@@ -138,8 +182,10 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
     try {
       const ws = new WebSocket(wsUrl);
       wsRef.current = ws;
+      activeWsTokenRef.current = token;
 
       ws.onopen = () => {
+        if (wsRef.current !== ws) return;
         setIsConnected(true);
         retryCountRef.current = 0;
         backoffRef.current = 1000;
@@ -268,6 +314,7 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
                 toastTitle = "Role Purchase Approved!";
                 toastMsg = `Your ${payload.plan_name || payload.plan_id || "membership"} role has been activated!`;
                 toastLink = "/notifications";
+                void syncCleanSession();
               } else if (notifType === "manual_payment_rejected") {
                 toastType = "system";
                 toastTitle = "Payment Proof Rejected";
@@ -295,8 +342,16 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
                 window.dispatchEvent(new CustomEvent("x_post_engagement_updated", { detail: payload }));
               }
             } else if (type === "manual_payment.reviewed") {
+              if (payload?.status === "approved" || payload?.proof?.status === "approved" || payload?.refresh_session) {
+                void syncCleanSession(payload?.user);
+              }
               if (typeof window !== "undefined") {
                 window.dispatchEvent(new CustomEvent("x_manual_payment_reviewed", { detail: payload }));
+              }
+            } else if (type === "session.refresh_required") {
+              void syncCleanSession(payload?.user);
+              if (typeof window !== "undefined") {
+                window.dispatchEvent(new CustomEvent("x_session_refreshed", { detail: payload }));
               }
             } else if (type === "manual_payment.queue_updated") {
               if (typeof window !== "undefined") {
@@ -314,12 +369,15 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
       };
 
       ws.onclose = () => {
+        if (wsRef.current !== ws) return;
         setIsConnected(false);
         wsRef.current = null;
+        activeWsTokenRef.current = null;
         retryCountRef.current += 1;
 
         const currentToken = typeof window !== "undefined" ? localStorage.getItem("x_session_token") : null;
         if (!currentToken) {
+          currentUserIdRef.current = null;
           return;
         }
 
@@ -340,32 +398,56 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
     } catch (e) {
       console.warn("Failed to establish WebSocket connection", e);
     }
-  }, [refreshCounts]);
+  }, [refreshCounts, syncCleanSession]);
 
   // Initial connect and listeners for auth state changes
   useEffect(() => {
     connect();
 
-    const handleStorage = (e: StorageEvent) => {
-      if (e.key === "x_session_token") {
-        if (wsRef.current) {
-          wsRef.current.close();
-        }
-        retryCountRef.current = 0;
-        backoffRef.current = 1000;
-        connect();
+    const syncWebSocketToken = () => {
+      const nextToken = typeof window !== "undefined" ? localStorage.getItem("x_session_token") : null;
+      if (nextToken === activeWsTokenRef.current) {
         refreshCounts();
+        return;
       }
-    };
 
-    const handleAuthChange = () => {
-      if (wsRef.current) {
-        wsRef.current.close();
+      if (reconnectTimeoutRef.current) {
+        clearTimeout(reconnectTimeoutRef.current);
+        reconnectTimeoutRef.current = null;
       }
+      if (wsRef.current) {
+        const prev = wsRef.current;
+        wsRef.current = null;
+        try {
+          prev.close();
+        } catch {
+          // Ignore close errors
+        }
+      }
+      activeWsTokenRef.current = null;
+
+      if (!nextToken) {
+        currentUserIdRef.current = null;
+        setIsConnected(false);
+        setUnreadNotifCount(0);
+        setUnreadMessageCount(0);
+        return;
+      }
+
       retryCountRef.current = 0;
       backoffRef.current = 1000;
       connect();
       refreshCounts();
+    };
+
+    const handleStorage = (e: StorageEvent) => {
+      if (e.key === "x_session_token" || e.key === null) {
+        syncWebSocketToken();
+      }
+    };
+
+    const handleAuthChange = () => {
+      syncWebSocketToken();
     };
 
     window.addEventListener("storage", handleStorage);

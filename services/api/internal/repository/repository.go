@@ -22,6 +22,8 @@ type Repository interface {
 	CreateSession(ctx context.Context, session *domain.Session) error
 	GetSessionByTokenHash(ctx context.Context, tokenHash string) (*domain.Session, error)
 	DeleteSession(ctx context.Context, tokenHash string) error
+	ListSessionTokenHashesByUser(ctx context.Context, userID uuid.UUID) ([]string, error)
+	RotateUserSessions(ctx context.Context, userID uuid.UUID, currentTokenHash, newTokenHash string, gracePeriod time.Duration) error
 
 	// Posts & Feed
 	CreatePost(ctx context.Context, post *domain.Post) error

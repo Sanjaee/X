@@ -529,6 +529,7 @@ func (h *Handler) AdminUpdateUserRoles(w http.ResponseWriter, r *http.Request) {
 	})
 
 	updatedRoles, _ := h.repo.GetUserRoles(r.Context(), targetUserID)
+	h.notifyUserSessionRefresh(r.Context(), targetUserID, "admin_roles_updated", "", "")
 	writeJSON(w, http.StatusOK, map[string]interface{}{
 		"message": "user roles updated successfully",
 		"roles":   updatedRoles,
@@ -645,6 +646,7 @@ func (h *Handler) AdminAssignUserMembership(w http.ResponseWriter, r *http.Reque
 		"message":    fmt.Sprintf("Membership %s manually assigned", plan.Name),
 		"membership": userMem,
 	})
+	h.notifyUserSessionRefresh(r.Context(), targetUserID, "admin_membership_assigned", plan.ID, plan.Name)
 }
 
 func (h *Handler) AdminRevokeUserMembership(w http.ResponseWriter, r *http.Request) {
@@ -673,6 +675,7 @@ func (h *Handler) AdminRevokeUserMembership(w http.ResponseWriter, r *http.Reque
 		},
 	})
 
+	h.notifyUserSessionRefresh(r.Context(), targetUserID, "admin_membership_revoked", planID, planID)
 	writeJSON(w, http.StatusOK, map[string]string{"message": "membership revoked"})
 }
 

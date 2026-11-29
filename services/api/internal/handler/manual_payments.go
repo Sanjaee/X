@@ -456,6 +456,14 @@ func (h *Handler) AdminReviewManualPayment(w http.ResponseWriter, r *http.Reques
 
 	updated, _ := h.repo.GetManualPaymentProofByID(r.Context(), proofID)
 
+	var refreshedUserPayload map[string]interface{}
+	if req.Status == "approved" {
+		if freshUser, err := h.repo.GetUserByID(r.Context(), proof.UserID, nil); err == nil && freshUser != nil {
+			refreshedUserPayload = h.buildMePayload(r.Context(), freshUser)
+		}
+		h.notifyUserSessionRefresh(r.Context(), proof.UserID, "manual_payment_approved", proof.PlanID, proof.PlanName)
+	}
+
 	// Notify the buyer & broadcast real-time update so their open modal transitions immediately
 	notifType := "manual_payment_approved"
 	if req.Status == "rejected" {
@@ -468,13 +476,18 @@ func (h *Handler) AdminReviewManualPayment(w http.ResponseWriter, r *http.Reques
 		"review_note": req.ReviewNote,
 	})
 	if h.hub != nil {
-		h.hub.BroadcastToUser(proof.UserID, "manual_payment.reviewed", map[string]interface{}{
-			"proof":       updated,
-			"status":      req.Status,
-			"review_note": req.ReviewNote,
-			"plan_id":     proof.PlanID,
-			"plan_name":   proof.PlanName,
-		})
+		wsPayload := map[string]interface{}{
+			"proof":           updated,
+			"status":          req.Status,
+			"review_note":     req.ReviewNote,
+			"plan_id":         proof.PlanID,
+			"plan_name":       proof.PlanName,
+			"refresh_session": req.Status == "approved",
+		}
+		if refreshedUserPayload != nil {
+			wsPayload["user"] = refreshedUserPayload
+		}
+		h.hub.BroadcastToUser(proof.UserID, "manual_payment.reviewed", wsPayload)
 	}
 
 	writeJSON(w, http.StatusOK, map[string]interface{}{

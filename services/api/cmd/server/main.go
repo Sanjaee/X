@@ -208,6 +208,7 @@ func main() {
 			auth.Use(middleware.AuthMiddlewareWithCache(repo, rdb, false)) // strictly required auth with Redis session cache
 
 			auth.Post("/auth/logout", h.Logout)
+			auth.Post("/auth/refresh", h.RefreshSession)
 			auth.Get("/me", h.GetMe)
 			auth.Patch("/me/profile", h.UpdateProfile)
 			auth.Get("/me/totp/status", h.GetTOTPStatus)

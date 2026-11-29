@@ -104,7 +104,9 @@ export async function apiRequest<T = any>(
 
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    if (res.status === 401 && typeof window !== "undefined") {
+    const latestToken = getStoredToken();
+    const tokenWasRotatedElsewhere = Boolean(token && latestToken && latestToken !== token);
+    if (res.status === 401 && typeof window !== "undefined" && !tokenWasRotatedElsewhere) {
       setStoredToken(null);
       setStoredUser(null);
       window.dispatchEvent(new Event("x_auth_state_change"));
@@ -113,4 +115,49 @@ export async function apiRequest<T = any>(
   }
 
   return data as T;
+}
+
+let inFlightSessionRefresh: Promise<{ session_token?: string; user?: any } | null> | null = null;
+
+export async function refreshAuthSession(): Promise<{ session_token?: string; user?: any } | null> {
+  if (typeof window === "undefined") return null;
+  const currentToken = getStoredToken();
+  if (!currentToken) return null;
+
+  if (inFlightSessionRefresh) {
+    return inFlightSessionRefresh;
+  }
+
+  inFlightSessionRefresh = (async () => {
+    try {
+      const res = await apiRequest<{ session_token?: string; user?: any }>("/auth/refresh", {
+        method: "POST",
+      });
+      if (res?.session_token) {
+        localStorage.setItem("x_session_token", res.session_token);
+        document.cookie = `x_session_token=${res.session_token}; path=/; max-age=2592000; SameSite=Lax`;
+      }
+      if (res?.user) {
+        setStoredUser(res.user);
+      }
+      window.dispatchEvent(new Event("x_auth_state_change"));
+      return res;
+    } catch {
+      try {
+        const user = await apiRequest<any>("/me");
+        if (user) {
+          setStoredUser(user);
+          window.dispatchEvent(new Event("x_auth_state_change"));
+          return { user };
+        }
+      } catch {
+        // Ignore fallback error so callers stay resilient
+      }
+      return null;
+    } finally {
+      inFlightSessionRefresh = null;
+    }
+  })();
+
+  return inFlightSessionRefresh;
 }

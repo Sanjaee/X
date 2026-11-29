@@ -446,6 +446,39 @@ func (r *MemoryRepository) DeleteSession(ctx context.Context, hash string) error
 	return nil
 }
 
+func (r *MemoryRepository) ListSessionTokenHashesByUser(ctx context.Context, userID uuid.UUID) ([]string, error) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+
+	var hashes []string
+	for hash, s := range r.sessions {
+		if s.UserID == userID {
+			hashes = append(hashes, hash)
+		}
+	}
+	return hashes, nil
+}
+
+func (r *MemoryRepository) RotateUserSessions(ctx context.Context, userID uuid.UUID, currentTokenHash, newTokenHash string, gracePeriod time.Duration) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	graceDeadline := time.Now().Add(gracePeriod)
+	for hash, s := range r.sessions {
+		if s.UserID != userID || hash == newTokenHash {
+			continue
+		}
+		if currentTokenHash != "" && hash == currentTokenHash {
+			if s.ExpiresAt.After(graceDeadline) {
+				s.ExpiresAt = graceDeadline
+			}
+			continue
+		}
+		delete(r.sessions, hash)
+	}
+	return nil
+}
+
 func (r *MemoryRepository) CreatePost(ctx context.Context, p *domain.Post) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -2737,12 +2770,24 @@ func (r *MemoryRepository) AssignRoleToUser(ctx context.Context, userID, roleID 
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
+	alreadyAssigned := false
 	for _, id := range r.rbacUserRoles[userID] {
 		if id == roleID {
-			return nil
+			alreadyAssigned = true
+			break
 		}
 	}
-	r.rbacUserRoles[userID] = append(r.rbacUserRoles[userID], roleID)
+	if !alreadyAssigned {
+		r.rbacUserRoles[userID] = append(r.rbacUserRoles[userID], roleID)
+	}
+
+	if role, ok := r.rbacRoles[roleID]; ok && role != nil {
+		if u, exists := r.users[userID]; exists && u != nil {
+			if role.Key == "owner" || u.Role != "owner" {
+				u.Role = role.Key
+			}
+		}
+	}
 	return nil
 }
 

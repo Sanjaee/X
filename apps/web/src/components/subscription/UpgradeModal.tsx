@@ -22,7 +22,7 @@ import {
 import { QRCodeSVG } from '@/lib/qrcode';
 import { useUpgradeModal } from './UpgradeModalContext';
 import { useCurrentUser } from '@/lib/useCurrentUser';
-import { apiRequest } from '@/lib/api';
+import { apiRequest, refreshAuthSession } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { UserNameWithRole } from '@/components/ui/UserNameWithRole';
 import { AuthModal } from '@/components/auth/AuthModal';
@@ -328,11 +328,10 @@ export function UpgradeModal() {
     const handleApproved = (updatedProof: any) => {
       if (stopped) return;
       setActiveManualProof(updatedProof);
-      apiRequest('/me')
-        .then((fresh) => {
-          if (fresh) {
-            updateUser(fresh);
-            window.dispatchEvent(new Event('x_auth_state_change'));
+      refreshAuthSession()
+        .then((refreshed) => {
+          if (refreshed?.user) {
+            updateUser(refreshed.user);
           }
         })
         .catch(() => {});
@@ -432,11 +431,10 @@ export function UpgradeModal() {
         if (stopped) return;
         setPaymentData(res);
         if (res.status === 'completed') {
-          apiRequest('/me')
-            .then((fresh) => {
-              if (fresh) {
-                updateUser(fresh);
-                window.dispatchEvent(new Event('x_auth_state_change'));
+          refreshAuthSession()
+            .then((refreshed) => {
+              if (refreshed?.user) {
+                updateUser(refreshed.user);
               }
             })
             .catch(() => {});

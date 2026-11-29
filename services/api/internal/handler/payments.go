@@ -572,6 +572,7 @@ func (h *Handler) settleOrder(r *http.Request, orderID uuid.UUID) {
 		return
 	}
 	h.activateOrderMembershipAndRole(r.Context(), order)
+	h.notifyUserSessionRefresh(r.Context(), order.UserID, "payment_settled", order.PlanID, order.PlanID)
 	slog.Info("payments.settled", "order_id", order.ID, "plan", order.PlanID)
 }
 

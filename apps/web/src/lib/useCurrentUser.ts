@@ -48,10 +48,23 @@ export function useCurrentUser() {
 
   useEffect(() => {
     const handleAuthChange = () => {
+      const storedUser = getStoredUser();
+      if (storedUser) {
+        queryClient.setQueryData(["currentUser"], storedUser);
+      }
       queryClient.invalidateQueries({ queryKey: ["currentUser"] });
     };
+    const handleStorage = (e: StorageEvent) => {
+      if (e.key === "x_session_token" || e.key === "x_session_user" || e.key === null) {
+        handleAuthChange();
+      }
+    };
     window.addEventListener("x_auth_state_change", handleAuthChange);
-    return () => window.removeEventListener("x_auth_state_change", handleAuthChange);
+    window.addEventListener("storage", handleStorage);
+    return () => {
+      window.removeEventListener("x_auth_state_change", handleAuthChange);
+      window.removeEventListener("storage", handleStorage);
+    };
   }, [queryClient]);
 
   const logout = useCallback(async () => {
