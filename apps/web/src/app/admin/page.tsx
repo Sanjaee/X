@@ -373,11 +373,30 @@ export default function AdminDashboardPage() {
     const onQueueUpdate = () => {
       fetchManualPayments(manualFilter);
     };
+    const onNewNotif = (e: Event) => {
+      const detail = (e as CustomEvent).detail;
+      if (!detail || detail.type === 'manual_payment_submitted') {
+        fetchManualPayments(manualFilter);
+      }
+    };
+
     window.addEventListener('x_manual_payment_queue_updated', onQueueUpdate);
+    window.addEventListener('x_new_notification', onNewNotif);
+
+    let timer: ReturnType<typeof setInterval> | undefined;
+    if (authStatus === 'authorized') {
+      const intervalMs = activeTab === 'manual_payments' ? 3000 : 8000;
+      timer = setInterval(() => {
+        fetchManualPayments(manualFilter);
+      }, intervalMs);
+    }
+
     return () => {
       window.removeEventListener('x_manual_payment_queue_updated', onQueueUpdate);
+      window.removeEventListener('x_new_notification', onNewNotif);
+      if (timer) clearInterval(timer);
     };
-  }, [manualFilter]);
+  }, [manualFilter, authStatus, activeTab]);
 
   const handleReviewManualPayment = async (id: string, status: 'approved' | 'rejected') => {
     setReviewingManualId(id);

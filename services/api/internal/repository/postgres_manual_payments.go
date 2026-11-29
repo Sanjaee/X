@@ -94,9 +94,10 @@ func (r *PostgresRepository) GetManualPaymentProofByID(ctx context.Context, id u
 		       mp.contact_type, mp.contact_value, mp.proof_image_url,
 		       COALESCE(mp.tx_hash, ''), mp.status, mp.reviewed_by,
 		       COALESCE(mp.review_note, ''), mp.reviewed_at, mp.created_at, mp.updated_at,
-		       u.username, COALESCE(u.display_name, u.username), COALESCE(u.email, ''), COALESCE(u.avatar_url, ''), COALESCE(u.role, 'member')
+		       u.username, COALESCE(pr.display_name, u.username), COALESCE(u.email, ''), COALESCE(pr.avatar_url, ''), COALESCE(u.role, 'member')
 		FROM manual_payment_proofs mp
 		JOIN users u ON u.id = mp.user_id
+		LEFT JOIN user_profiles pr ON pr.user_id = u.id
 		LEFT JOIN membership_plans p ON p.id = mp.plan_id
 		WHERE mp.id = $1
 	`, id).Scan(
@@ -132,9 +133,10 @@ func (r *PostgresRepository) GetAdminManualPaymentProofs(ctx context.Context, st
 		       mp.contact_type, mp.contact_value, mp.proof_image_url,
 		       COALESCE(mp.tx_hash, ''), mp.status, mp.reviewed_by,
 		       COALESCE(mp.review_note, ''), mp.reviewed_at, mp.created_at, mp.updated_at,
-		       u.username, COALESCE(u.display_name, u.username), COALESCE(u.email, ''), COALESCE(u.avatar_url, ''), COALESCE(u.role, 'member')
+		       u.username, COALESCE(pr.display_name, u.username), COALESCE(u.email, ''), COALESCE(pr.avatar_url, ''), COALESCE(u.role, 'member')
 		FROM manual_payment_proofs mp
 		JOIN users u ON u.id = mp.user_id
+		LEFT JOIN user_profiles pr ON pr.user_id = u.id
 		LEFT JOIN membership_plans p ON p.id = mp.plan_id
 	`
 	var rows *sql.Rows
