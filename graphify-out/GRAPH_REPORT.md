@@ -9,7 +9,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `80901ea5`
+- Built from commit: `f168a588`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -26,20 +26,20 @@
 - UserNameWithRole.tsx
 - Context
 - api.ts
+- utils.ts
 - CryptoGateway
 - Hub
-- utils.ts
 - Context
 - index.ts
 - compilerOptions
-- search/page.tsx
 - PostModal.tsx
 - Post
+- search/page.tsx
 - Post
 - ManualPaymentProof
 - totp.go
 - User
-- AppProviders.tsx
+- LeftNavRail.tsx
 - FeedSkeleton.tsx
 - engine_test.go
 - admin.go
@@ -212,7 +212,7 @@
 3. `Handler` - 113 edges
 4. `writeJSON()` - 109 edges
 5. `writeError()` - 108 edges
-6. `apiRequest()` - 36 edges
+6. `apiRequest()` - 35 edges
 7. `User` - 32 edges
 8. `Handler` - 26 edges
 9. `cn()` - 25 edges
@@ -265,15 +265,15 @@ Nodes (42): dependencies, clsx, lucide-react, next, next-auth, react, react-dom,
 
 ### Community 7 - "[postId]/page.tsx"
 Cohesion: 0.12
-Nodes (20): StagedFile, PostCardProps, MediaDetailSidebar(), MediaDetailSidebarProps, MediaViewerContext, MediaViewerContextType, MediaViewerProvider(), useMediaViewer() (+12 more)
+Nodes (19): StagedFile, PostCardProps, MediaDetailSidebar(), MediaDetailSidebarProps, MediaViewerContext, MediaViewerContextType, MediaViewerProvider(), useMediaViewer() (+11 more)
 
 ### Community 8 - "MemoryRepository"
 Cohesion: 0.08
 Nodes (13): FollowRequest, MediaObject, Notification, RWMutex, Community, CommunityJoinRequest, CommunityMember, CommunityRule (+5 more)
 
 ### Community 9 - "UserNameWithRole.tsx"
-Cohesion: 0.08
-Nodes (27): VerifiedBadge(), VerifiedBadgeProps, EditProfileModal(), EditProfileModalProps, NAME_STYLE_PRESETS, TwoFactorManager(), TwoFactorManagerProps, CryptoCurrencyOption (+19 more)
+Cohesion: 0.15
+Nodes (14): EditProfileModal(), EditProfileModalProps, NAME_STYLE_PRESETS, TwoFactorManager(), TwoFactorManagerProps, buildCustomNameInlineStyle(), parseCustomNameStyle(), UserNameWithRole() (+6 more)
 
 ### Community 10 - "Context"
 Cohesion: 0.13
@@ -283,17 +283,17 @@ Nodes (13): Community, CommunityJoinRequest, CommunityMember, CommunityRule, Cre
 Cohesion: 0.19
 Nodes (15): SettingsSection, AuthModal(), AuthModalProps, PostCard(), LeftNavRail(), RightSidebar(), RightSidebarProps, apiRequest() (+7 more)
 
-### Community 12 - "CryptoGateway"
+### Community 12 - "utils.ts"
+Cohesion: 0.15
+Nodes (17): NotificationsPage(), MobileComposerModal(), MobileBottomNav(), MobileBottomNavProps, MobileDrawer(), MobileDrawerProps, RouteTransition(), RealtimeContext (+9 more)
+
+### Community 13 - "CryptoGateway"
 Cohesion: 0.11
 Nodes (17): Client, Config, Image, MediaService, CryptoCurrency, CryptoGateway, CryptoInvoice, CryptoOperation (+9 more)
 
-### Community 13 - "Hub"
+### Community 14 - "Hub"
 Cohesion: 0.12
 Nodes (17): memoryLimiter, Mutex, RawMessage, Client, Hub, InboundEvent, OutboundEvent, Time (+9 more)
-
-### Community 14 - "utils.ts"
-Cohesion: 0.13
-Nodes (18): ConfirmModal(), ConfirmModalProps, LeftNavRailProps, MobileBottomNav(), MobileBottomNavProps, MobileDrawer(), MobileDrawerProps, RouteTransition() (+10 more)
 
 ### Community 15 - "Context"
 Cohesion: 0.17
@@ -307,17 +307,17 @@ Nodes (23): AdminTab, TIER_PRESENTATION, TierBadge(), TierBadgeProps, TierKey, A
 Cohesion: 0.07
 Nodes (26): compilerOptions, allowJs, esModuleInterop, incremental, isolatedModules, jsx, lib, module (+18 more)
 
-### Community 18 - "search/page.tsx"
-Cohesion: 0.12
-Nodes (18): encodeFeedCursor(), FeedResponse, HomePage(), ExploreCategory, SearchPageContent(), SearchPostsResponse, SearchTab, SearchUsersResponse (+10 more)
-
-### Community 19 - "PostModal.tsx"
+### Community 18 - "PostModal.tsx"
 Cohesion: 0.15
 Nodes (17): ComposerErrorModal(), ComposerErrorModalProps, MediaUrlInputModal(), MediaUrlInputModalProps, MobileComposerModalProps, StagedAttachment, PostComposer(), PostComposerProps (+9 more)
 
-### Community 20 - "Post"
+### Community 19 - "Post"
 Cohesion: 0.17
 Nodes (3): FeedCursor, Rows, Post
+
+### Community 20 - "search/page.tsx"
+Cohesion: 0.13
+Nodes (18): encodeFeedCursor(), FeedResponse, HomePage(), ExploreCategory, SearchPageContent(), SearchPostsResponse, SearchTab, SearchUsersResponse (+10 more)
 
 ### Community 22 - "ManualPaymentProof"
 Cohesion: 0.23
@@ -327,9 +327,9 @@ Nodes (7): ManualPaymentProof, MemoryRepository, PostgresRepository, Context, UU
 Cohesion: 0.20
 Nodes (15): mfaTokenPayload, buildOTPAuthURL(), checkTOTPWindow(), computeTOTPCode(), createMFAToken(), fetchNetworkTime(), generateDeterministicBackupCodes(), generateRecoverySeedPhrase() (+7 more)
 
-### Community 25 - "AppProviders.tsx"
-Cohesion: 0.14
-Nodes (10): metadata, ComposerContext, ComposerContextValue, ComposerProvider(), useComposer(), PostModal(), AppShell(), PhotoViewerModal() (+2 more)
+### Community 25 - "LeftNavRail.tsx"
+Cohesion: 0.07
+Nodes (26): metadata, ConfirmModal(), ConfirmModalProps, VerifiedBadge(), VerifiedBadgeProps, ComposerContext, ComposerContextValue, ComposerProvider() (+18 more)
 
 ### Community 26 - "FeedSkeleton.tsx"
 Cohesion: 0.19
@@ -404,9 +404,9 @@ Nodes (4): FeedMetrics, EvaluateFeed(), Post, Time
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `MemoryRepository` connect `MemoryRepository` to `T`, `models.go`, `AuditLog`, `Context`, `RankingWeights`, `MembershipPlan`, `.GetActiveSubscription`, `PaymentOrder`, `Permission`, `Post`, `User`, `Role`?**
-  _High betweenness centrality (0.137) - this node is a cross-community bridge._
+  _High betweenness centrality (0.130) - this node is a cross-community bridge._
 - **Why does `RankingWeights` connect `RankingWeights` to `MemoryRepository`, `models.go`, `MockCandidateProvider`?**
-  _High betweenness centrality (0.052) - this node is a cross-community bridge._
+  _High betweenness centrality (0.051) - this node is a cross-community bridge._
 - **Why does `NewMemoryRepository()` connect `T` to `MemoryRepository`, `RankingWeights`?**
   _High betweenness centrality (0.047) - this node is a cross-community bridge._
 - **What connects `name`, `version`, `private` to the rest of the system?**

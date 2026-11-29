@@ -127,6 +127,7 @@ export default function AdminDashboardPage() {
     price_usd: string;
   }>({ name: '', description: '', price_usd: '1.00' });
   const [manualPayments, setManualPayments] = useState<any[]>([]);
+  const [pendingManualCount, setPendingManualCount] = useState<number>(0);
   const [manualFilter, setManualFilter] = useState<'pending' | 'approved' | 'rejected' | 'all'>('pending');
   const [reviewingManualId, setReviewingManualId] = useState<string | null>(null);
 
@@ -336,14 +337,43 @@ export default function AdminDashboardPage() {
 
   const fetchManualPayments = async (status: string = manualFilter) => {
     try {
-      const res = await apiRequest<{ manual_payments: any[] }>(
-        `/admin/manual-payments?status=${encodeURIComponent(status)}&limit=50`
-      );
-      setManualPayments(res.manual_payments || []);
+      const [res, pendingRes] = await Promise.all([
+        apiRequest<{ manual_payments: any[] }>(
+          `/admin/manual-payments?status=${encodeURIComponent(status)}&limit=50`
+        ),
+        status === 'pending'
+          ? Promise.resolve(null)
+          : apiRequest<{ manual_payments: any[] }>('/admin/manual-payments?status=pending&limit=50').catch(() => null),
+      ]);
+      const items = res.manual_payments || [];
+      setManualPayments(items);
+      if (status === 'pending') {
+        setPendingManualCount(items.length);
+      } else if (pendingRes) {
+        setPendingManualCount((pendingRes.manual_payments || []).length);
+      }
     } catch (err: any) {
       console.error('Failed to load manual payments', err);
     }
   };
+
+  // Read URL ?tab=manual_payments and listen for live purchase queue updates
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const tabParam = params.get('tab') as AdminTab | null;
+    if (tabParam) {
+      setActiveTab(tabParam);
+    }
+
+    const onQueueUpdate = () => {
+      fetchManualPayments(manualFilter);
+    };
+    window.addEventListener('x_manual_payment_queue_updated', onQueueUpdate);
+    return () => {
+      window.removeEventListener('x_manual_payment_queue_updated', onQueueUpdate);
+    };
+  }, [manualFilter]);
 
   const handleReviewManualPayment = async (id: string, status: 'approved' | 'rejected') => {
     setReviewingManualId(id);
@@ -774,7 +804,11 @@ export default function AdminDashboardPage() {
               { id: 'posts', label: 'Post Moderation', icon: Flag },
               { id: 'roles', label: 'Roles & RBAC', icon: Key },
               { id: 'memberships', label: 'Memberships & Quotas', icon: CreditCard },
-              { id: 'manual_payments', label: 'Manual Payments', icon: CheckCircle2 },
+              {
+                id: 'manual_payments',
+                label: pendingManualCount > 0 ? `Role Purchase Queue (${pendingManualCount})` : 'Role Purchase Queue',
+                icon: CheckCircle2,
+              },
               { id: 'security', label: 'Security Events', icon: ShieldAlert },
               { id: 'monitoring', label: 'Infrastructure', icon: Server },
               { id: 'audit', label: 'Audit Trail', icon: FileText },

@@ -515,7 +515,7 @@
       "source_file": "apps/web/src/lib/query-keys.ts",
       "source_location": "L1",
       "_origin": "ast",
-      "community": 18,
+      "community": 20,
       "norm_label": "query-keys.ts",
       "community_name": "search/page.tsx",
       "id": "apps_web_src_lib_query_keys"
@@ -526,7 +526,7 @@
       "source_file": "apps/web/src/lib/query-keys.ts",
       "source_location": "L1",
       "_origin": "ast",
-      "community": 18,
+      "community": 20,
       "norm_label": "feedkeys",
       "community_name": "search/page.tsx",
       "id": "apps_web_src_lib_query_keys_feedkeys"
@@ -537,7 +537,7 @@
       "source_file": "apps/web/src/lib/query-keys.ts",
       "source_location": "L7",
       "_origin": "ast",
-      "community": 18,
+      "community": 20,
       "norm_label": "searchkeys",
       "community_name": "search/page.tsx",
       "id": "apps_web_src_lib_query_keys_searchkeys"
@@ -548,7 +548,7 @@
       "source_file": "apps/web/src/lib/utils.ts",
       "source_location": "L1",
       "_origin": "ast",
-      "community": 14,
+      "community": 12,
       "norm_label": "utils.ts",
       "community_name": "utils.ts",
       "id": "apps_web_src_lib_utils"
@@ -559,7 +559,7 @@
       "source_file": "apps/web/src/lib/utils.ts",
       "source_location": "L4",
       "_origin": "ast",
-      "community": 14,
+      "community": 12,
       "norm_label": "cn()",
       "community_name": "utils.ts",
       "id": "apps_web_src_lib_utils_cn"
@@ -570,7 +570,7 @@
       "source_file": "apps/web/src/lib/utils.ts",
       "source_location": "L8",
       "_origin": "ast",
-      "community": 19,
+      "community": 18,
       "norm_label": "formatrelativetime()",
       "community_name": "PostModal.tsx",
       "id": "apps_web_src_lib_utils_formatrelativetime"
@@ -1320,7 +1320,7 @@
       "source_file": "",
       "source_location": "",
       "_origin": "ast",
-      "community": 12,
+      "community": 13,
       "norm_label": "reader",
       "community_name": "CryptoGateway",
       "id": "reader"
@@ -1342,7 +1342,7 @@
       "source_file": "",
       "source_location": "",
       "_origin": "ast",
-      "community": 12,
+      "community": 13,
       "norm_label": "image",
       "community_name": "CryptoGateway",
       "id": "image"
@@ -1430,7 +1430,7 @@
       "source_file": "services/api/internal/middleware/ratelimit.go",
       "source_location": "L1",
       "_origin": "ast",
-      "community": 13,
+      "community": 14,
       "norm_label": "ratelimit.go",
       "community_name": "Hub",
       "id": "services_api_internal_middleware_ratelimit"
@@ -1441,7 +1441,7 @@
       "source_file": "services/api/internal/middleware/ratelimit.go",
       "source_location": "L16",
       "_origin": "ast",
-      "community": 13,
+      "community": 14,
       "norm_label": "memorylimiter",
       "community_name": "Hub",
       "id": "middleware_memorylimiter"
@@ -1452,7 +1452,7 @@
       "source_file": "",
       "source_location": "",
       "_origin": "ast",
-      "community": 13,
+      "community": 14,
       "norm_label": "mutex",
       "community_name": "Hub",
       "id": "mutex"
@@ -1463,7 +1463,7 @@
       "source_file": "",
       "source_location": "",
       "_origin": "ast",
-      "community": 13,
+      "community": 14,
       "norm_label": "time",
       "community_name": "Hub",
       "id": "services_api_internal_middleware_ratelimit_go_time"
@@ -1474,7 +1474,7 @@
       "source_file": "services/api/internal/middleware/ratelimit.go",
       "source_location": "L27",
       "_origin": "ast",
-      "community": 13,
+      "community": 14,
       "norm_label": ".isallowed()",
       "community_name": "Hub",
       "id": "middleware_memorylimiter_isallowed"
@@ -1496,7 +1496,7 @@
       "source_file": "services/api/internal/middleware/ratelimit.go",
       "source_location": "L76",
       "_origin": "ast",
-      "community": 13,
+      "community": 14,
       "norm_label": "ratelimiter()",
       "community_name": "Hub",
       "id": "services_api_internal_middleware_ratelimit_ratelimiter"
@@ -1551,7 +1551,7 @@
       "source_file": "",
       "source_location": "",
       "_origin": "ast",
-      "community": 13,
+      "community": 14,
       "norm_label": "rwmutex",
       "community_name": "Hub",
       "id": "services_api_internal_realtime_hub_go_rwmutex"
@@ -1562,7 +1562,7 @@
       "source_file": "",
       "source_location": "",
       "_origin": "ast",
-      "community": 13,
+      "community": 14,
       "norm_label": "uuid",
       "community_name": "Hub",
       "id": "services_api_internal_realtime_hub_go_uuid"
@@ -1573,7 +1573,7 @@
       "source_file": "",
       "source_location": "",
       "_origin": "ast",
-      "community": 13,
+      "community": 14,
       "norm_label": "context",
       "community_name": "Hub",
       "id": "services_api_internal_realtime_hub_go_context"
@@ -1584,7 +1584,7 @@
       "source_file": "",
       "source_location": "",
       "_origin": "ast",
-      "community": 13,
+      "community": 14,
       "norm_label": "conn",
       "community_name": "Hub",
       "id": "services_api_internal_realtime_hub_go_conn"
@@ -1595,7 +1595,7 @@
       "source_file": "",
       "source_location": "",
       "_origin": "ast",
-      "community": 13,
+      "community": 14,
       "norm_label": "responsewriter",
       "community_name": "Hub",
       "id": "services_api_internal_realtime_hub_go_responsewriter"
@@ -1606,7 +1606,7 @@
       "source_file": "",
       "source_location": "",
       "_origin": "ast",
-      "community": 13,
+      "community": 14,
       "norm_label": "request",
       "community_name": "Hub",
       "id": "services_api_internal_realtime_hub_go_request"
@@ -2442,7 +2442,7 @@
       "source_file": "",
       "source_location": "",
       "_origin": "ast",
-      "community": 20,
+      "community": 19,
       "norm_label": "post",
       "community_name": "Post",
       "id": "services_api_internal_repository_postgres_go_post"
@@ -2453,7 +2453,7 @@
       "source_file": "",
       "source_location": "",
       "_origin": "ast",
-      "community": 20,
+      "community": 19,
       "norm_label": "rows",
       "community_name": "Post",
       "id": "rows"
@@ -2970,7 +2970,7 @@
       "source_file": "",
       "source_location": "",
       "_origin": "ast",
-      "community": 12,
+      "community": 13,
       "norm_label": "client",
       "community_name": "CryptoGateway",
       "id": "client"
@@ -3319,7 +3319,7 @@
       "source_file": "",
       "source_location": "",
       "_origin": "ast",
-      "community": 20,
+      "community": 19,
       "norm_label": "feedcursor",
       "community_name": "Post",
       "id": "feedcursor"
@@ -3407,7 +3407,7 @@
       "source_file": "",
       "source_location": "",
       "_origin": "ast",
-      "community": 12,
+      "community": 13,
       "norm_label": "config",
       "community_name": "CryptoGateway",
       "id": "config"
@@ -3860,7 +3860,7 @@
       "_origin": "ast",
       "community": 25,
       "norm_label": "composercontext.tsx",
-      "community_name": "AppProviders.tsx",
+      "community_name": "LeftNavRail.tsx",
       "id": "apps_web_src_components_composer_composercontext"
     },
     {
@@ -3871,7 +3871,7 @@
       "_origin": "ast",
       "community": 25,
       "norm_label": "composercontextvalue",
-      "community_name": "AppProviders.tsx",
+      "community_name": "LeftNavRail.tsx",
       "id": "apps_web_src_components_composer_composercontext_composercontextvalue"
     },
     {
@@ -3882,7 +3882,7 @@
       "_origin": "ast",
       "community": 25,
       "norm_label": "composercontext",
-      "community_name": "AppProviders.tsx",
+      "community_name": "LeftNavRail.tsx",
       "id": "apps_web_src_components_composer_composercontext_composercontext"
     },
     {
@@ -3893,7 +3893,7 @@
       "_origin": "ast",
       "community": 25,
       "norm_label": "composerprovider()",
-      "community_name": "AppProviders.tsx",
+      "community_name": "LeftNavRail.tsx",
       "id": "apps_web_src_components_composer_composercontext_composerprovider"
     },
     {
@@ -3904,7 +3904,7 @@
       "_origin": "ast",
       "community": 25,
       "norm_label": "usecomposer()",
-      "community_name": "AppProviders.tsx",
+      "community_name": "LeftNavRail.tsx",
       "id": "apps_web_src_components_composer_composercontext_usecomposer"
     },
     {
@@ -4683,7 +4683,7 @@
       "source_file": "",
       "source_location": "",
       "_origin": "ast",
-      "community": 13,
+      "community": 14,
       "norm_label": "rawmessage",
       "community_name": "Hub",
       "id": "rawmessage"
@@ -4716,7 +4716,7 @@
       "source_file": "apps/web/src/lib/mediaValidation.ts",
       "source_location": "L1",
       "_origin": "ast",
-      "community": 19,
+      "community": 18,
       "norm_label": "mediavalidation.ts",
       "community_name": "PostModal.tsx",
       "id": "apps_web_src_lib_mediavalidation"
@@ -4727,7 +4727,7 @@
       "source_file": "apps/web/src/lib/mediaValidation.ts",
       "source_location": "L7",
       "_origin": "ast",
-      "community": 19,
+      "community": 18,
       "norm_label": "x_allowed_media_extensions",
       "community_name": "PostModal.tsx",
       "id": "apps_web_src_lib_mediavalidation_x_allowed_media_extensions"
@@ -4738,7 +4738,7 @@
       "source_file": "apps/web/src/lib/mediaValidation.ts",
       "source_location": "L22",
       "_origin": "ast",
-      "community": 19,
+      "community": 18,
       "norm_label": "x_allowed_media_accept",
       "community_name": "PostModal.tsx",
       "id": "apps_web_src_lib_mediavalidation_x_allowed_media_accept"
@@ -4749,7 +4749,7 @@
       "source_file": "apps/web/src/lib/mediaValidation.ts",
       "source_location": "L45",
       "_origin": "ast",
-      "community": 19,
+      "community": 18,
       "norm_label": "isvalidmediafile()",
       "community_name": "PostModal.tsx",
       "id": "apps_web_src_lib_mediavalidation_isvalidmediafile"
@@ -4760,7 +4760,7 @@
       "source_file": "apps/web/src/lib/mediaValidation.ts",
       "source_location": "L60",
       "_origin": "ast",
-      "community": 19,
+      "community": 18,
       "norm_label": "filtervalidmediafiles()",
       "community_name": "PostModal.tsx",
       "id": "apps_web_src_lib_mediavalidation_filtervalidmediafiles"
@@ -5189,7 +5189,7 @@
       "source_file": "apps/web/src/components/layout/AppShell.tsx",
       "source_location": "L1",
       "_origin": "ast",
-      "community": 14,
+      "community": 12,
       "norm_label": "appshell.tsx",
       "community_name": "utils.ts",
       "id": "apps_web_src_components_layout_appshell"
@@ -5202,7 +5202,7 @@
       "_origin": "ast",
       "community": 25,
       "norm_label": "appshell()",
-      "community_name": "AppProviders.tsx",
+      "community_name": "LeftNavRail.tsx",
       "id": "apps_web_src_components_layout_appshell_appshell"
     },
     {
@@ -5211,7 +5211,7 @@
       "source_file": "apps/web/src/components/layout/RouteTransition.tsx",
       "source_location": "L1",
       "_origin": "ast",
-      "community": 14,
+      "community": 12,
       "norm_label": "routetransition.tsx",
       "community_name": "utils.ts",
       "id": "apps_web_src_components_layout_routetransition"
@@ -5222,7 +5222,7 @@
       "source_file": "apps/web/src/components/layout/RouteTransition.tsx",
       "source_location": "L6",
       "_origin": "ast",
-      "community": 14,
+      "community": 12,
       "norm_label": "routetransition()",
       "community_name": "utils.ts",
       "id": "apps_web_src_components_layout_routetransition_routetransition"
@@ -5450,9 +5450,9 @@
       "source_file": "apps/web/src/components/common/ConfirmModal.tsx",
       "source_location": "L1",
       "_origin": "ast",
-      "community": 14,
+      "community": 25,
       "norm_label": "confirmmodal.tsx",
-      "community_name": "utils.ts",
+      "community_name": "LeftNavRail.tsx",
       "id": "apps_web_src_components_common_confirmmodal"
     },
     {
@@ -5461,9 +5461,9 @@
       "source_file": "apps/web/src/components/common/ConfirmModal.tsx",
       "source_location": "L7",
       "_origin": "ast",
-      "community": 14,
+      "community": 25,
       "norm_label": "confirmmodalprops",
-      "community_name": "utils.ts",
+      "community_name": "LeftNavRail.tsx",
       "id": "apps_web_src_components_common_confirmmodal_confirmmodalprops"
     },
     {
@@ -5472,9 +5472,9 @@
       "source_file": "apps/web/src/components/common/ConfirmModal.tsx",
       "source_location": "L19",
       "_origin": "ast",
-      "community": 14,
+      "community": 25,
       "norm_label": "confirmmodal()",
-      "community_name": "utils.ts",
+      "community_name": "LeftNavRail.tsx",
       "id": "apps_web_src_components_common_confirmmodal_confirmmodal"
     },
     {
@@ -5483,7 +5483,7 @@
       "source_file": "apps/web/src/components/virtualized-list/VirtualizedFeed.tsx",
       "source_location": "L1",
       "_origin": "ast",
-      "community": 18,
+      "community": 20,
       "norm_label": "virtualizedfeed.tsx",
       "community_name": "search/page.tsx",
       "id": "apps_web_src_components_virtualized_list_virtualizedfeed"
@@ -5494,7 +5494,7 @@
       "source_file": "apps/web/src/components/virtualized-list/VirtualizedFeed.tsx",
       "source_location": "L9",
       "_origin": "ast",
-      "community": 18,
+      "community": 20,
       "norm_label": "virtualizedfeedprops",
       "community_name": "search/page.tsx",
       "id": "apps_web_src_components_virtualized_list_virtualizedfeed_virtualizedfeedprops"
@@ -5505,7 +5505,7 @@
       "source_file": "apps/web/src/components/virtualized-list/VirtualizedFeed.tsx",
       "source_location": "L26",
       "_origin": "ast",
-      "community": 18,
+      "community": 20,
       "norm_label": "virtualizedfeed()",
       "community_name": "search/page.tsx",
       "id": "apps_web_src_components_virtualized_list_virtualizedfeed_virtualizedfeed"
@@ -5518,7 +5518,7 @@
       "_origin": "ast",
       "community": 25,
       "norm_label": "layout.tsx",
-      "community_name": "AppProviders.tsx",
+      "community_name": "LeftNavRail.tsx",
       "id": "apps_web_src_app_layout"
     },
     {
@@ -5529,7 +5529,7 @@
       "_origin": "ast",
       "community": 25,
       "norm_label": "metadata",
-      "community_name": "AppProviders.tsx",
+      "community_name": "LeftNavRail.tsx",
       "id": "apps_web_src_app_layout_metadata"
     },
     {
@@ -5540,7 +5540,7 @@
       "_origin": "ast",
       "community": 25,
       "norm_label": "rootlayout()",
-      "community_name": "AppProviders.tsx",
+      "community_name": "LeftNavRail.tsx",
       "id": "apps_web_src_app_layout_rootlayout"
     },
     {
@@ -5604,9 +5604,9 @@
       "source_file": "apps/web/src/components/common/VerifiedBadge.tsx",
       "source_location": "L1",
       "_origin": "ast",
-      "community": 9,
+      "community": 25,
       "norm_label": "verifiedbadge.tsx",
-      "community_name": "UserNameWithRole.tsx",
+      "community_name": "LeftNavRail.tsx",
       "id": "apps_web_src_components_common_verifiedbadge"
     },
     {
@@ -5615,9 +5615,9 @@
       "source_file": "apps/web/src/components/common/VerifiedBadge.tsx",
       "source_location": "L6",
       "_origin": "ast",
-      "community": 9,
+      "community": 25,
       "norm_label": "verifiedbadgeprops",
-      "community_name": "UserNameWithRole.tsx",
+      "community_name": "LeftNavRail.tsx",
       "id": "apps_web_src_components_common_verifiedbadge_verifiedbadgeprops"
     },
     {
@@ -5626,9 +5626,9 @@
       "source_file": "apps/web/src/components/common/VerifiedBadge.tsx",
       "source_location": "L12",
       "_origin": "ast",
-      "community": 9,
+      "community": 25,
       "norm_label": "verifiedbadge()",
-      "community_name": "UserNameWithRole.tsx",
+      "community_name": "LeftNavRail.tsx",
       "id": "apps_web_src_components_common_verifiedbadge_verifiedbadge"
     },
     {
@@ -5714,7 +5714,7 @@
       "source_file": "",
       "source_location": "",
       "_origin": "ast",
-      "community": 12,
+      "community": 13,
       "norm_label": "values",
       "community_name": "CryptoGateway",
       "id": "values"
@@ -5769,9 +5769,9 @@
       "source_file": "apps/web/src/components/subscription/UpgradeModalContext.tsx",
       "source_location": "L1",
       "_origin": "ast",
-      "community": 9,
+      "community": 25,
       "norm_label": "upgrademodalcontext.tsx",
-      "community_name": "UserNameWithRole.tsx",
+      "community_name": "LeftNavRail.tsx",
       "id": "apps_web_src_components_subscription_upgrademodalcontext"
     },
     {
@@ -5780,9 +5780,9 @@
       "source_file": "apps/web/src/components/subscription/UpgradeModalContext.tsx",
       "source_location": "L5",
       "_origin": "ast",
-      "community": 9,
+      "community": 25,
       "norm_label": "upgrademodalcontexttype",
-      "community_name": "UserNameWithRole.tsx",
+      "community_name": "LeftNavRail.tsx",
       "id": "apps_web_src_components_subscription_upgrademodalcontext_upgrademodalcontexttype"
     },
     {
@@ -5791,9 +5791,9 @@
       "source_file": "apps/web/src/components/subscription/UpgradeModalContext.tsx",
       "source_location": "L12",
       "_origin": "ast",
-      "community": 9,
+      "community": 25,
       "norm_label": "upgrademodalcontext",
-      "community_name": "UserNameWithRole.tsx",
+      "community_name": "LeftNavRail.tsx",
       "id": "apps_web_src_components_subscription_upgrademodalcontext_upgrademodalcontext"
     },
     {
@@ -5802,9 +5802,9 @@
       "source_file": "apps/web/src/components/subscription/UpgradeModalContext.tsx",
       "source_location": "L14",
       "_origin": "ast",
-      "community": 9,
+      "community": 25,
       "norm_label": "upgrademodalprovider()",
-      "community_name": "UserNameWithRole.tsx",
+      "community_name": "LeftNavRail.tsx",
       "id": "apps_web_src_components_subscription_upgrademodalcontext_upgrademodalprovider"
     },
     {
@@ -5813,9 +5813,9 @@
       "source_file": "apps/web/src/components/subscription/UpgradeModalContext.tsx",
       "source_location": "L60",
       "_origin": "ast",
-      "community": 9,
+      "community": 25,
       "norm_label": "useupgrademodal()",
-      "community_name": "UserNameWithRole.tsx",
+      "community_name": "LeftNavRail.tsx",
       "id": "apps_web_src_components_subscription_upgrademodalcontext_useupgrademodal"
     },
     {
@@ -5929,83 +5929,6 @@
       "id": "apps_web_src_lib_api_apirequest"
     },
     {
-      "label": "useRealtime.tsx",
-      "file_type": "code",
-      "source_file": "apps/web/src/lib/useRealtime.tsx",
-      "source_location": "L1",
-      "_origin": "ast",
-      "community": 14,
-      "norm_label": "userealtime.tsx",
-      "community_name": "utils.ts",
-      "id": "apps_web_src_lib_userealtime"
-    },
-    {
-      "label": "TypingEvent",
-      "file_type": "code",
-      "source_file": "apps/web/src/lib/useRealtime.tsx",
-      "source_location": "L9",
-      "_origin": "ast",
-      "community": 14,
-      "norm_label": "typingevent",
-      "community_name": "utils.ts",
-      "id": "apps_web_src_lib_userealtime_typingevent"
-    },
-    {
-      "label": "ToastNotification",
-      "file_type": "code",
-      "source_file": "apps/web/src/lib/useRealtime.tsx",
-      "source_location": "L15",
-      "_origin": "ast",
-      "community": 14,
-      "norm_label": "toastnotification",
-      "community_name": "utils.ts",
-      "id": "apps_web_src_lib_userealtime_toastnotification"
-    },
-    {
-      "label": "RealtimeContextType",
-      "file_type": "code",
-      "source_file": "apps/web/src/lib/useRealtime.tsx",
-      "source_location": "L24",
-      "_origin": "ast",
-      "community": 14,
-      "norm_label": "realtimecontexttype",
-      "community_name": "utils.ts",
-      "id": "apps_web_src_lib_userealtime_realtimecontexttype"
-    },
-    {
-      "label": "RealtimeContext",
-      "file_type": "code",
-      "source_file": "apps/web/src/lib/useRealtime.tsx",
-      "source_location": "L40",
-      "_origin": "ast",
-      "community": 14,
-      "norm_label": "realtimecontext",
-      "community_name": "utils.ts",
-      "id": "apps_web_src_lib_userealtime_realtimecontext"
-    },
-    {
-      "label": "RealtimeProvider()",
-      "file_type": "code",
-      "source_file": "apps/web/src/lib/useRealtime.tsx",
-      "source_location": "L42",
-      "_origin": "ast",
-      "community": 25,
-      "norm_label": "realtimeprovider()",
-      "community_name": "AppProviders.tsx",
-      "id": "apps_web_src_lib_userealtime_realtimeprovider"
-    },
-    {
-      "label": "useRealtime()",
-      "file_type": "code",
-      "source_file": "apps/web/src/lib/useRealtime.tsx",
-      "source_location": "L486",
-      "_origin": "ast",
-      "community": 14,
-      "norm_label": "userealtime()",
-      "community_name": "utils.ts",
-      "id": "apps_web_src_lib_userealtime_userealtime"
-    },
-    {
       "label": "Repository",
       "file_type": "code",
       "source_file": "",
@@ -6077,7 +6000,7 @@
       "source_file": "services/api/internal/payment/gateway.go",
       "source_location": "L1",
       "_origin": "ast",
-      "community": 12,
+      "community": 13,
       "norm_label": "gateway.go",
       "community_name": "CryptoGateway",
       "id": "services_api_internal_payment_gateway"
@@ -6088,7 +6011,7 @@
       "source_file": "services/api/internal/payment/gateway.go",
       "source_location": "L30",
       "_origin": "ast",
-      "community": 12,
+      "community": 13,
       "norm_label": "cryptogateway",
       "community_name": "CryptoGateway",
       "id": "payment_cryptogateway"
@@ -6099,7 +6022,7 @@
       "source_file": "services/api/internal/payment/gateway.go",
       "source_location": "L43",
       "_origin": "ast",
-      "community": 12,
+      "community": 13,
       "norm_label": "newcryptogateway()",
       "community_name": "CryptoGateway",
       "id": "services_api_internal_payment_gateway_newcryptogateway"
@@ -6110,7 +6033,7 @@
       "source_file": "services/api/internal/payment/gateway.go",
       "source_location": "L54",
       "_origin": "ast",
-      "community": 12,
+      "community": 13,
       "norm_label": ".isconfigured()",
       "community_name": "CryptoGateway",
       "id": "payment_cryptogateway_isconfigured"
@@ -6121,7 +6044,7 @@
       "source_file": "services/api/internal/payment/gateway.go",
       "source_location": "L59",
       "_origin": "ast",
-      "community": 12,
+      "community": 13,
       "norm_label": "cryptocurrency",
       "community_name": "CryptoGateway",
       "id": "payment_cryptocurrency"
@@ -6132,7 +6055,7 @@
       "source_file": "services/api/internal/payment/gateway.go",
       "source_location": "L69",
       "_origin": "ast",
-      "community": 12,
+      "community": 13,
       "norm_label": "cryptoinvoice",
       "community_name": "CryptoGateway",
       "id": "payment_cryptoinvoice"
@@ -6143,7 +6066,7 @@
       "source_file": "services/api/internal/payment/gateway.go",
       "source_location": "L83",
       "_origin": "ast",
-      "community": 12,
+      "community": 13,
       "norm_label": "cryptooperation",
       "community_name": "CryptoGateway",
       "id": "payment_cryptooperation"
@@ -6154,7 +6077,7 @@
       "source_file": "services/api/internal/payment/gateway.go",
       "source_location": "L92",
       "_origin": "ast",
-      "community": 12,
+      "community": 13,
       "norm_label": "webhookpayload",
       "community_name": "CryptoGateway",
       "id": "payment_webhookpayload"
@@ -6165,7 +6088,7 @@
       "source_file": "services/api/internal/payment/gateway.go",
       "source_location": "L111",
       "_origin": "ast",
-      "community": 12,
+      "community": 13,
       "norm_label": ".fetchcurrencies()",
       "community_name": "CryptoGateway",
       "id": "payment_cryptogateway_fetchcurrencies"
@@ -6176,7 +6099,7 @@
       "source_file": "services/api/internal/payment/gateway.go",
       "source_location": "L182",
       "_origin": "ast",
-      "community": 12,
+      "community": 13,
       "norm_label": ".issupportedcurrency()",
       "community_name": "CryptoGateway",
       "id": "payment_cryptogateway_issupportedcurrency"
@@ -6187,7 +6110,7 @@
       "source_file": "services/api/internal/payment/gateway.go",
       "source_location": "L200",
       "_origin": "ast",
-      "community": 12,
+      "community": 13,
       "norm_label": ".createinvoice()",
       "community_name": "CryptoGateway",
       "id": "payment_cryptogateway_createinvoice"
@@ -6198,7 +6121,7 @@
       "source_file": "services/api/internal/payment/gateway.go",
       "source_location": "L256",
       "_origin": "ast",
-      "community": 12,
+      "community": 13,
       "norm_label": ".createsimulatedinvoice()",
       "community_name": "CryptoGateway",
       "id": "payment_cryptogateway_createsimulatedinvoice"
@@ -6209,7 +6132,7 @@
       "source_file": "services/api/internal/payment/gateway.go",
       "source_location": "L272",
       "_origin": "ast",
-      "community": 12,
+      "community": 13,
       "norm_label": ".getoperation()",
       "community_name": "CryptoGateway",
       "id": "payment_cryptogateway_getoperation"
@@ -6220,7 +6143,7 @@
       "source_file": "services/api/internal/payment/gateway.go",
       "source_location": "L310",
       "_origin": "ast",
-      "community": 12,
+      "community": 13,
       "norm_label": ".verifywebhook()",
       "community_name": "CryptoGateway",
       "id": "payment_cryptogateway_verifywebhook"
@@ -6231,7 +6154,7 @@
       "source_file": "services/api/internal/payment/gateway.go",
       "source_location": "L371",
       "_origin": "ast",
-      "community": 12,
+      "community": 13,
       "norm_label": ".request()",
       "community_name": "CryptoGateway",
       "id": "payment_cryptogateway_request"
@@ -6242,7 +6165,7 @@
       "source_file": "services/api/internal/payment/gateway.go",
       "source_location": "L404",
       "_origin": "ast",
-      "community": 12,
+      "community": 13,
       "norm_label": "gatewayerrormessage()",
       "community_name": "CryptoGateway",
       "id": "services_api_internal_payment_gateway_gatewayerrormessage"
@@ -6253,7 +6176,7 @@
       "source_file": "services/api/internal/payment/gateway.go",
       "source_location": "L416",
       "_origin": "ast",
-      "community": 12,
+      "community": 13,
       "norm_label": "firstnonempty()",
       "community_name": "CryptoGateway",
       "id": "services_api_internal_payment_gateway_firstnonempty"
@@ -6264,7 +6187,7 @@
       "source_file": "services/api/internal/payment/gateway.go",
       "source_location": "L428",
       "_origin": "ast",
-      "community": 12,
+      "community": 13,
       "norm_label": "istruthy()",
       "community_name": "CryptoGateway",
       "id": "services_api_internal_payment_gateway_istruthy"
@@ -6737,7 +6660,7 @@
       "source_file": "services/api/internal/realtime/hub.go",
       "source_location": "L1",
       "_origin": "ast",
-      "community": 13,
+      "community": 14,
       "norm_label": "hub.go",
       "community_name": "Hub",
       "id": "services_api_internal_realtime_hub"
@@ -6748,7 +6671,7 @@
       "source_file": "services/api/internal/realtime/hub.go",
       "source_location": "L40",
       "_origin": "ast",
-      "community": 13,
+      "community": 14,
       "norm_label": "inboundevent",
       "community_name": "Hub",
       "id": "realtime_inboundevent"
@@ -6759,7 +6682,7 @@
       "source_file": "services/api/internal/realtime/hub.go",
       "source_location": "L47",
       "_origin": "ast",
-      "community": 13,
+      "community": 14,
       "norm_label": "outboundevent",
       "community_name": "Hub",
       "id": "realtime_outboundevent"
@@ -6770,7 +6693,7 @@
       "source_file": "services/api/internal/realtime/hub.go",
       "source_location": "L56",
       "_origin": "ast",
-      "community": 13,
+      "community": 14,
       "norm_label": "hub",
       "community_name": "Hub",
       "id": "realtime_hub"
@@ -6781,7 +6704,7 @@
       "source_file": "services/api/internal/realtime/hub.go",
       "source_location": "L66",
       "_origin": "ast",
-      "community": 13,
+      "community": 14,
       "norm_label": "newhub()",
       "community_name": "Hub",
       "id": "services_api_internal_realtime_hub_newhub"
@@ -6792,7 +6715,7 @@
       "source_file": "services/api/internal/realtime/hub.go",
       "source_location": "L76",
       "_origin": "ast",
-      "community": 13,
+      "community": 14,
       "norm_label": ".setconversationaccesschecker()",
       "community_name": "Hub",
       "id": "realtime_hub_setconversationaccesschecker"
@@ -6803,7 +6726,7 @@
       "source_file": "services/api/internal/realtime/hub.go",
       "source_location": "L82",
       "_origin": "ast",
-      "community": 13,
+      "community": 14,
       "norm_label": ".canaccessconversation()",
       "community_name": "Hub",
       "id": "realtime_hub_canaccessconversation"
@@ -6814,7 +6737,7 @@
       "source_file": "services/api/internal/realtime/hub.go",
       "source_location": "L92",
       "_origin": "ast",
-      "community": 13,
+      "community": 14,
       "norm_label": ".run()",
       "community_name": "Hub",
       "id": "realtime_hub_run"
@@ -6825,7 +6748,7 @@
       "source_file": "services/api/internal/realtime/hub.go",
       "source_location": "L140",
       "_origin": "ast",
-      "community": 13,
+      "community": 14,
       "norm_label": ".subscribetoconversation()",
       "community_name": "Hub",
       "id": "realtime_hub_subscribetoconversation"
@@ -6836,7 +6759,7 @@
       "source_file": "services/api/internal/realtime/hub.go",
       "source_location": "L151",
       "_origin": "ast",
-      "community": 13,
+      "community": 14,
       "norm_label": ".unsubscribefromconversation()",
       "community_name": "Hub",
       "id": "realtime_hub_unsubscribefromconversation"
@@ -6847,7 +6770,7 @@
       "source_file": "services/api/internal/realtime/hub.go",
       "source_location": "L164",
       "_origin": "ast",
-      "community": 13,
+      "community": 14,
       "norm_label": ".broadcasttouser()",
       "community_name": "Hub",
       "id": "realtime_hub_broadcasttouser"
@@ -6858,7 +6781,7 @@
       "source_file": "services/api/internal/realtime/hub.go",
       "source_location": "L198",
       "_origin": "ast",
-      "community": 13,
+      "community": 14,
       "norm_label": ".broadcasttoconversation()",
       "community_name": "Hub",
       "id": "realtime_hub_broadcasttoconversation"
@@ -6869,7 +6792,7 @@
       "source_file": "services/api/internal/realtime/hub.go",
       "source_location": "L232",
       "_origin": "ast",
-      "community": 13,
+      "community": 14,
       "norm_label": ".broadcastall()",
       "community_name": "Hub",
       "id": "realtime_hub_broadcastall"
@@ -6880,7 +6803,7 @@
       "source_file": "services/api/internal/realtime/hub.go",
       "source_location": "L263",
       "_origin": "ast",
-      "community": 13,
+      "community": 14,
       "norm_label": ".broadcastmessage()",
       "community_name": "Hub",
       "id": "realtime_hub_broadcastmessage"
@@ -6891,7 +6814,7 @@
       "source_file": "services/api/internal/realtime/hub.go",
       "source_location": "L327",
       "_origin": "ast",
-      "community": 13,
+      "community": 14,
       "norm_label": "client",
       "community_name": "Hub",
       "id": "realtime_client"
@@ -6902,7 +6825,7 @@
       "source_file": "services/api/internal/realtime/hub.go",
       "source_location": "L334",
       "_origin": "ast",
-      "community": 13,
+      "community": 14,
       "norm_label": ".readpump()",
       "community_name": "Hub",
       "id": "realtime_client_readpump"
@@ -6913,7 +6836,7 @@
       "source_file": "services/api/internal/realtime/hub.go",
       "source_location": "L362",
       "_origin": "ast",
-      "community": 13,
+      "community": 14,
       "norm_label": ".writepump()",
       "community_name": "Hub",
       "id": "realtime_client_writepump"
@@ -6924,7 +6847,7 @@
       "source_file": "services/api/internal/realtime/hub.go",
       "source_location": "L400",
       "_origin": "ast",
-      "community": 13,
+      "community": 14,
       "norm_label": ".handleinboundevent()",
       "community_name": "Hub",
       "id": "realtime_client_handleinboundevent"
@@ -6935,7 +6858,7 @@
       "source_file": "services/api/internal/realtime/hub.go",
       "source_location": "L504",
       "_origin": "ast",
-      "community": 13,
+      "community": 14,
       "norm_label": "servews()",
       "community_name": "Hub",
       "id": "services_api_internal_realtime_hub_servews"
@@ -7012,7 +6935,7 @@
       "source_file": "apps/web/src/app/messages/page.tsx",
       "source_location": "L1",
       "_origin": "ast",
-      "community": 14,
+      "community": 12,
       "norm_label": "messages/page.tsx",
       "community_name": "utils.ts",
       "id": "apps_web_src_app_messages_page"
@@ -7023,7 +6946,7 @@
       "source_file": "apps/web/src/app/messages/page.tsx",
       "source_location": "L32",
       "_origin": "ast",
-      "community": 14,
+      "community": 12,
       "norm_label": "messagespage()",
       "community_name": "utils.ts",
       "id": "apps_web_src_app_messages_page_messagespage"
@@ -7034,7 +6957,7 @@
       "source_file": "apps/web/src/app/messages/page.tsx",
       "source_location": "L46",
       "_origin": "ast",
-      "community": 14,
+      "community": 12,
       "norm_label": "messagescontent()",
       "community_name": "utils.ts",
       "id": "apps_web_src_app_messages_page_messagescontent"
@@ -7045,7 +6968,7 @@
       "source_file": "apps/web/src/app/search/page.tsx",
       "source_location": "L1",
       "_origin": "ast",
-      "community": 18,
+      "community": 20,
       "norm_label": "search/page.tsx",
       "community_name": "search/page.tsx",
       "id": "apps_web_src_app_search_page"
@@ -7056,7 +6979,7 @@
       "source_file": "apps/web/src/app/search/page.tsx",
       "source_location": "L35",
       "_origin": "ast",
-      "community": 18,
+      "community": 20,
       "norm_label": "searchtab",
       "community_name": "search/page.tsx",
       "id": "apps_web_src_app_search_page_searchtab"
@@ -7067,7 +6990,7 @@
       "source_file": "apps/web/src/app/search/page.tsx",
       "source_location": "L36",
       "_origin": "ast",
-      "community": 18,
+      "community": 20,
       "norm_label": "explorecategory",
       "community_name": "search/page.tsx",
       "id": "apps_web_src_app_search_page_explorecategory"
@@ -7078,7 +7001,7 @@
       "source_file": "apps/web/src/app/search/page.tsx",
       "source_location": "L38",
       "_origin": "ast",
-      "community": 18,
+      "community": 20,
       "norm_label": "searchpostsresponse",
       "community_name": "search/page.tsx",
       "id": "apps_web_src_app_search_page_searchpostsresponse"
@@ -7089,7 +7012,7 @@
       "source_file": "apps/web/src/app/search/page.tsx",
       "source_location": "L46",
       "_origin": "ast",
-      "community": 18,
+      "community": 20,
       "norm_label": "searchusersresponse",
       "community_name": "search/page.tsx",
       "id": "apps_web_src_app_search_page_searchusersresponse"
@@ -7100,7 +7023,7 @@
       "source_file": "apps/web/src/app/search/page.tsx",
       "source_location": "L54",
       "_origin": "ast",
-      "community": 18,
+      "community": 20,
       "norm_label": "searchpagecontent()",
       "community_name": "search/page.tsx",
       "id": "apps_web_src_app_search_page_searchpagecontent"
@@ -7111,7 +7034,7 @@
       "source_file": "apps/web/src/app/search/page.tsx",
       "source_location": "L697",
       "_origin": "ast",
-      "community": 18,
+      "community": 20,
       "norm_label": "searchpage()",
       "community_name": "search/page.tsx",
       "id": "apps_web_src_app_search_page_searchpage"
@@ -7155,7 +7078,7 @@
       "source_file": "apps/web/src/components/search/SearchBarDropdown.tsx",
       "source_location": "L1",
       "_origin": "ast",
-      "community": 18,
+      "community": 20,
       "norm_label": "searchbardropdown.tsx",
       "community_name": "search/page.tsx",
       "id": "apps_web_src_components_search_searchbardropdown"
@@ -7166,7 +7089,7 @@
       "source_file": "apps/web/src/components/search/SearchBarDropdown.tsx",
       "source_location": "L11",
       "_origin": "ast",
-      "community": 18,
+      "community": 20,
       "norm_label": "recentsearchitem",
       "community_name": "search/page.tsx",
       "id": "apps_web_src_components_search_searchbardropdown_recentsearchitem"
@@ -7177,7 +7100,7 @@
       "source_file": "apps/web/src/components/search/SearchBarDropdown.tsx",
       "source_location": "L16",
       "_origin": "ast",
-      "community": 18,
+      "community": 20,
       "norm_label": "suggestiondata",
       "community_name": "search/page.tsx",
       "id": "apps_web_src_components_search_searchbardropdown_suggestiondata"
@@ -7188,7 +7111,7 @@
       "source_file": "apps/web/src/components/search/SearchBarDropdown.tsx",
       "source_location": "L21",
       "_origin": "ast",
-      "community": 18,
+      "community": 20,
       "norm_label": "searchbardropdownprops",
       "community_name": "search/page.tsx",
       "id": "apps_web_src_components_search_searchbardropdown_searchbardropdownprops"
@@ -7199,7 +7122,7 @@
       "source_file": "apps/web/src/components/search/SearchBarDropdown.tsx",
       "source_location": "L28",
       "_origin": "ast",
-      "community": 18,
+      "community": 20,
       "norm_label": "searchbardropdown()",
       "community_name": "search/page.tsx",
       "id": "apps_web_src_components_search_searchbardropdown_searchbardropdown"
@@ -7872,7 +7795,7 @@
       "_origin": "ast",
       "community": 25,
       "norm_label": "appproviders.tsx",
-      "community_name": "AppProviders.tsx",
+      "community_name": "LeftNavRail.tsx",
       "id": "apps_web_src_components_providers_appproviders"
     },
     {
@@ -7883,7 +7806,7 @@
       "_origin": "ast",
       "community": 25,
       "norm_label": "nextauthsync()",
-      "community_name": "AppProviders.tsx",
+      "community_name": "LeftNavRail.tsx",
       "id": "apps_web_src_components_providers_appproviders_nextauthsync"
     },
     {
@@ -7894,7 +7817,7 @@
       "_origin": "ast",
       "community": 25,
       "norm_label": "globalauthmodal()",
-      "community_name": "AppProviders.tsx",
+      "community_name": "LeftNavRail.tsx",
       "id": "apps_web_src_components_providers_appproviders_globalauthmodal"
     },
     {
@@ -7905,7 +7828,7 @@
       "_origin": "ast",
       "community": 25,
       "norm_label": "appproviders()",
-      "community_name": "AppProviders.tsx",
+      "community_name": "LeftNavRail.tsx",
       "id": "apps_web_src_components_providers_appproviders_appproviders"
     },
     {
@@ -7958,7 +7881,7 @@
       "source_file": "apps/web/src/components/layout/MobileDrawer.tsx",
       "source_location": "L1",
       "_origin": "ast",
-      "community": 14,
+      "community": 12,
       "norm_label": "mobiledrawer.tsx",
       "community_name": "utils.ts",
       "id": "apps_web_src_components_layout_mobiledrawer"
@@ -7969,7 +7892,7 @@
       "source_file": "apps/web/src/components/layout/MobileDrawer.tsx",
       "source_location": "L23",
       "_origin": "ast",
-      "community": 14,
+      "community": 12,
       "norm_label": "mobiledrawerprops",
       "community_name": "utils.ts",
       "id": "apps_web_src_components_layout_mobiledrawer_mobiledrawerprops"
@@ -7980,7 +7903,7 @@
       "source_file": "apps/web/src/components/layout/MobileDrawer.tsx",
       "source_location": "L31",
       "_origin": "ast",
-      "community": 14,
+      "community": 12,
       "norm_label": "mobiledrawer()",
       "community_name": "utils.ts",
       "id": "apps_web_src_components_layout_mobiledrawer_mobiledrawer"
@@ -8250,34 +8173,12 @@
       "id": "handler_handler_invalidateusercache"
     },
     {
-      "label": "notifications/page.tsx",
-      "file_type": "code",
-      "source_file": "apps/web/src/app/notifications/page.tsx",
-      "source_location": "L1",
-      "_origin": "ast",
-      "community": 14,
-      "norm_label": "notifications/page.tsx",
-      "community_name": "utils.ts",
-      "id": "apps_web_src_app_notifications_page"
-    },
-    {
-      "label": "NotificationsPage()",
-      "file_type": "code",
-      "source_file": "apps/web/src/app/notifications/page.tsx",
-      "source_location": "L36",
-      "_origin": "ast",
-      "community": 14,
-      "norm_label": "notificationspage()",
-      "community_name": "utils.ts",
-      "id": "apps_web_src_app_notifications_page_notificationspage"
-    },
-    {
       "label": "app/page.tsx",
       "file_type": "code",
       "source_file": "apps/web/src/app/page.tsx",
       "source_location": "L1",
       "_origin": "ast",
-      "community": 18,
+      "community": 20,
       "norm_label": "app/page.tsx",
       "community_name": "search/page.tsx",
       "id": "apps_web_src_app_page"
@@ -8288,7 +8189,7 @@
       "source_file": "apps/web/src/app/page.tsx",
       "source_location": "L23",
       "_origin": "ast",
-      "community": 18,
+      "community": 20,
       "norm_label": "feedresponse",
       "community_name": "search/page.tsx",
       "id": "apps_web_src_app_page_feedresponse"
@@ -8299,7 +8200,7 @@
       "source_file": "apps/web/src/app/page.tsx",
       "source_location": "L28",
       "_origin": "ast",
-      "community": 18,
+      "community": 20,
       "norm_label": "encodefeedcursor()",
       "community_name": "search/page.tsx",
       "id": "apps_web_src_app_page_encodefeedcursor"
@@ -8310,7 +8211,7 @@
       "source_file": "apps/web/src/app/page.tsx",
       "source_location": "L39",
       "_origin": "ast",
-      "community": 18,
+      "community": 20,
       "norm_label": "homepage()",
       "community_name": "search/page.tsx",
       "id": "apps_web_src_app_page_homepage"
@@ -8530,7 +8431,7 @@
       "source_file": "apps/web/src/lib/premium.ts",
       "source_location": "L1",
       "_origin": "ast",
-      "community": 19,
+      "community": 18,
       "norm_label": "premium.ts",
       "community_name": "PostModal.tsx",
       "id": "apps_web_src_lib_premium"
@@ -8541,7 +8442,7 @@
       "source_file": "apps/web/src/lib/premium.ts",
       "source_location": "L3",
       "_origin": "ast",
-      "community": 19,
+      "community": 18,
       "norm_label": "checkispremiumuser()",
       "community_name": "PostModal.tsx",
       "id": "apps_web_src_lib_premium_checkispremiumuser"
@@ -8981,7 +8882,7 @@
       "source_file": "apps/web/src/components/layout/MobileBottomNav.tsx",
       "source_location": "L1",
       "_origin": "ast",
-      "community": 14,
+      "community": 12,
       "norm_label": "mobilebottomnav.tsx",
       "community_name": "utils.ts",
       "id": "apps_web_src_components_layout_mobilebottomnav"
@@ -8992,7 +8893,7 @@
       "source_file": "apps/web/src/components/layout/MobileBottomNav.tsx",
       "source_location": "L18",
       "_origin": "ast",
-      "community": 14,
+      "community": 12,
       "norm_label": "mobilebottomnavprops",
       "community_name": "utils.ts",
       "id": "apps_web_src_components_layout_mobilebottomnav_mobilebottomnavprops"
@@ -9003,7 +8904,7 @@
       "source_file": "apps/web/src/components/layout/MobileBottomNav.tsx",
       "source_location": "L22",
       "_origin": "ast",
-      "community": 14,
+      "community": 12,
       "norm_label": "mobilebottomnav()",
       "community_name": "utils.ts",
       "id": "apps_web_src_components_layout_mobilebottomnav_mobilebottomnav"
@@ -10004,9 +9905,9 @@
       "source_file": "services/api/internal/repository/memory.go",
       "source_location": "L1842",
       "_origin": "ast",
-      "community": 4,
+      "community": 8,
       "norm_label": ".markconversationread()",
-      "community_name": "Context",
+      "community_name": "MemoryRepository",
       "id": "repository_memoryrepository_markconversationread"
     },
     {
@@ -10576,9 +10477,9 @@
       "source_file": "services/api/internal/repository/memory.go",
       "source_location": "L3033",
       "_origin": "ast",
-      "community": 8,
+      "community": 4,
       "norm_label": ".checkandincrementpostquota()",
-      "community_name": "MemoryRepository",
+      "community_name": "Context",
       "id": "repository_memoryrepository_checkandincrementpostquota"
     },
     {
@@ -11137,7 +11038,7 @@
       "source_file": "apps/web/src/components/composer/MediaUrlInputModal.tsx",
       "source_location": "L1",
       "_origin": "ast",
-      "community": 19,
+      "community": 18,
       "norm_label": "mediaurlinputmodal.tsx",
       "community_name": "PostModal.tsx",
       "id": "apps_web_src_components_composer_mediaurlinputmodal"
@@ -11148,7 +11049,7 @@
       "source_file": "apps/web/src/components/composer/MediaUrlInputModal.tsx",
       "source_location": "L7",
       "_origin": "ast",
-      "community": 19,
+      "community": 18,
       "norm_label": "mediaurlinputmodalprops",
       "community_name": "PostModal.tsx",
       "id": "apps_web_src_components_composer_mediaurlinputmodal_mediaurlinputmodalprops"
@@ -11159,7 +11060,7 @@
       "source_file": "apps/web/src/components/composer/MediaUrlInputModal.tsx",
       "source_location": "L13",
       "_origin": "ast",
-      "community": 19,
+      "community": 18,
       "norm_label": "mediaurlinputmodal()",
       "community_name": "PostModal.tsx",
       "id": "apps_web_src_components_composer_mediaurlinputmodal_mediaurlinputmodal"
@@ -11192,9 +11093,9 @@
       "source_file": "apps/web/src/types/index.ts",
       "source_location": "L15",
       "_origin": "ast",
-      "community": 7,
+      "community": 20,
       "norm_label": "user",
-      "community_name": "[postId]/page.tsx",
+      "community_name": "search/page.tsx",
       "id": "apps_web_src_types_index_user"
     },
     {
@@ -11225,7 +11126,7 @@
       "source_file": "apps/web/src/types/index.ts",
       "source_location": "L81",
       "_origin": "ast",
-      "community": 14,
+      "community": 12,
       "norm_label": "notification",
       "community_name": "utils.ts",
       "id": "apps_web_src_types_index_notification"
@@ -11247,7 +11148,7 @@
       "source_file": "apps/web/src/types/index.ts",
       "source_location": "L107",
       "_origin": "ast",
-      "community": 14,
+      "community": 12,
       "norm_label": "followrequest",
       "community_name": "utils.ts",
       "id": "apps_web_src_types_index_followrequest"
@@ -11258,7 +11159,7 @@
       "source_file": "apps/web/src/types/index.ts",
       "source_location": "L117",
       "_origin": "ast",
-      "community": 14,
+      "community": 12,
       "norm_label": "conversation",
       "community_name": "utils.ts",
       "id": "apps_web_src_types_index_conversation"
@@ -11269,7 +11170,7 @@
       "source_file": "apps/web/src/types/index.ts",
       "source_location": "L128",
       "_origin": "ast",
-      "community": 14,
+      "community": 12,
       "norm_label": "message",
       "community_name": "utils.ts",
       "id": "apps_web_src_types_index_message"
@@ -11368,9 +11269,9 @@
       "source_file": "apps/web/src/types/index.ts",
       "source_location": "L228",
       "_origin": "ast",
-      "community": 9,
+      "community": 25,
       "norm_label": "membershipplan",
-      "community_name": "UserNameWithRole.tsx",
+      "community_name": "LeftNavRail.tsx",
       "id": "apps_web_src_types_index_membershipplan"
     },
     {
@@ -11434,7 +11335,7 @@
       "source_file": "apps/web/src/types/index.ts",
       "source_location": "L317",
       "_origin": "ast",
-      "community": 18,
+      "community": 20,
       "norm_label": "trendingtopic",
       "community_name": "search/page.tsx",
       "id": "apps_web_src_types_index_trendingtopic"
@@ -11665,7 +11566,7 @@
       "source_file": "services/api/internal/repository/postgres.go",
       "source_location": "L356",
       "_origin": "ast",
-      "community": 20,
+      "community": 19,
       "norm_label": ".createpost()",
       "community_name": "Post",
       "id": "repository_postgresrepository_createpost"
@@ -11676,7 +11577,7 @@
       "source_file": "services/api/internal/repository/postgres.go",
       "source_location": "L433",
       "_origin": "ast",
-      "community": 20,
+      "community": 19,
       "norm_label": ".getpostbyid()",
       "community_name": "Post",
       "id": "repository_postgresrepository_getpostbyid"
@@ -11698,7 +11599,7 @@
       "source_file": "services/api/internal/repository/postgres.go",
       "source_location": "L492",
       "_origin": "ast",
-      "community": 20,
+      "community": 19,
       "norm_label": ".getfeed()",
       "community_name": "Post",
       "id": "repository_postgresrepository_getfeed"
@@ -11709,7 +11610,7 @@
       "source_file": "services/api/internal/repository/postgres.go",
       "source_location": "L509",
       "_origin": "ast",
-      "community": 20,
+      "community": 19,
       "norm_label": ".scanpostrows()",
       "community_name": "Post",
       "id": "repository_postgresrepository_scanpostrows"
@@ -11720,7 +11621,7 @@
       "source_file": "services/api/internal/repository/postgres.go",
       "source_location": "L531",
       "_origin": "ast",
-      "community": 20,
+      "community": 19,
       "norm_label": ".attachquotestoposts()",
       "community_name": "Post",
       "id": "repository_postgresrepository_attachquotestoposts"
@@ -11731,7 +11632,7 @@
       "source_file": "services/api/internal/repository/postgres.go",
       "source_location": "L608",
       "_origin": "ast",
-      "community": 20,
+      "community": 19,
       "norm_label": ".attachparentposts()",
       "community_name": "Post",
       "id": "repository_postgresrepository_attachparentposts"
@@ -11742,7 +11643,7 @@
       "source_file": "services/api/internal/repository/postgres.go",
       "source_location": "L664",
       "_origin": "ast",
-      "community": 20,
+      "community": 19,
       "norm_label": ".getuserposts()",
       "community_name": "Post",
       "id": "repository_postgresrepository_getuserposts"
@@ -11753,7 +11654,7 @@
       "source_file": "services/api/internal/repository/postgres.go",
       "source_location": "L894",
       "_origin": "ast",
-      "community": 20,
+      "community": 19,
       "norm_label": ".getpostreplies()",
       "community_name": "Post",
       "id": "repository_postgresrepository_getpostreplies"
@@ -11764,7 +11665,7 @@
       "source_file": "services/api/internal/repository/postgres.go",
       "source_location": "L976",
       "_origin": "ast",
-      "community": 20,
+      "community": 19,
       "norm_label": ".getpostquotes()",
       "community_name": "Post",
       "id": "repository_postgresrepository_getpostquotes"
@@ -11841,7 +11742,7 @@
       "source_file": "services/api/internal/repository/postgres.go",
       "source_location": "L1173",
       "_origin": "ast",
-      "community": 20,
+      "community": 19,
       "norm_label": ".getbookmarks()",
       "community_name": "Post",
       "id": "repository_postgresrepository_getbookmarks"
@@ -11874,7 +11775,7 @@
       "source_file": "services/api/internal/repository/postgres.go",
       "source_location": "L1300",
       "_origin": "ast",
-      "community": 20,
+      "community": 19,
       "norm_label": ".attachmediatoposts()",
       "community_name": "Post",
       "id": "repository_postgresrepository_attachmediatoposts"
@@ -11885,7 +11786,7 @@
       "source_file": "services/api/internal/repository/postgres.go",
       "source_location": "L1364",
       "_origin": "ast",
-      "community": 20,
+      "community": 19,
       "norm_label": ".searchpostsadvanced()",
       "community_name": "Post",
       "id": "repository_postgresrepository_searchpostsadvanced"
@@ -11896,7 +11797,7 @@
       "source_file": "services/api/internal/repository/postgres.go",
       "source_location": "L1536",
       "_origin": "ast",
-      "community": 20,
+      "community": 19,
       "norm_label": ".searchposts()",
       "community_name": "Post",
       "id": "repository_postgresrepository_searchposts"
@@ -12556,7 +12457,7 @@
       "source_file": "services/api/internal/repository/postgres.go",
       "source_location": "L3123",
       "_origin": "ast",
-      "community": 20,
+      "community": 19,
       "norm_label": ".getfollowingcandidates()",
       "community_name": "Post",
       "id": "repository_postgresrepository_getfollowingcandidates"
@@ -12567,7 +12468,7 @@
       "source_file": "services/api/internal/repository/postgres.go",
       "source_location": "L3151",
       "_origin": "ast",
-      "community": 20,
+      "community": 19,
       "norm_label": ".getsocialengagementcandidates()",
       "community_name": "Post",
       "id": "repository_postgresrepository_getsocialengagementcandidates"
@@ -12578,7 +12479,7 @@
       "source_file": "services/api/internal/repository/postgres.go",
       "source_location": "L3180",
       "_origin": "ast",
-      "community": 20,
+      "community": 19,
       "norm_label": ".gettopiccandidates()",
       "community_name": "Post",
       "id": "repository_postgresrepository_gettopiccandidates"
@@ -12589,7 +12490,7 @@
       "source_file": "services/api/internal/repository/postgres.go",
       "source_location": "L3228",
       "_origin": "ast",
-      "community": 20,
+      "community": 19,
       "norm_label": ".gettrendingcandidates()",
       "community_name": "Post",
       "id": "repository_postgresrepository_gettrendingcandidates"
@@ -12600,7 +12501,7 @@
       "source_file": "services/api/internal/repository/postgres.go",
       "source_location": "L3253",
       "_origin": "ast",
-      "community": 20,
+      "community": 19,
       "norm_label": ".getfreshcandidates()",
       "community_name": "Post",
       "id": "repository_postgresrepository_getfreshcandidates"
@@ -12611,7 +12512,7 @@
       "source_file": "services/api/internal/repository/postgres.go",
       "source_location": "L3278",
       "_origin": "ast",
-      "community": 20,
+      "community": 19,
       "norm_label": ".getexplorationcandidates()",
       "community_name": "Post",
       "id": "repository_postgresrepository_getexplorationcandidates"
@@ -12622,7 +12523,7 @@
       "source_file": "services/api/internal/repository/postgres.go",
       "source_location": "L3303",
       "_origin": "ast",
-      "community": 20,
+      "community": 19,
       "norm_label": ".getfollowingposts()",
       "community_name": "Post",
       "id": "repository_postgresrepository_getfollowingposts"
@@ -12732,7 +12633,7 @@
       "source_file": "services/api/internal/repository/postgres.go",
       "source_location": "L3768",
       "_origin": "ast",
-      "community": 20,
+      "community": 19,
       "norm_label": ".getnewposts()",
       "community_name": "Post",
       "id": "repository_postgresrepository_getnewposts"
@@ -13282,7 +13183,7 @@
       "source_file": "services/api/internal/media/media.go",
       "source_location": "L1",
       "_origin": "ast",
-      "community": 12,
+      "community": 13,
       "norm_label": "media.go",
       "community_name": "CryptoGateway",
       "id": "services_api_internal_media_media"
@@ -13293,7 +13194,7 @@
       "source_file": "services/api/internal/media/media.go",
       "source_location": "L28",
       "_origin": "ast",
-      "community": 12,
+      "community": 13,
       "norm_label": "mediaservice",
       "community_name": "CryptoGateway",
       "id": "media_mediaservice"
@@ -13304,7 +13205,7 @@
       "source_file": "services/api/internal/media/media.go",
       "source_location": "L35",
       "_origin": "ast",
-      "community": 12,
+      "community": 13,
       "norm_label": "newmediaservice()",
       "community_name": "CryptoGateway",
       "id": "services_api_internal_media_media_newmediaservice"
@@ -13315,7 +13216,7 @@
       "source_file": "services/api/internal/media/media.go",
       "source_location": "L79",
       "_origin": "ast",
-      "community": 12,
+      "community": 13,
       "norm_label": ".processandupload()",
       "community_name": "CryptoGateway",
       "id": "media_mediaservice_processandupload"
@@ -13326,7 +13227,7 @@
       "source_file": "services/api/internal/media/media.go",
       "source_location": "L208",
       "_origin": "ast",
-      "community": 12,
+      "community": 13,
       "norm_label": ".savelocalfallback()",
       "community_name": "CryptoGateway",
       "id": "media_mediaservice_savelocalfallback"
@@ -13337,7 +13238,7 @@
       "source_file": "services/api/internal/media/media.go",
       "source_location": "L232",
       "_origin": "ast",
-      "community": 12,
+      "community": 13,
       "norm_label": ".compressjpeg()",
       "community_name": "CryptoGateway",
       "id": "media_mediaservice_compressjpeg"
@@ -13348,7 +13249,7 @@
       "source_file": "services/api/internal/media/media.go",
       "source_location": "L253",
       "_origin": "ast",
-      "community": 12,
+      "community": 13,
       "norm_label": ".compresspngtojpeg()",
       "community_name": "CryptoGateway",
       "id": "media_mediaservice_compresspngtojpeg"
@@ -13359,7 +13260,7 @@
       "source_file": "services/api/internal/media/media.go",
       "source_location": "L273",
       "_origin": "ast",
-      "community": 12,
+      "community": 13,
       "norm_label": "resizeifneeded()",
       "community_name": "CryptoGateway",
       "id": "services_api_internal_media_media_resizeifneeded"
@@ -13370,7 +13271,7 @@
       "source_file": "services/api/internal/media/media.go",
       "source_location": "L342",
       "_origin": "ast",
-      "community": 12,
+      "community": 13,
       "norm_label": ".deletebystoragekeyorurl()",
       "community_name": "CryptoGateway",
       "id": "media_mediaservice_deletebystoragekeyorurl"
@@ -13381,7 +13282,7 @@
       "source_file": "apps/web/src/components/composer/MobileComposerModal.tsx",
       "source_location": "L1",
       "_origin": "ast",
-      "community": 19,
+      "community": 18,
       "norm_label": "mobilecomposermodal.tsx",
       "community_name": "PostModal.tsx",
       "id": "apps_web_src_components_composer_mobilecomposermodal"
@@ -13392,7 +13293,7 @@
       "source_file": "apps/web/src/components/composer/MobileComposerModal.tsx",
       "source_location": "L25",
       "_origin": "ast",
-      "community": 19,
+      "community": 18,
       "norm_label": "mobilecomposermodalprops",
       "community_name": "PostModal.tsx",
       "id": "apps_web_src_components_composer_mobilecomposermodal_mobilecomposermodalprops"
@@ -13403,7 +13304,7 @@
       "source_file": "apps/web/src/components/composer/MobileComposerModal.tsx",
       "source_location": "L33",
       "_origin": "ast",
-      "community": 19,
+      "community": 18,
       "norm_label": "stagedattachment",
       "community_name": "PostModal.tsx",
       "id": "apps_web_src_components_composer_mobilecomposermodal_stagedattachment"
@@ -13414,9 +13315,9 @@
       "source_file": "apps/web/src/components/composer/MobileComposerModal.tsx",
       "source_location": "L40",
       "_origin": "ast",
-      "community": 18,
+      "community": 12,
       "norm_label": "mobilecomposermodal()",
-      "community_name": "search/page.tsx",
+      "community_name": "utils.ts",
       "id": "apps_web_src_components_composer_mobilecomposermodal_mobilecomposermodal"
     },
     {
@@ -13425,7 +13326,7 @@
       "source_file": "apps/web/src/components/composer/PostModal.tsx",
       "source_location": "L1",
       "_origin": "ast",
-      "community": 19,
+      "community": 18,
       "norm_label": "postmodal.tsx",
       "community_name": "PostModal.tsx",
       "id": "apps_web_src_components_composer_postmodal"
@@ -13436,7 +13337,7 @@
       "source_file": "apps/web/src/components/composer/PostModal.tsx",
       "source_location": "L28",
       "_origin": "ast",
-      "community": 19,
+      "community": 18,
       "norm_label": "postmodalprops",
       "community_name": "PostModal.tsx",
       "id": "apps_web_src_components_composer_postmodal_postmodalprops"
@@ -13447,7 +13348,7 @@
       "source_file": "apps/web/src/components/composer/PostModal.tsx",
       "source_location": "L40",
       "_origin": "ast",
-      "community": 19,
+      "community": 18,
       "norm_label": "stagedattachment",
       "community_name": "PostModal.tsx",
       "id": "apps_web_src_components_composer_postmodal_stagedattachment"
@@ -13460,7 +13361,7 @@
       "_origin": "ast",
       "community": 25,
       "norm_label": "postmodal()",
-      "community_name": "AppProviders.tsx",
+      "community_name": "LeftNavRail.tsx",
       "id": "apps_web_src_components_composer_postmodal_postmodal"
     },
     {
@@ -13469,9 +13370,9 @@
       "source_file": "apps/web/src/components/layout/LeftNavRail.tsx",
       "source_location": "L1",
       "_origin": "ast",
-      "community": 14,
+      "community": 25,
       "norm_label": "leftnavrail.tsx",
-      "community_name": "utils.ts",
+      "community_name": "LeftNavRail.tsx",
       "id": "apps_web_src_components_layout_leftnavrail"
     },
     {
@@ -13480,9 +13381,9 @@
       "source_file": "apps/web/src/components/layout/LeftNavRail.tsx",
       "source_location": "L31",
       "_origin": "ast",
-      "community": 14,
+      "community": 25,
       "norm_label": "leftnavrailprops",
-      "community_name": "utils.ts",
+      "community_name": "LeftNavRail.tsx",
       "id": "apps_web_src_components_layout_leftnavrail_leftnavrailprops"
     },
     {
@@ -13502,7 +13403,7 @@
       "source_file": "apps/web/src/components/composer/ComposerErrorModal.tsx",
       "source_location": "L1",
       "_origin": "ast",
-      "community": 19,
+      "community": 18,
       "norm_label": "composererrormodal.tsx",
       "community_name": "PostModal.tsx",
       "id": "apps_web_src_components_composer_composererrormodal"
@@ -13513,7 +13414,7 @@
       "source_file": "apps/web/src/components/composer/ComposerErrorModal.tsx",
       "source_location": "L6",
       "_origin": "ast",
-      "community": 19,
+      "community": 18,
       "norm_label": "composererrormodalprops",
       "community_name": "PostModal.tsx",
       "id": "apps_web_src_components_composer_composererrormodal_composererrormodalprops"
@@ -13524,7 +13425,7 @@
       "source_file": "apps/web/src/components/composer/ComposerErrorModal.tsx",
       "source_location": "L11",
       "_origin": "ast",
-      "community": 19,
+      "community": 18,
       "norm_label": "composererrormodal()",
       "community_name": "PostModal.tsx",
       "id": "apps_web_src_components_composer_composererrormodal_composererrormodal"
@@ -13535,7 +13436,7 @@
       "source_file": "apps/web/src/components/composer/PostComposer.tsx",
       "source_location": "L1",
       "_origin": "ast",
-      "community": 19,
+      "community": 18,
       "norm_label": "postcomposer.tsx",
       "community_name": "PostModal.tsx",
       "id": "apps_web_src_components_composer_postcomposer"
@@ -13546,7 +13447,7 @@
       "source_file": "apps/web/src/components/composer/PostComposer.tsx",
       "source_location": "L27",
       "_origin": "ast",
-      "community": 19,
+      "community": 18,
       "norm_label": "postcomposerprops",
       "community_name": "PostModal.tsx",
       "id": "apps_web_src_components_composer_postcomposer_postcomposerprops"
@@ -13557,7 +13458,7 @@
       "source_file": "apps/web/src/components/composer/PostComposer.tsx",
       "source_location": "L37",
       "_origin": "ast",
-      "community": 19,
+      "community": 18,
       "norm_label": "stagedattachment",
       "community_name": "PostModal.tsx",
       "id": "apps_web_src_components_composer_postcomposer_stagedattachment"
@@ -13568,7 +13469,7 @@
       "source_file": "apps/web/src/components/composer/PostComposer.tsx",
       "source_location": "L44",
       "_origin": "ast",
-      "community": 19,
+      "community": 18,
       "norm_label": "postcomposer()",
       "community_name": "PostModal.tsx",
       "id": "apps_web_src_components_composer_postcomposer_postcomposer"
@@ -14714,7 +14615,7 @@
       "_origin": "ast",
       "community": 25,
       "norm_label": "photoviewermodal()",
-      "community_name": "AppProviders.tsx",
+      "community_name": "LeftNavRail.tsx",
       "id": "apps_web_src_components_media_photoviewermodal_photoviewermodal"
     },
     {
@@ -14773,6 +14674,952 @@
       "id": "apps_web_src_app_username_status_postid_page_postdetailpage"
     },
     {
+      "label": "main.go",
+      "file_type": "code",
+      "source_file": "services/api/cmd/server/main.go",
+      "source_location": "L1",
+      "_origin": "ast",
+      "community": 0,
+      "norm_label": "main.go",
+      "community_name": "Context",
+      "id": "services_api_cmd_server_main"
+    },
+    {
+      "label": "main()",
+      "file_type": "code",
+      "source_file": "services/api/cmd/server/main.go",
+      "source_location": "L30",
+      "_origin": "ast",
+      "community": 0,
+      "norm_label": "main()",
+      "community_name": "Context",
+      "id": "services_api_cmd_server_main_main"
+    },
+    {
+      "label": "models.go",
+      "file_type": "code",
+      "source_file": "services/api/internal/domain/models.go",
+      "source_location": "L1",
+      "_origin": "ast",
+      "community": 3,
+      "norm_label": "models.go",
+      "community_name": "models.go",
+      "id": "services_api_internal_domain_models"
+    },
+    {
+      "label": "User",
+      "file_type": "code",
+      "source_file": "services/api/internal/domain/models.go",
+      "source_location": "L10",
+      "_origin": "ast",
+      "community": 3,
+      "norm_label": "user",
+      "community_name": "models.go",
+      "id": "domain_user"
+    },
+    {
+      "label": "Session",
+      "file_type": "code",
+      "source_file": "services/api/internal/domain/models.go",
+      "source_location": "L43",
+      "_origin": "ast",
+      "community": 3,
+      "norm_label": "session",
+      "community_name": "models.go",
+      "id": "domain_session"
+    },
+    {
+      "label": "MediaObject",
+      "file_type": "code",
+      "source_file": "services/api/internal/domain/models.go",
+      "source_location": "L54",
+      "_origin": "ast",
+      "community": 3,
+      "norm_label": "mediaobject",
+      "community_name": "models.go",
+      "id": "domain_mediaobject"
+    },
+    {
+      "label": "Post",
+      "file_type": "code",
+      "source_file": "services/api/internal/domain/models.go",
+      "source_location": "L69",
+      "_origin": "ast",
+      "community": 3,
+      "norm_label": "post",
+      "community_name": "models.go",
+      "id": "domain_post"
+    },
+    {
+      "label": "Follow",
+      "file_type": "code",
+      "source_file": "services/api/internal/domain/models.go",
+      "source_location": "L105",
+      "_origin": "ast",
+      "community": 3,
+      "norm_label": "follow",
+      "community_name": "models.go",
+      "id": "domain_follow"
+    },
+    {
+      "label": "Notification",
+      "file_type": "code",
+      "source_file": "services/api/internal/domain/models.go",
+      "source_location": "L112",
+      "_origin": "ast",
+      "community": 3,
+      "norm_label": "notification",
+      "community_name": "models.go",
+      "id": "domain_notification"
+    },
+    {
+      "label": "FollowRequest",
+      "file_type": "code",
+      "source_file": "services/api/internal/domain/models.go",
+      "source_location": "L129",
+      "_origin": "ast",
+      "community": 3,
+      "norm_label": "followrequest",
+      "community_name": "models.go",
+      "id": "domain_followrequest"
+    },
+    {
+      "label": "SocialRelationship",
+      "file_type": "code",
+      "source_file": "services/api/internal/domain/models.go",
+      "source_location": "L141",
+      "_origin": "ast",
+      "community": 3,
+      "norm_label": "socialrelationship",
+      "community_name": "models.go",
+      "id": "domain_socialrelationship"
+    },
+    {
+      "label": "Conversation",
+      "file_type": "code",
+      "source_file": "services/api/internal/domain/models.go",
+      "source_location": "L154",
+      "_origin": "ast",
+      "community": 3,
+      "norm_label": "conversation",
+      "community_name": "models.go",
+      "id": "domain_conversation"
+    },
+    {
+      "label": "Message",
+      "file_type": "code",
+      "source_file": "services/api/internal/domain/models.go",
+      "source_location": "L167",
+      "_origin": "ast",
+      "community": 3,
+      "norm_label": "message",
+      "community_name": "models.go",
+      "id": "domain_message"
+    },
+    {
+      "label": "MessageReaction",
+      "file_type": "code",
+      "source_file": "services/api/internal/domain/models.go",
+      "source_location": "L186",
+      "_origin": "ast",
+      "community": 3,
+      "norm_label": "messagereaction",
+      "community_name": "models.go",
+      "id": "domain_messagereaction"
+    },
+    {
+      "label": "NotificationPreferences",
+      "file_type": "code",
+      "source_file": "services/api/internal/domain/models.go",
+      "source_location": "L195",
+      "_origin": "ast",
+      "community": 3,
+      "norm_label": "notificationpreferences",
+      "community_name": "models.go",
+      "id": "domain_notificationpreferences"
+    },
+    {
+      "label": "OutboxEvent",
+      "file_type": "code",
+      "source_file": "services/api/internal/domain/models.go",
+      "source_location": "L206",
+      "_origin": "ast",
+      "community": 3,
+      "norm_label": "outboxevent",
+      "community_name": "models.go",
+      "id": "domain_outboxevent"
+    },
+    {
+      "label": "UserSettings",
+      "file_type": "code",
+      "source_file": "services/api/internal/domain/models.go",
+      "source_location": "L221",
+      "_origin": "ast",
+      "community": 3,
+      "norm_label": "usersettings",
+      "community_name": "models.go",
+      "id": "domain_usersettings"
+    },
+    {
+      "label": "SubscriptionPlan",
+      "file_type": "code",
+      "source_file": "services/api/internal/domain/models.go",
+      "source_location": "L231",
+      "_origin": "ast",
+      "community": 3,
+      "norm_label": "subscriptionplan",
+      "community_name": "models.go",
+      "id": "domain_subscriptionplan"
+    },
+    {
+      "label": "Subscription",
+      "file_type": "code",
+      "source_file": "services/api/internal/domain/models.go",
+      "source_location": "L251",
+      "_origin": "ast",
+      "community": 3,
+      "norm_label": "subscription",
+      "community_name": "models.go",
+      "id": "domain_subscription"
+    },
+    {
+      "label": "Entitlements",
+      "file_type": "code",
+      "source_file": "services/api/internal/domain/models.go",
+      "source_location": "L266",
+      "_origin": "ast",
+      "community": 3,
+      "norm_label": "entitlements",
+      "community_name": "models.go",
+      "id": "domain_entitlements"
+    },
+    {
+      "label": "PaymentOrder",
+      "file_type": "code",
+      "source_file": "services/api/internal/domain/models.go",
+      "source_location": "L279",
+      "_origin": "ast",
+      "community": 45,
+      "norm_label": "paymentorder",
+      "community_name": "PaymentOrder",
+      "id": "domain_paymentorder"
+    },
+    {
+      "label": "Invoice",
+      "file_type": "code",
+      "source_file": "services/api/internal/domain/models.go",
+      "source_location": "L297",
+      "_origin": "ast",
+      "community": 3,
+      "norm_label": "invoice",
+      "community_name": "models.go",
+      "id": "domain_invoice"
+    },
+    {
+      "label": "VerificationBadge",
+      "file_type": "code",
+      "source_file": "services/api/internal/domain/models.go",
+      "source_location": "L309",
+      "_origin": "ast",
+      "community": 3,
+      "norm_label": "verificationbadge",
+      "community_name": "models.go",
+      "id": "domain_verificationbadge"
+    },
+    {
+      "label": "VerificationApplication",
+      "file_type": "code",
+      "source_file": "services/api/internal/domain/models.go",
+      "source_location": "L323",
+      "_origin": "ast",
+      "community": 3,
+      "norm_label": "verificationapplication",
+      "community_name": "models.go",
+      "id": "domain_verificationapplication"
+    },
+    {
+      "label": "FeedImpression",
+      "file_type": "code",
+      "source_file": "services/api/internal/domain/models.go",
+      "source_location": "L337",
+      "_origin": "ast",
+      "community": 3,
+      "norm_label": "feedimpression",
+      "community_name": "models.go",
+      "id": "domain_feedimpression"
+    },
+    {
+      "label": "FeedFeedback",
+      "file_type": "code",
+      "source_file": "services/api/internal/domain/models.go",
+      "source_location": "L347",
+      "_origin": "ast",
+      "community": 3,
+      "norm_label": "feedfeedback",
+      "community_name": "models.go",
+      "id": "domain_feedfeedback"
+    },
+    {
+      "label": "UserTopicPreference",
+      "file_type": "code",
+      "source_file": "services/api/internal/domain/models.go",
+      "source_location": "L357",
+      "_origin": "ast",
+      "community": 3,
+      "norm_label": "usertopicpreference",
+      "community_name": "models.go",
+      "id": "domain_usertopicpreference"
+    },
+    {
+      "label": "PostFeatures",
+      "file_type": "code",
+      "source_file": "services/api/internal/domain/models.go",
+      "source_location": "L368",
+      "_origin": "ast",
+      "community": 3,
+      "norm_label": "postfeatures",
+      "community_name": "models.go",
+      "id": "domain_postfeatures"
+    },
+    {
+      "label": "RankingWeights",
+      "file_type": "code",
+      "source_file": "services/api/internal/domain/models.go",
+      "source_location": "L378",
+      "_origin": "ast",
+      "community": 38,
+      "norm_label": "rankingweights",
+      "community_name": "RankingWeights",
+      "id": "domain_rankingweights"
+    },
+    {
+      "label": "DefaultRankingWeights()",
+      "file_type": "code",
+      "source_file": "services/api/internal/domain/models.go",
+      "source_location": "L391",
+      "_origin": "ast",
+      "community": 38,
+      "norm_label": "defaultrankingweights()",
+      "community_name": "RankingWeights",
+      "id": "services_api_internal_domain_models_defaultrankingweights"
+    },
+    {
+      "label": "RankingExperiment",
+      "file_type": "code",
+      "source_file": "services/api/internal/domain/models.go",
+      "source_location": "L406",
+      "_origin": "ast",
+      "community": 3,
+      "norm_label": "rankingexperiment",
+      "community_name": "models.go",
+      "id": "domain_rankingexperiment"
+    },
+    {
+      "label": "Hashtag",
+      "file_type": "code",
+      "source_file": "services/api/internal/domain/models.go",
+      "source_location": "L416",
+      "_origin": "ast",
+      "community": 3,
+      "norm_label": "hashtag",
+      "community_name": "models.go",
+      "id": "domain_hashtag"
+    },
+    {
+      "label": "TrendingTopic",
+      "file_type": "code",
+      "source_file": "services/api/internal/domain/models.go",
+      "source_location": "L424",
+      "_origin": "ast",
+      "community": 3,
+      "norm_label": "trendingtopic",
+      "community_name": "models.go",
+      "id": "domain_trendingtopic"
+    },
+    {
+      "label": "UserRecommendation",
+      "file_type": "code",
+      "source_file": "services/api/internal/domain/models.go",
+      "source_location": "L432",
+      "_origin": "ast",
+      "community": 3,
+      "norm_label": "userrecommendation",
+      "community_name": "models.go",
+      "id": "domain_userrecommendation"
+    },
+    {
+      "label": "NewPostsCheckResponse",
+      "file_type": "code",
+      "source_file": "services/api/internal/domain/models.go",
+      "source_location": "L441",
+      "_origin": "ast",
+      "community": 3,
+      "norm_label": "newpostscheckresponse",
+      "community_name": "models.go",
+      "id": "domain_newpostscheckresponse"
+    },
+    {
+      "label": "PageInfo",
+      "file_type": "code",
+      "source_file": "services/api/internal/domain/models.go",
+      "source_location": "L449",
+      "_origin": "ast",
+      "community": 3,
+      "norm_label": "pageinfo",
+      "community_name": "models.go",
+      "id": "domain_pageinfo"
+    },
+    {
+      "label": "SearchFilterParams",
+      "file_type": "code",
+      "source_file": "services/api/internal/domain/models.go",
+      "source_location": "L455",
+      "_origin": "ast",
+      "community": 3,
+      "norm_label": "searchfilterparams",
+      "community_name": "models.go",
+      "id": "domain_searchfilterparams"
+    },
+    {
+      "label": "SearchSuggestionsResponse",
+      "file_type": "code",
+      "source_file": "services/api/internal/domain/models.go",
+      "source_location": "L473",
+      "_origin": "ast",
+      "community": 3,
+      "norm_label": "searchsuggestionsresponse",
+      "community_name": "models.go",
+      "id": "domain_searchsuggestionsresponse"
+    },
+    {
+      "label": "RecentSearch",
+      "file_type": "code",
+      "source_file": "services/api/internal/domain/models.go",
+      "source_location": "L479",
+      "_origin": "ast",
+      "community": 3,
+      "norm_label": "recentsearch",
+      "community_name": "models.go",
+      "id": "domain_recentsearch"
+    },
+    {
+      "label": "Role",
+      "file_type": "code",
+      "source_file": "services/api/internal/domain/models.go",
+      "source_location": "L487",
+      "_origin": "ast",
+      "community": 3,
+      "norm_label": "role",
+      "community_name": "models.go",
+      "id": "domain_role"
+    },
+    {
+      "label": "Permission",
+      "file_type": "code",
+      "source_file": "services/api/internal/domain/models.go",
+      "source_location": "L500",
+      "_origin": "ast",
+      "community": 3,
+      "norm_label": "permission",
+      "community_name": "models.go",
+      "id": "domain_permission"
+    },
+    {
+      "label": "RolePermission",
+      "file_type": "code",
+      "source_file": "services/api/internal/domain/models.go",
+      "source_location": "L509",
+      "_origin": "ast",
+      "community": 3,
+      "norm_label": "rolepermission",
+      "community_name": "models.go",
+      "id": "domain_rolepermission"
+    },
+    {
+      "label": "UserRole",
+      "file_type": "code",
+      "source_file": "services/api/internal/domain/models.go",
+      "source_location": "L516",
+      "_origin": "ast",
+      "community": 3,
+      "norm_label": "userrole",
+      "community_name": "models.go",
+      "id": "domain_userrole"
+    },
+    {
+      "label": "MembershipPlan",
+      "file_type": "code",
+      "source_file": "services/api/internal/domain/models.go",
+      "source_location": "L528",
+      "_origin": "ast",
+      "community": 3,
+      "norm_label": "membershipplan",
+      "community_name": "models.go",
+      "id": "domain_membershipplan"
+    },
+    {
+      "label": "MembershipEntitlement",
+      "file_type": "code",
+      "source_file": "services/api/internal/domain/models.go",
+      "source_location": "L543",
+      "_origin": "ast",
+      "community": 3,
+      "norm_label": "membershipentitlement",
+      "community_name": "models.go",
+      "id": "domain_membershipentitlement"
+    },
+    {
+      "label": "UserMembership",
+      "file_type": "code",
+      "source_file": "services/api/internal/domain/models.go",
+      "source_location": "L554",
+      "_origin": "ast",
+      "community": 3,
+      "norm_label": "usermembership",
+      "community_name": "models.go",
+      "id": "domain_usermembership"
+    },
+    {
+      "label": "UserUsageCounter",
+      "file_type": "code",
+      "source_file": "services/api/internal/domain/models.go",
+      "source_location": "L567",
+      "_origin": "ast",
+      "community": 3,
+      "norm_label": "userusagecounter",
+      "community_name": "models.go",
+      "id": "domain_userusagecounter"
+    },
+    {
+      "label": "AuditLog",
+      "file_type": "code",
+      "source_file": "services/api/internal/domain/models.go",
+      "source_location": "L578",
+      "_origin": "ast",
+      "community": 3,
+      "norm_label": "auditlog",
+      "community_name": "models.go",
+      "id": "domain_auditlog"
+    },
+    {
+      "label": "AdminOverview",
+      "file_type": "code",
+      "source_file": "services/api/internal/domain/models.go",
+      "source_location": "L591",
+      "_origin": "ast",
+      "community": 3,
+      "norm_label": "adminoverview",
+      "community_name": "models.go",
+      "id": "domain_adminoverview"
+    },
+    {
+      "label": "SystemHealth",
+      "file_type": "code",
+      "source_file": "services/api/internal/domain/models.go",
+      "source_location": "L605",
+      "_origin": "ast",
+      "community": 3,
+      "norm_label": "systemhealth",
+      "community_name": "models.go",
+      "id": "domain_systemhealth"
+    },
+    {
+      "label": "DatabaseHealth",
+      "file_type": "code",
+      "source_file": "services/api/internal/domain/models.go",
+      "source_location": "L612",
+      "_origin": "ast",
+      "community": 3,
+      "norm_label": "databasehealth",
+      "community_name": "models.go",
+      "id": "domain_databasehealth"
+    },
+    {
+      "label": "RedisHealth",
+      "file_type": "code",
+      "source_file": "services/api/internal/domain/models.go",
+      "source_location": "L620",
+      "_origin": "ast",
+      "community": 3,
+      "norm_label": "redishealth",
+      "community_name": "models.go",
+      "id": "domain_redishealth"
+    },
+    {
+      "label": "ServiceStatus",
+      "file_type": "code",
+      "source_file": "services/api/internal/domain/models.go",
+      "source_location": "L626",
+      "_origin": "ast",
+      "community": 3,
+      "norm_label": "servicestatus",
+      "community_name": "models.go",
+      "id": "domain_servicestatus"
+    },
+    {
+      "label": "RuntimeMetrics",
+      "file_type": "code",
+      "source_file": "services/api/internal/domain/models.go",
+      "source_location": "L631",
+      "_origin": "ast",
+      "community": 3,
+      "norm_label": "runtimemetrics",
+      "community_name": "models.go",
+      "id": "domain_runtimemetrics"
+    },
+    {
+      "label": "AdminPostFilter",
+      "file_type": "code",
+      "source_file": "services/api/internal/domain/models.go",
+      "source_location": "L641",
+      "_origin": "ast",
+      "community": 3,
+      "norm_label": "adminpostfilter",
+      "community_name": "models.go",
+      "id": "domain_adminpostfilter"
+    },
+    {
+      "label": "CounterReconciliationResult",
+      "file_type": "code",
+      "source_file": "services/api/internal/domain/models.go",
+      "source_location": "L651",
+      "_origin": "ast",
+      "community": 3,
+      "norm_label": "counterreconciliationresult",
+      "community_name": "models.go",
+      "id": "domain_counterreconciliationresult"
+    },
+    {
+      "label": "CounterMismatchDetail",
+      "file_type": "code",
+      "source_file": "services/api/internal/domain/models.go",
+      "source_location": "L660",
+      "_origin": "ast",
+      "community": 3,
+      "norm_label": "countermismatchdetail",
+      "community_name": "models.go",
+      "id": "domain_countermismatchdetail"
+    },
+    {
+      "label": "Community",
+      "file_type": "code",
+      "source_file": "services/api/internal/domain/models.go",
+      "source_location": "L672",
+      "_origin": "ast",
+      "community": 3,
+      "norm_label": "community",
+      "community_name": "models.go",
+      "id": "domain_community"
+    },
+    {
+      "label": "CommunityMember",
+      "file_type": "code",
+      "source_file": "services/api/internal/domain/models.go",
+      "source_location": "L694",
+      "_origin": "ast",
+      "community": 3,
+      "norm_label": "communitymember",
+      "community_name": "models.go",
+      "id": "domain_communitymember"
+    },
+    {
+      "label": "CommunityRule",
+      "file_type": "code",
+      "source_file": "services/api/internal/domain/models.go",
+      "source_location": "L705",
+      "_origin": "ast",
+      "community": 3,
+      "norm_label": "communityrule",
+      "community_name": "models.go",
+      "id": "domain_communityrule"
+    },
+    {
+      "label": "CommunityJoinRequest",
+      "file_type": "code",
+      "source_file": "services/api/internal/domain/models.go",
+      "source_location": "L714",
+      "_origin": "ast",
+      "community": 3,
+      "norm_label": "communityjoinrequest",
+      "community_name": "models.go",
+      "id": "domain_communityjoinrequest"
+    },
+    {
+      "label": "CommunityInvitation",
+      "file_type": "code",
+      "source_file": "services/api/internal/domain/models.go",
+      "source_location": "L727",
+      "_origin": "ast",
+      "community": 3,
+      "norm_label": "communityinvitation",
+      "community_name": "models.go",
+      "id": "domain_communityinvitation"
+    },
+    {
+      "label": "CommunityPost",
+      "file_type": "code",
+      "source_file": "services/api/internal/domain/models.go",
+      "source_location": "L740",
+      "_origin": "ast",
+      "community": 3,
+      "norm_label": "communitypost",
+      "community_name": "models.go",
+      "id": "domain_communitypost"
+    },
+    {
+      "label": "ManualPaymentProof",
+      "file_type": "code",
+      "source_file": "services/api/internal/domain/models.go",
+      "source_location": "L752",
+      "_origin": "ast",
+      "community": 22,
+      "norm_label": "manualpaymentproof",
+      "community_name": "ManualPaymentProof",
+      "id": "domain_manualpaymentproof"
+    },
+    {
+      "label": "memory_manual_payments.go",
+      "file_type": "code",
+      "source_file": "services/api/internal/repository/memory_manual_payments.go",
+      "source_location": "L1",
+      "_origin": "ast",
+      "community": 157,
+      "norm_label": "memory_manual_payments.go",
+      "community_name": "memory_manual_payments.go",
+      "id": "services_api_internal_repository_memory_manual_payments"
+    },
+    {
+      "label": "MemoryRepository",
+      "file_type": "code",
+      "source_file": "services/api/internal/repository/memory_manual_payments.go",
+      "source_location": "L17",
+      "_origin": "ast",
+      "community": 22,
+      "norm_label": "memoryrepository",
+      "community_name": "ManualPaymentProof",
+      "id": "repository_memoryrepository"
+    },
+    {
+      "label": ".CreateManualPaymentProof()",
+      "file_type": "code",
+      "source_file": "services/api/internal/repository/memory_manual_payments.go",
+      "source_location": "L17",
+      "_origin": "ast",
+      "community": 22,
+      "norm_label": ".createmanualpaymentproof()",
+      "community_name": "ManualPaymentProof",
+      "id": "repository_memoryrepository_createmanualpaymentproof"
+    },
+    {
+      "label": "Context",
+      "file_type": "code",
+      "source_file": "",
+      "source_location": "",
+      "_origin": "ast",
+      "community": 22,
+      "norm_label": "context",
+      "community_name": "ManualPaymentProof",
+      "id": "services_api_internal_repository_memory_manual_payments_go_context"
+    },
+    {
+      "label": ".CountMonthlyManualPaymentProofs()",
+      "file_type": "code",
+      "source_file": "services/api/internal/repository/memory_manual_payments.go",
+      "source_location": "L33",
+      "_origin": "ast",
+      "community": 22,
+      "norm_label": ".countmonthlymanualpaymentproofs()",
+      "community_name": "ManualPaymentProof",
+      "id": "repository_memoryrepository_countmonthlymanualpaymentproofs"
+    },
+    {
+      "label": "UUID",
+      "file_type": "code",
+      "source_file": "",
+      "source_location": "",
+      "_origin": "ast",
+      "community": 22,
+      "norm_label": "uuid",
+      "community_name": "ManualPaymentProof",
+      "id": "services_api_internal_repository_memory_manual_payments_go_uuid"
+    },
+    {
+      "label": ".GetUserManualPaymentProofs()",
+      "file_type": "code",
+      "source_file": "services/api/internal/repository/memory_manual_payments.go",
+      "source_location": "L46",
+      "_origin": "ast",
+      "community": 22,
+      "norm_label": ".getusermanualpaymentproofs()",
+      "community_name": "ManualPaymentProof",
+      "id": "repository_memoryrepository_getusermanualpaymentproofs"
+    },
+    {
+      "label": ".GetManualPaymentProofByID()",
+      "file_type": "code",
+      "source_file": "services/api/internal/repository/memory_manual_payments.go",
+      "source_location": "L64",
+      "_origin": "ast",
+      "community": 22,
+      "norm_label": ".getmanualpaymentproofbyid()",
+      "community_name": "ManualPaymentProof",
+      "id": "repository_memoryrepository_getmanualpaymentproofbyid"
+    },
+    {
+      "label": ".GetAdminManualPaymentProofs()",
+      "file_type": "code",
+      "source_file": "services/api/internal/repository/memory_manual_payments.go",
+      "source_location": "L78",
+      "_origin": "ast",
+      "community": 22,
+      "norm_label": ".getadminmanualpaymentproofs()",
+      "community_name": "ManualPaymentProof",
+      "id": "repository_memoryrepository_getadminmanualpaymentproofs"
+    },
+    {
+      "label": ".ReviewManualPaymentProof()",
+      "file_type": "code",
+      "source_file": "services/api/internal/repository/memory_manual_payments.go",
+      "source_location": "L104",
+      "_origin": "ast",
+      "community": 22,
+      "norm_label": ".reviewmanualpaymentproof()",
+      "community_name": "ManualPaymentProof",
+      "id": "repository_memoryrepository_reviewmanualpaymentproof"
+    },
+    {
+      "label": "postgres_manual_payments.go",
+      "file_type": "code",
+      "source_file": "services/api/internal/repository/postgres_manual_payments.go",
+      "source_location": "L1",
+      "_origin": "ast",
+      "community": 187,
+      "norm_label": "postgres_manual_payments.go",
+      "community_name": "postgres_manual_payments.go",
+      "id": "services_api_internal_repository_postgres_manual_payments"
+    },
+    {
+      "label": "PostgresRepository",
+      "file_type": "code",
+      "source_file": "services/api/internal/repository/postgres_manual_payments.go",
+      "source_location": "L13",
+      "_origin": "ast",
+      "community": 22,
+      "norm_label": "postgresrepository",
+      "community_name": "ManualPaymentProof",
+      "id": "repository_postgresrepository"
+    },
+    {
+      "label": ".CreateManualPaymentProof()",
+      "file_type": "code",
+      "source_file": "services/api/internal/repository/postgres_manual_payments.go",
+      "source_location": "L13",
+      "_origin": "ast",
+      "community": 22,
+      "norm_label": ".createmanualpaymentproof()",
+      "community_name": "ManualPaymentProof",
+      "id": "repository_postgresrepository_createmanualpaymentproof"
+    },
+    {
+      "label": "Context",
+      "file_type": "code",
+      "source_file": "",
+      "source_location": "",
+      "_origin": "ast",
+      "community": 22,
+      "norm_label": "context",
+      "community_name": "ManualPaymentProof",
+      "id": "services_api_internal_repository_postgres_manual_payments_go_context"
+    },
+    {
+      "label": ".CountMonthlyManualPaymentProofs()",
+      "file_type": "code",
+      "source_file": "services/api/internal/repository/postgres_manual_payments.go",
+      "source_location": "L39",
+      "_origin": "ast",
+      "community": 22,
+      "norm_label": ".countmonthlymanualpaymentproofs()",
+      "community_name": "ManualPaymentProof",
+      "id": "repository_postgresrepository_countmonthlymanualpaymentproofs"
+    },
+    {
+      "label": "UUID",
+      "file_type": "code",
+      "source_file": "",
+      "source_location": "",
+      "_origin": "ast",
+      "community": 22,
+      "norm_label": "uuid",
+      "community_name": "ManualPaymentProof",
+      "id": "services_api_internal_repository_postgres_manual_payments_go_uuid"
+    },
+    {
+      "label": ".GetUserManualPaymentProofs()",
+      "file_type": "code",
+      "source_file": "services/api/internal/repository/postgres_manual_payments.go",
+      "source_location": "L50",
+      "_origin": "ast",
+      "community": 22,
+      "norm_label": ".getusermanualpaymentproofs()",
+      "community_name": "ManualPaymentProof",
+      "id": "repository_postgresrepository_getusermanualpaymentproofs"
+    },
+    {
+      "label": ".GetManualPaymentProofByID()",
+      "file_type": "code",
+      "source_file": "services/api/internal/repository/postgres_manual_payments.go",
+      "source_location": "L88",
+      "_origin": "ast",
+      "community": 22,
+      "norm_label": ".getmanualpaymentproofbyid()",
+      "community_name": "ManualPaymentProof",
+      "id": "repository_postgresrepository_getmanualpaymentproofbyid"
+    },
+    {
+      "label": ".GetAdminManualPaymentProofs()",
+      "file_type": "code",
+      "source_file": "services/api/internal/repository/postgres_manual_payments.go",
+      "source_location": "L121",
+      "_origin": "ast",
+      "community": 22,
+      "norm_label": ".getadminmanualpaymentproofs()",
+      "community_name": "ManualPaymentProof",
+      "id": "repository_postgresrepository_getadminmanualpaymentproofs"
+    },
+    {
+      "label": ".ReviewManualPaymentProof()",
+      "file_type": "code",
+      "source_file": "services/api/internal/repository/postgres_manual_payments.go",
+      "source_location": "L175",
+      "_origin": "ast",
+      "community": 22,
+      "norm_label": ".reviewmanualpaymentproof()",
+      "community_name": "ManualPaymentProof",
+      "id": "repository_postgresrepository_reviewmanualpaymentproof"
+    },
+    {
+      "label": "repository.go",
+      "file_type": "code",
+      "source_file": "services/api/internal/repository/repository.go",
+      "source_location": "L1",
+      "_origin": "ast",
+      "community": 2,
+      "norm_label": "repository.go",
+      "community_name": "T",
+      "id": "services_api_internal_repository_repository"
+    },
+    {
+      "label": "Repository",
+      "file_type": "code",
+      "source_file": "services/api/internal/repository/repository.go",
+      "source_location": "L12",
+      "_origin": "ast",
+      "community": 2,
+      "norm_label": "repository",
+      "community_name": "T",
+      "id": "repository_repository"
+    },
+    {
       "label": "admin/page.tsx",
       "file_type": "code",
       "source_file": "apps/web/src/app/admin/page.tsx",
@@ -14806,15 +15653,37 @@
       "community_name": "index.ts"
     },
     {
+      "label": "notifications/page.tsx",
+      "file_type": "code",
+      "source_file": "apps/web/src/app/notifications/page.tsx",
+      "source_location": "L1",
+      "_origin": "ast",
+      "community": 12,
+      "norm_label": "notifications/page.tsx",
+      "id": "apps_web_src_app_notifications_page",
+      "community_name": "utils.ts"
+    },
+    {
+      "label": "NotificationsPage()",
+      "file_type": "code",
+      "source_file": "apps/web/src/app/notifications/page.tsx",
+      "source_location": "L37",
+      "_origin": "ast",
+      "community": 12,
+      "norm_label": "notificationspage()",
+      "id": "apps_web_src_app_notifications_page_notificationspage",
+      "community_name": "utils.ts"
+    },
+    {
       "label": "UpgradeModal.tsx",
       "file_type": "code",
       "source_file": "apps/web/src/components/subscription/UpgradeModal.tsx",
       "source_location": "L1",
       "_origin": "ast",
-      "community": 9,
+      "community": 25,
       "norm_label": "upgrademodal.tsx",
       "id": "apps_web_src_components_subscription_upgrademodal",
-      "community_name": "UserNameWithRole.tsx"
+      "community_name": "LeftNavRail.tsx"
     },
     {
       "label": "CryptoCurrencyOption",
@@ -14822,10 +15691,10 @@
       "source_file": "apps/web/src/components/subscription/UpgradeModal.tsx",
       "source_location": "L31",
       "_origin": "ast",
-      "community": 9,
+      "community": 25,
       "norm_label": "cryptocurrencyoption",
       "id": "apps_web_src_components_subscription_upgrademodal_cryptocurrencyoption",
-      "community_name": "UserNameWithRole.tsx"
+      "community_name": "LeftNavRail.tsx"
     },
     {
       "label": "PaymentOrderStatus",
@@ -14833,10 +15702,10 @@
       "source_file": "apps/web/src/components/subscription/UpgradeModal.tsx",
       "source_location": "L40",
       "_origin": "ast",
-      "community": 9,
+      "community": 25,
       "norm_label": "paymentorderstatus",
       "id": "apps_web_src_components_subscription_upgrademodal_paymentorderstatus",
-      "community_name": "UserNameWithRole.tsx"
+      "community_name": "LeftNavRail.tsx"
     },
     {
       "label": "ParsedRolePlan",
@@ -14844,10 +15713,10 @@
       "source_file": "apps/web/src/components/subscription/UpgradeModal.tsx",
       "source_location": "L59",
       "_origin": "ast",
-      "community": 9,
+      "community": 25,
       "norm_label": "parsedroleplan",
       "id": "apps_web_src_components_subscription_upgrademodal_parsedroleplan",
-      "community_name": "UserNameWithRole.tsx"
+      "community_name": "LeftNavRail.tsx"
     },
     {
       "label": "ROLE_METADATA",
@@ -14855,10 +15724,10 @@
       "source_file": "apps/web/src/components/subscription/UpgradeModal.tsx",
       "source_location": "L71",
       "_origin": "ast",
-      "community": 9,
+      "community": 25,
       "norm_label": "role_metadata",
       "id": "apps_web_src_components_subscription_upgrademodal_role_metadata",
-      "community_name": "UserNameWithRole.tsx"
+      "community_name": "LeftNavRail.tsx"
     },
     {
       "label": "num()",
@@ -14866,10 +15735,10 @@
       "source_file": "apps/web/src/components/subscription/UpgradeModal.tsx",
       "source_location": "L123",
       "_origin": "ast",
-      "community": 9,
+      "community": 25,
       "norm_label": "num()",
       "id": "apps_web_src_components_subscription_upgrademodal_num",
-      "community_name": "UserNameWithRole.tsx"
+      "community_name": "LeftNavRail.tsx"
     },
     {
       "label": "UpgradeModal()",
@@ -14877,714 +15746,87 @@
       "source_file": "apps/web/src/components/subscription/UpgradeModal.tsx",
       "source_location": "L125",
       "_origin": "ast",
-      "community": 9,
+      "community": 25,
       "norm_label": "upgrademodal()",
       "id": "apps_web_src_components_subscription_upgrademodal_upgrademodal",
-      "community_name": "UserNameWithRole.tsx"
+      "community_name": "LeftNavRail.tsx"
     },
     {
-      "label": "main.go",
+      "label": "useRealtime.tsx",
       "file_type": "code",
-      "source_file": "services/api/cmd/server/main.go",
+      "source_file": "apps/web/src/lib/useRealtime.tsx",
       "source_location": "L1",
       "_origin": "ast",
-      "community": 0,
-      "norm_label": "main.go",
-      "id": "services_api_cmd_server_main",
-      "community_name": "Context"
+      "community": 12,
+      "norm_label": "userealtime.tsx",
+      "id": "apps_web_src_lib_userealtime",
+      "community_name": "utils.ts"
     },
     {
-      "label": "main()",
+      "label": "TypingEvent",
       "file_type": "code",
-      "source_file": "services/api/cmd/server/main.go",
-      "source_location": "L30",
+      "source_file": "apps/web/src/lib/useRealtime.tsx",
+      "source_location": "L9",
       "_origin": "ast",
-      "community": 0,
-      "norm_label": "main()",
-      "id": "services_api_cmd_server_main_main",
-      "community_name": "Context"
+      "community": 12,
+      "norm_label": "typingevent",
+      "id": "apps_web_src_lib_userealtime_typingevent",
+      "community_name": "utils.ts"
     },
     {
-      "label": "models.go",
+      "label": "ToastNotification",
       "file_type": "code",
-      "source_file": "services/api/internal/domain/models.go",
-      "source_location": "L1",
+      "source_file": "apps/web/src/lib/useRealtime.tsx",
+      "source_location": "L15",
       "_origin": "ast",
-      "community": 3,
-      "norm_label": "models.go",
-      "id": "services_api_internal_domain_models",
-      "community_name": "models.go"
+      "community": 12,
+      "norm_label": "toastnotification",
+      "id": "apps_web_src_lib_userealtime_toastnotification",
+      "community_name": "utils.ts"
     },
     {
-      "label": "User",
+      "label": "RealtimeContextType",
       "file_type": "code",
-      "source_file": "services/api/internal/domain/models.go",
-      "source_location": "L10",
+      "source_file": "apps/web/src/lib/useRealtime.tsx",
+      "source_location": "L24",
       "_origin": "ast",
-      "community": 3,
-      "norm_label": "user",
-      "id": "domain_user",
-      "community_name": "models.go"
+      "community": 12,
+      "norm_label": "realtimecontexttype",
+      "id": "apps_web_src_lib_userealtime_realtimecontexttype",
+      "community_name": "utils.ts"
     },
     {
-      "label": "Session",
+      "label": "RealtimeContext",
       "file_type": "code",
-      "source_file": "services/api/internal/domain/models.go",
-      "source_location": "L43",
+      "source_file": "apps/web/src/lib/useRealtime.tsx",
+      "source_location": "L40",
       "_origin": "ast",
-      "community": 3,
-      "norm_label": "session",
-      "id": "domain_session",
-      "community_name": "models.go"
+      "community": 12,
+      "norm_label": "realtimecontext",
+      "id": "apps_web_src_lib_userealtime_realtimecontext",
+      "community_name": "utils.ts"
     },
     {
-      "label": "MediaObject",
+      "label": "RealtimeProvider()",
       "file_type": "code",
-      "source_file": "services/api/internal/domain/models.go",
-      "source_location": "L54",
+      "source_file": "apps/web/src/lib/useRealtime.tsx",
+      "source_location": "L42",
       "_origin": "ast",
-      "community": 3,
-      "norm_label": "mediaobject",
-      "id": "domain_mediaobject",
-      "community_name": "models.go"
+      "community": 25,
+      "norm_label": "realtimeprovider()",
+      "id": "apps_web_src_lib_userealtime_realtimeprovider",
+      "community_name": "LeftNavRail.tsx"
     },
     {
-      "label": "Post",
+      "label": "useRealtime()",
       "file_type": "code",
-      "source_file": "services/api/internal/domain/models.go",
-      "source_location": "L69",
-      "_origin": "ast",
-      "community": 3,
-      "norm_label": "post",
-      "id": "domain_post",
-      "community_name": "models.go"
-    },
-    {
-      "label": "Follow",
-      "file_type": "code",
-      "source_file": "services/api/internal/domain/models.go",
-      "source_location": "L105",
-      "_origin": "ast",
-      "community": 3,
-      "norm_label": "follow",
-      "id": "domain_follow",
-      "community_name": "models.go"
-    },
-    {
-      "label": "Notification",
-      "file_type": "code",
-      "source_file": "services/api/internal/domain/models.go",
-      "source_location": "L112",
-      "_origin": "ast",
-      "community": 3,
-      "norm_label": "notification",
-      "id": "domain_notification",
-      "community_name": "models.go"
-    },
-    {
-      "label": "FollowRequest",
-      "file_type": "code",
-      "source_file": "services/api/internal/domain/models.go",
-      "source_location": "L129",
-      "_origin": "ast",
-      "community": 3,
-      "norm_label": "followrequest",
-      "id": "domain_followrequest",
-      "community_name": "models.go"
-    },
-    {
-      "label": "SocialRelationship",
-      "file_type": "code",
-      "source_file": "services/api/internal/domain/models.go",
-      "source_location": "L141",
-      "_origin": "ast",
-      "community": 3,
-      "norm_label": "socialrelationship",
-      "id": "domain_socialrelationship",
-      "community_name": "models.go"
-    },
-    {
-      "label": "Conversation",
-      "file_type": "code",
-      "source_file": "services/api/internal/domain/models.go",
-      "source_location": "L154",
-      "_origin": "ast",
-      "community": 3,
-      "norm_label": "conversation",
-      "id": "domain_conversation",
-      "community_name": "models.go"
-    },
-    {
-      "label": "Message",
-      "file_type": "code",
-      "source_file": "services/api/internal/domain/models.go",
-      "source_location": "L167",
-      "_origin": "ast",
-      "community": 3,
-      "norm_label": "message",
-      "id": "domain_message",
-      "community_name": "models.go"
-    },
-    {
-      "label": "MessageReaction",
-      "file_type": "code",
-      "source_file": "services/api/internal/domain/models.go",
-      "source_location": "L186",
-      "_origin": "ast",
-      "community": 3,
-      "norm_label": "messagereaction",
-      "id": "domain_messagereaction",
-      "community_name": "models.go"
-    },
-    {
-      "label": "NotificationPreferences",
-      "file_type": "code",
-      "source_file": "services/api/internal/domain/models.go",
-      "source_location": "L195",
-      "_origin": "ast",
-      "community": 3,
-      "norm_label": "notificationpreferences",
-      "id": "domain_notificationpreferences",
-      "community_name": "models.go"
-    },
-    {
-      "label": "OutboxEvent",
-      "file_type": "code",
-      "source_file": "services/api/internal/domain/models.go",
-      "source_location": "L206",
-      "_origin": "ast",
-      "community": 3,
-      "norm_label": "outboxevent",
-      "id": "domain_outboxevent",
-      "community_name": "models.go"
-    },
-    {
-      "label": "UserSettings",
-      "file_type": "code",
-      "source_file": "services/api/internal/domain/models.go",
-      "source_location": "L221",
-      "_origin": "ast",
-      "community": 3,
-      "norm_label": "usersettings",
-      "id": "domain_usersettings",
-      "community_name": "models.go"
-    },
-    {
-      "label": "SubscriptionPlan",
-      "file_type": "code",
-      "source_file": "services/api/internal/domain/models.go",
-      "source_location": "L231",
-      "_origin": "ast",
-      "community": 3,
-      "norm_label": "subscriptionplan",
-      "id": "domain_subscriptionplan",
-      "community_name": "models.go"
-    },
-    {
-      "label": "Subscription",
-      "file_type": "code",
-      "source_file": "services/api/internal/domain/models.go",
-      "source_location": "L251",
-      "_origin": "ast",
-      "community": 3,
-      "norm_label": "subscription",
-      "id": "domain_subscription",
-      "community_name": "models.go"
-    },
-    {
-      "label": "Entitlements",
-      "file_type": "code",
-      "source_file": "services/api/internal/domain/models.go",
-      "source_location": "L266",
-      "_origin": "ast",
-      "community": 3,
-      "norm_label": "entitlements",
-      "id": "domain_entitlements",
-      "community_name": "models.go"
-    },
-    {
-      "label": "PaymentOrder",
-      "file_type": "code",
-      "source_file": "services/api/internal/domain/models.go",
-      "source_location": "L279",
-      "_origin": "ast",
-      "community": 45,
-      "norm_label": "paymentorder",
-      "id": "domain_paymentorder",
-      "community_name": "PaymentOrder"
-    },
-    {
-      "label": "Invoice",
-      "file_type": "code",
-      "source_file": "services/api/internal/domain/models.go",
-      "source_location": "L297",
-      "_origin": "ast",
-      "community": 3,
-      "norm_label": "invoice",
-      "id": "domain_invoice",
-      "community_name": "models.go"
-    },
-    {
-      "label": "VerificationBadge",
-      "file_type": "code",
-      "source_file": "services/api/internal/domain/models.go",
-      "source_location": "L309",
-      "_origin": "ast",
-      "community": 3,
-      "norm_label": "verificationbadge",
-      "id": "domain_verificationbadge",
-      "community_name": "models.go"
-    },
-    {
-      "label": "VerificationApplication",
-      "file_type": "code",
-      "source_file": "services/api/internal/domain/models.go",
-      "source_location": "L323",
-      "_origin": "ast",
-      "community": 3,
-      "norm_label": "verificationapplication",
-      "id": "domain_verificationapplication",
-      "community_name": "models.go"
-    },
-    {
-      "label": "FeedImpression",
-      "file_type": "code",
-      "source_file": "services/api/internal/domain/models.go",
-      "source_location": "L337",
-      "_origin": "ast",
-      "community": 3,
-      "norm_label": "feedimpression",
-      "id": "domain_feedimpression",
-      "community_name": "models.go"
-    },
-    {
-      "label": "FeedFeedback",
-      "file_type": "code",
-      "source_file": "services/api/internal/domain/models.go",
-      "source_location": "L347",
-      "_origin": "ast",
-      "community": 3,
-      "norm_label": "feedfeedback",
-      "id": "domain_feedfeedback",
-      "community_name": "models.go"
-    },
-    {
-      "label": "UserTopicPreference",
-      "file_type": "code",
-      "source_file": "services/api/internal/domain/models.go",
-      "source_location": "L357",
-      "_origin": "ast",
-      "community": 3,
-      "norm_label": "usertopicpreference",
-      "id": "domain_usertopicpreference",
-      "community_name": "models.go"
-    },
-    {
-      "label": "PostFeatures",
-      "file_type": "code",
-      "source_file": "services/api/internal/domain/models.go",
-      "source_location": "L368",
-      "_origin": "ast",
-      "community": 3,
-      "norm_label": "postfeatures",
-      "id": "domain_postfeatures",
-      "community_name": "models.go"
-    },
-    {
-      "label": "RankingWeights",
-      "file_type": "code",
-      "source_file": "services/api/internal/domain/models.go",
-      "source_location": "L378",
-      "_origin": "ast",
-      "community": 38,
-      "norm_label": "rankingweights",
-      "id": "domain_rankingweights",
-      "community_name": "RankingWeights"
-    },
-    {
-      "label": "DefaultRankingWeights()",
-      "file_type": "code",
-      "source_file": "services/api/internal/domain/models.go",
-      "source_location": "L391",
-      "_origin": "ast",
-      "community": 38,
-      "norm_label": "defaultrankingweights()",
-      "id": "services_api_internal_domain_models_defaultrankingweights",
-      "community_name": "RankingWeights"
-    },
-    {
-      "label": "RankingExperiment",
-      "file_type": "code",
-      "source_file": "services/api/internal/domain/models.go",
-      "source_location": "L406",
-      "_origin": "ast",
-      "community": 3,
-      "norm_label": "rankingexperiment",
-      "id": "domain_rankingexperiment",
-      "community_name": "models.go"
-    },
-    {
-      "label": "Hashtag",
-      "file_type": "code",
-      "source_file": "services/api/internal/domain/models.go",
-      "source_location": "L416",
-      "_origin": "ast",
-      "community": 3,
-      "norm_label": "hashtag",
-      "id": "domain_hashtag",
-      "community_name": "models.go"
-    },
-    {
-      "label": "TrendingTopic",
-      "file_type": "code",
-      "source_file": "services/api/internal/domain/models.go",
-      "source_location": "L424",
-      "_origin": "ast",
-      "community": 3,
-      "norm_label": "trendingtopic",
-      "id": "domain_trendingtopic",
-      "community_name": "models.go"
-    },
-    {
-      "label": "UserRecommendation",
-      "file_type": "code",
-      "source_file": "services/api/internal/domain/models.go",
-      "source_location": "L432",
-      "_origin": "ast",
-      "community": 3,
-      "norm_label": "userrecommendation",
-      "id": "domain_userrecommendation",
-      "community_name": "models.go"
-    },
-    {
-      "label": "NewPostsCheckResponse",
-      "file_type": "code",
-      "source_file": "services/api/internal/domain/models.go",
-      "source_location": "L441",
-      "_origin": "ast",
-      "community": 3,
-      "norm_label": "newpostscheckresponse",
-      "id": "domain_newpostscheckresponse",
-      "community_name": "models.go"
-    },
-    {
-      "label": "PageInfo",
-      "file_type": "code",
-      "source_file": "services/api/internal/domain/models.go",
-      "source_location": "L449",
-      "_origin": "ast",
-      "community": 3,
-      "norm_label": "pageinfo",
-      "id": "domain_pageinfo",
-      "community_name": "models.go"
-    },
-    {
-      "label": "SearchFilterParams",
-      "file_type": "code",
-      "source_file": "services/api/internal/domain/models.go",
-      "source_location": "L455",
-      "_origin": "ast",
-      "community": 3,
-      "norm_label": "searchfilterparams",
-      "id": "domain_searchfilterparams",
-      "community_name": "models.go"
-    },
-    {
-      "label": "SearchSuggestionsResponse",
-      "file_type": "code",
-      "source_file": "services/api/internal/domain/models.go",
-      "source_location": "L473",
-      "_origin": "ast",
-      "community": 3,
-      "norm_label": "searchsuggestionsresponse",
-      "id": "domain_searchsuggestionsresponse",
-      "community_name": "models.go"
-    },
-    {
-      "label": "RecentSearch",
-      "file_type": "code",
-      "source_file": "services/api/internal/domain/models.go",
-      "source_location": "L479",
-      "_origin": "ast",
-      "community": 3,
-      "norm_label": "recentsearch",
-      "id": "domain_recentsearch",
-      "community_name": "models.go"
-    },
-    {
-      "label": "Role",
-      "file_type": "code",
-      "source_file": "services/api/internal/domain/models.go",
-      "source_location": "L487",
-      "_origin": "ast",
-      "community": 3,
-      "norm_label": "role",
-      "id": "domain_role",
-      "community_name": "models.go"
-    },
-    {
-      "label": "Permission",
-      "file_type": "code",
-      "source_file": "services/api/internal/domain/models.go",
-      "source_location": "L500",
-      "_origin": "ast",
-      "community": 3,
-      "norm_label": "permission",
-      "id": "domain_permission",
-      "community_name": "models.go"
-    },
-    {
-      "label": "RolePermission",
-      "file_type": "code",
-      "source_file": "services/api/internal/domain/models.go",
+      "source_file": "apps/web/src/lib/useRealtime.tsx",
       "source_location": "L509",
       "_origin": "ast",
-      "community": 3,
-      "norm_label": "rolepermission",
-      "id": "domain_rolepermission",
-      "community_name": "models.go"
-    },
-    {
-      "label": "UserRole",
-      "file_type": "code",
-      "source_file": "services/api/internal/domain/models.go",
-      "source_location": "L516",
-      "_origin": "ast",
-      "community": 3,
-      "norm_label": "userrole",
-      "id": "domain_userrole",
-      "community_name": "models.go"
-    },
-    {
-      "label": "MembershipPlan",
-      "file_type": "code",
-      "source_file": "services/api/internal/domain/models.go",
-      "source_location": "L528",
-      "_origin": "ast",
-      "community": 3,
-      "norm_label": "membershipplan",
-      "id": "domain_membershipplan",
-      "community_name": "models.go"
-    },
-    {
-      "label": "MembershipEntitlement",
-      "file_type": "code",
-      "source_file": "services/api/internal/domain/models.go",
-      "source_location": "L543",
-      "_origin": "ast",
-      "community": 3,
-      "norm_label": "membershipentitlement",
-      "id": "domain_membershipentitlement",
-      "community_name": "models.go"
-    },
-    {
-      "label": "UserMembership",
-      "file_type": "code",
-      "source_file": "services/api/internal/domain/models.go",
-      "source_location": "L554",
-      "_origin": "ast",
-      "community": 3,
-      "norm_label": "usermembership",
-      "id": "domain_usermembership",
-      "community_name": "models.go"
-    },
-    {
-      "label": "UserUsageCounter",
-      "file_type": "code",
-      "source_file": "services/api/internal/domain/models.go",
-      "source_location": "L567",
-      "_origin": "ast",
-      "community": 3,
-      "norm_label": "userusagecounter",
-      "id": "domain_userusagecounter",
-      "community_name": "models.go"
-    },
-    {
-      "label": "AuditLog",
-      "file_type": "code",
-      "source_file": "services/api/internal/domain/models.go",
-      "source_location": "L578",
-      "_origin": "ast",
-      "community": 3,
-      "norm_label": "auditlog",
-      "id": "domain_auditlog",
-      "community_name": "models.go"
-    },
-    {
-      "label": "AdminOverview",
-      "file_type": "code",
-      "source_file": "services/api/internal/domain/models.go",
-      "source_location": "L591",
-      "_origin": "ast",
-      "community": 3,
-      "norm_label": "adminoverview",
-      "id": "domain_adminoverview",
-      "community_name": "models.go"
-    },
-    {
-      "label": "SystemHealth",
-      "file_type": "code",
-      "source_file": "services/api/internal/domain/models.go",
-      "source_location": "L605",
-      "_origin": "ast",
-      "community": 3,
-      "norm_label": "systemhealth",
-      "id": "domain_systemhealth",
-      "community_name": "models.go"
-    },
-    {
-      "label": "DatabaseHealth",
-      "file_type": "code",
-      "source_file": "services/api/internal/domain/models.go",
-      "source_location": "L612",
-      "_origin": "ast",
-      "community": 3,
-      "norm_label": "databasehealth",
-      "id": "domain_databasehealth",
-      "community_name": "models.go"
-    },
-    {
-      "label": "RedisHealth",
-      "file_type": "code",
-      "source_file": "services/api/internal/domain/models.go",
-      "source_location": "L620",
-      "_origin": "ast",
-      "community": 3,
-      "norm_label": "redishealth",
-      "id": "domain_redishealth",
-      "community_name": "models.go"
-    },
-    {
-      "label": "ServiceStatus",
-      "file_type": "code",
-      "source_file": "services/api/internal/domain/models.go",
-      "source_location": "L626",
-      "_origin": "ast",
-      "community": 3,
-      "norm_label": "servicestatus",
-      "id": "domain_servicestatus",
-      "community_name": "models.go"
-    },
-    {
-      "label": "RuntimeMetrics",
-      "file_type": "code",
-      "source_file": "services/api/internal/domain/models.go",
-      "source_location": "L631",
-      "_origin": "ast",
-      "community": 3,
-      "norm_label": "runtimemetrics",
-      "id": "domain_runtimemetrics",
-      "community_name": "models.go"
-    },
-    {
-      "label": "AdminPostFilter",
-      "file_type": "code",
-      "source_file": "services/api/internal/domain/models.go",
-      "source_location": "L641",
-      "_origin": "ast",
-      "community": 3,
-      "norm_label": "adminpostfilter",
-      "id": "domain_adminpostfilter",
-      "community_name": "models.go"
-    },
-    {
-      "label": "CounterReconciliationResult",
-      "file_type": "code",
-      "source_file": "services/api/internal/domain/models.go",
-      "source_location": "L651",
-      "_origin": "ast",
-      "community": 3,
-      "norm_label": "counterreconciliationresult",
-      "id": "domain_counterreconciliationresult",
-      "community_name": "models.go"
-    },
-    {
-      "label": "CounterMismatchDetail",
-      "file_type": "code",
-      "source_file": "services/api/internal/domain/models.go",
-      "source_location": "L660",
-      "_origin": "ast",
-      "community": 3,
-      "norm_label": "countermismatchdetail",
-      "id": "domain_countermismatchdetail",
-      "community_name": "models.go"
-    },
-    {
-      "label": "Community",
-      "file_type": "code",
-      "source_file": "services/api/internal/domain/models.go",
-      "source_location": "L672",
-      "_origin": "ast",
-      "community": 3,
-      "norm_label": "community",
-      "id": "domain_community",
-      "community_name": "models.go"
-    },
-    {
-      "label": "CommunityMember",
-      "file_type": "code",
-      "source_file": "services/api/internal/domain/models.go",
-      "source_location": "L694",
-      "_origin": "ast",
-      "community": 3,
-      "norm_label": "communitymember",
-      "id": "domain_communitymember",
-      "community_name": "models.go"
-    },
-    {
-      "label": "CommunityRule",
-      "file_type": "code",
-      "source_file": "services/api/internal/domain/models.go",
-      "source_location": "L705",
-      "_origin": "ast",
-      "community": 3,
-      "norm_label": "communityrule",
-      "id": "domain_communityrule",
-      "community_name": "models.go"
-    },
-    {
-      "label": "CommunityJoinRequest",
-      "file_type": "code",
-      "source_file": "services/api/internal/domain/models.go",
-      "source_location": "L714",
-      "_origin": "ast",
-      "community": 3,
-      "norm_label": "communityjoinrequest",
-      "id": "domain_communityjoinrequest",
-      "community_name": "models.go"
-    },
-    {
-      "label": "CommunityInvitation",
-      "file_type": "code",
-      "source_file": "services/api/internal/domain/models.go",
-      "source_location": "L727",
-      "_origin": "ast",
-      "community": 3,
-      "norm_label": "communityinvitation",
-      "id": "domain_communityinvitation",
-      "community_name": "models.go"
-    },
-    {
-      "label": "CommunityPost",
-      "file_type": "code",
-      "source_file": "services/api/internal/domain/models.go",
-      "source_location": "L740",
-      "_origin": "ast",
-      "community": 3,
-      "norm_label": "communitypost",
-      "id": "domain_communitypost",
-      "community_name": "models.go"
-    },
-    {
-      "label": "ManualPaymentProof",
-      "file_type": "code",
-      "source_file": "services/api/internal/domain/models.go",
-      "source_location": "L752",
-      "_origin": "ast",
-      "community": 22,
-      "norm_label": "manualpaymentproof",
-      "id": "domain_manualpaymentproof",
-      "community_name": "ManualPaymentProof"
+      "community": 12,
+      "norm_label": "userealtime()",
+      "id": "apps_web_src_lib_userealtime_userealtime",
+      "community_name": "utils.ts"
     },
     {
       "label": "manual_payments.go",
@@ -15645,7 +15887,7 @@
       "label": "SubmitManualPaymentRequest",
       "file_type": "code",
       "source_file": "services/api/internal/handler/manual_payments.go",
-      "source_location": "L111",
+      "source_location": "L126",
       "_origin": "ast",
       "community": 47,
       "norm_label": "submitmanualpaymentrequest",
@@ -15656,7 +15898,7 @@
       "label": ".SubmitManualPaymentProof()",
       "file_type": "code",
       "source_file": "services/api/internal/handler/manual_payments.go",
-      "source_location": "L123",
+      "source_location": "L138",
       "_origin": "ast",
       "community": 0,
       "norm_label": ".submitmanualpaymentproof()",
@@ -15667,7 +15909,7 @@
       "label": ".AdminGetManualPayments()",
       "file_type": "code",
       "source_file": "services/api/internal/handler/manual_payments.go",
-      "source_location": "L284",
+      "source_location": "L351",
       "_origin": "ast",
       "community": 0,
       "norm_label": ".admingetmanualpayments()",
@@ -15678,7 +15920,7 @@
       "label": "ReviewManualPaymentRequest",
       "file_type": "code",
       "source_file": "services/api/internal/handler/manual_payments.go",
-      "source_location": "L303",
+      "source_location": "L370",
       "_origin": "ast",
       "community": 47,
       "norm_label": "reviewmanualpaymentrequest",
@@ -15689,254 +15931,12 @@
       "label": ".AdminReviewManualPayment()",
       "file_type": "code",
       "source_file": "services/api/internal/handler/manual_payments.go",
-      "source_location": "L309",
+      "source_location": "L376",
       "_origin": "ast",
       "community": 0,
       "norm_label": ".adminreviewmanualpayment()",
       "id": "handler_handler_adminreviewmanualpayment",
       "community_name": "Context"
-    },
-    {
-      "label": "memory_manual_payments.go",
-      "file_type": "code",
-      "source_file": "services/api/internal/repository/memory_manual_payments.go",
-      "source_location": "L1",
-      "_origin": "ast",
-      "community": 157,
-      "norm_label": "memory_manual_payments.go",
-      "id": "services_api_internal_repository_memory_manual_payments",
-      "community_name": "memory_manual_payments.go"
-    },
-    {
-      "label": "MemoryRepository",
-      "file_type": "code",
-      "source_file": "services/api/internal/repository/memory_manual_payments.go",
-      "source_location": "L17",
-      "_origin": "ast",
-      "community": 22,
-      "norm_label": "memoryrepository",
-      "id": "repository_memoryrepository",
-      "community_name": "ManualPaymentProof"
-    },
-    {
-      "label": ".CreateManualPaymentProof()",
-      "file_type": "code",
-      "source_file": "services/api/internal/repository/memory_manual_payments.go",
-      "source_location": "L17",
-      "_origin": "ast",
-      "community": 22,
-      "norm_label": ".createmanualpaymentproof()",
-      "id": "repository_memoryrepository_createmanualpaymentproof",
-      "community_name": "ManualPaymentProof"
-    },
-    {
-      "label": "Context",
-      "file_type": "code",
-      "source_file": "",
-      "source_location": "",
-      "_origin": "ast",
-      "community": 22,
-      "norm_label": "context",
-      "id": "services_api_internal_repository_memory_manual_payments_go_context",
-      "community_name": "ManualPaymentProof"
-    },
-    {
-      "label": ".CountMonthlyManualPaymentProofs()",
-      "file_type": "code",
-      "source_file": "services/api/internal/repository/memory_manual_payments.go",
-      "source_location": "L33",
-      "_origin": "ast",
-      "community": 22,
-      "norm_label": ".countmonthlymanualpaymentproofs()",
-      "id": "repository_memoryrepository_countmonthlymanualpaymentproofs",
-      "community_name": "ManualPaymentProof"
-    },
-    {
-      "label": "UUID",
-      "file_type": "code",
-      "source_file": "",
-      "source_location": "",
-      "_origin": "ast",
-      "community": 22,
-      "norm_label": "uuid",
-      "id": "services_api_internal_repository_memory_manual_payments_go_uuid",
-      "community_name": "ManualPaymentProof"
-    },
-    {
-      "label": ".GetUserManualPaymentProofs()",
-      "file_type": "code",
-      "source_file": "services/api/internal/repository/memory_manual_payments.go",
-      "source_location": "L46",
-      "_origin": "ast",
-      "community": 22,
-      "norm_label": ".getusermanualpaymentproofs()",
-      "id": "repository_memoryrepository_getusermanualpaymentproofs",
-      "community_name": "ManualPaymentProof"
-    },
-    {
-      "label": ".GetManualPaymentProofByID()",
-      "file_type": "code",
-      "source_file": "services/api/internal/repository/memory_manual_payments.go",
-      "source_location": "L64",
-      "_origin": "ast",
-      "community": 22,
-      "norm_label": ".getmanualpaymentproofbyid()",
-      "id": "repository_memoryrepository_getmanualpaymentproofbyid",
-      "community_name": "ManualPaymentProof"
-    },
-    {
-      "label": ".GetAdminManualPaymentProofs()",
-      "file_type": "code",
-      "source_file": "services/api/internal/repository/memory_manual_payments.go",
-      "source_location": "L78",
-      "_origin": "ast",
-      "community": 22,
-      "norm_label": ".getadminmanualpaymentproofs()",
-      "id": "repository_memoryrepository_getadminmanualpaymentproofs",
-      "community_name": "ManualPaymentProof"
-    },
-    {
-      "label": ".ReviewManualPaymentProof()",
-      "file_type": "code",
-      "source_file": "services/api/internal/repository/memory_manual_payments.go",
-      "source_location": "L104",
-      "_origin": "ast",
-      "community": 22,
-      "norm_label": ".reviewmanualpaymentproof()",
-      "id": "repository_memoryrepository_reviewmanualpaymentproof",
-      "community_name": "ManualPaymentProof"
-    },
-    {
-      "label": "postgres_manual_payments.go",
-      "file_type": "code",
-      "source_file": "services/api/internal/repository/postgres_manual_payments.go",
-      "source_location": "L1",
-      "_origin": "ast",
-      "community": 187,
-      "norm_label": "postgres_manual_payments.go",
-      "id": "services_api_internal_repository_postgres_manual_payments",
-      "community_name": "postgres_manual_payments.go"
-    },
-    {
-      "label": "PostgresRepository",
-      "file_type": "code",
-      "source_file": "services/api/internal/repository/postgres_manual_payments.go",
-      "source_location": "L13",
-      "_origin": "ast",
-      "community": 22,
-      "norm_label": "postgresrepository",
-      "id": "repository_postgresrepository",
-      "community_name": "ManualPaymentProof"
-    },
-    {
-      "label": ".CreateManualPaymentProof()",
-      "file_type": "code",
-      "source_file": "services/api/internal/repository/postgres_manual_payments.go",
-      "source_location": "L13",
-      "_origin": "ast",
-      "community": 22,
-      "norm_label": ".createmanualpaymentproof()",
-      "id": "repository_postgresrepository_createmanualpaymentproof",
-      "community_name": "ManualPaymentProof"
-    },
-    {
-      "label": "Context",
-      "file_type": "code",
-      "source_file": "",
-      "source_location": "",
-      "_origin": "ast",
-      "community": 22,
-      "norm_label": "context",
-      "id": "services_api_internal_repository_postgres_manual_payments_go_context",
-      "community_name": "ManualPaymentProof"
-    },
-    {
-      "label": ".CountMonthlyManualPaymentProofs()",
-      "file_type": "code",
-      "source_file": "services/api/internal/repository/postgres_manual_payments.go",
-      "source_location": "L39",
-      "_origin": "ast",
-      "community": 22,
-      "norm_label": ".countmonthlymanualpaymentproofs()",
-      "id": "repository_postgresrepository_countmonthlymanualpaymentproofs",
-      "community_name": "ManualPaymentProof"
-    },
-    {
-      "label": "UUID",
-      "file_type": "code",
-      "source_file": "",
-      "source_location": "",
-      "_origin": "ast",
-      "community": 22,
-      "norm_label": "uuid",
-      "id": "services_api_internal_repository_postgres_manual_payments_go_uuid",
-      "community_name": "ManualPaymentProof"
-    },
-    {
-      "label": ".GetUserManualPaymentProofs()",
-      "file_type": "code",
-      "source_file": "services/api/internal/repository/postgres_manual_payments.go",
-      "source_location": "L50",
-      "_origin": "ast",
-      "community": 22,
-      "norm_label": ".getusermanualpaymentproofs()",
-      "id": "repository_postgresrepository_getusermanualpaymentproofs",
-      "community_name": "ManualPaymentProof"
-    },
-    {
-      "label": ".GetManualPaymentProofByID()",
-      "file_type": "code",
-      "source_file": "services/api/internal/repository/postgres_manual_payments.go",
-      "source_location": "L88",
-      "_origin": "ast",
-      "community": 22,
-      "norm_label": ".getmanualpaymentproofbyid()",
-      "id": "repository_postgresrepository_getmanualpaymentproofbyid",
-      "community_name": "ManualPaymentProof"
-    },
-    {
-      "label": ".GetAdminManualPaymentProofs()",
-      "file_type": "code",
-      "source_file": "services/api/internal/repository/postgres_manual_payments.go",
-      "source_location": "L121",
-      "_origin": "ast",
-      "community": 22,
-      "norm_label": ".getadminmanualpaymentproofs()",
-      "id": "repository_postgresrepository_getadminmanualpaymentproofs",
-      "community_name": "ManualPaymentProof"
-    },
-    {
-      "label": ".ReviewManualPaymentProof()",
-      "file_type": "code",
-      "source_file": "services/api/internal/repository/postgres_manual_payments.go",
-      "source_location": "L175",
-      "_origin": "ast",
-      "community": 22,
-      "norm_label": ".reviewmanualpaymentproof()",
-      "id": "repository_postgresrepository_reviewmanualpaymentproof",
-      "community_name": "ManualPaymentProof"
-    },
-    {
-      "label": "repository.go",
-      "file_type": "code",
-      "source_file": "services/api/internal/repository/repository.go",
-      "source_location": "L1",
-      "_origin": "ast",
-      "community": 2,
-      "norm_label": "repository.go",
-      "id": "services_api_internal_repository_repository",
-      "community_name": "T"
-    },
-    {
-      "label": "Repository",
-      "file_type": "code",
-      "source_file": "services/api/internal/repository/repository.go",
-      "source_location": "L12",
-      "_origin": "ast",
-      "community": 2,
-      "norm_label": "repository",
-      "id": "repository_repository",
-      "community_name": "T"
     }
   ],
   "links": [
@@ -16564,7 +16564,7 @@
       "context": "import",
       "confidence": "EXTRACTED",
       "source_file": "apps/web/src/app/notifications/page.tsx",
-      "source_location": "L32",
+      "source_location": "L33",
       "weight": 1.0,
       "_origin": "ast",
       "confidence_score": 1.0,
@@ -16944,7 +16944,7 @@
       "context": "import",
       "confidence": "EXTRACTED",
       "source_file": "apps/web/src/app/notifications/page.tsx",
-      "source_location": "L32",
+      "source_location": "L33",
       "weight": 1.0,
       "_origin": "ast",
       "confidence_score": 1.0,
@@ -17172,7 +17172,7 @@
       "context": "import",
       "confidence": "EXTRACTED",
       "source_file": "apps/web/src/app/notifications/page.tsx",
-      "source_location": "L32",
+      "source_location": "L33",
       "weight": 1.0,
       "_origin": "ast",
       "confidence_score": 1.0,
@@ -26838,7 +26838,7 @@
       "relation": "references",
       "confidence": "EXTRACTED",
       "source_file": "services/api/internal/handler/manual_payments.go",
-      "source_location": "L284",
+      "source_location": "L351",
       "weight": 1.0,
       "context": "parameter_type",
       "_origin": "ast",
@@ -26850,7 +26850,7 @@
       "relation": "references",
       "confidence": "EXTRACTED",
       "source_file": "services/api/internal/handler/manual_payments.go",
-      "source_location": "L309",
+      "source_location": "L376",
       "weight": 1.0,
       "context": "parameter_type",
       "_origin": "ast",
@@ -27906,7 +27906,7 @@
       "relation": "references",
       "confidence": "EXTRACTED",
       "source_file": "services/api/internal/handler/manual_payments.go",
-      "source_location": "L123",
+      "source_location": "L138",
       "weight": 1.0,
       "context": "parameter_type",
       "_origin": "ast",
@@ -28062,7 +28062,7 @@
       "relation": "references",
       "confidence": "EXTRACTED",
       "source_file": "services/api/internal/handler/manual_payments.go",
-      "source_location": "L284",
+      "source_location": "L351",
       "weight": 1.0,
       "context": "parameter_type",
       "_origin": "ast",
@@ -28074,7 +28074,7 @@
       "relation": "references",
       "confidence": "EXTRACTED",
       "source_file": "services/api/internal/handler/manual_payments.go",
-      "source_location": "L309",
+      "source_location": "L376",
       "weight": 1.0,
       "context": "parameter_type",
       "_origin": "ast",
@@ -29142,7 +29142,7 @@
       "relation": "references",
       "confidence": "EXTRACTED",
       "source_file": "services/api/internal/handler/manual_payments.go",
-      "source_location": "L123",
+      "source_location": "L138",
       "weight": 1.0,
       "context": "parameter_type",
       "_origin": "ast",
@@ -37234,7 +37234,7 @@
       "context": "import",
       "confidence": "EXTRACTED",
       "source_file": "apps/web/src/app/notifications/page.tsx",
-      "source_location": "L29",
+      "source_location": "L30",
       "weight": 1.0,
       "_origin": "ast",
       "confidence_score": 1.0,
@@ -37292,7 +37292,7 @@
       "context": "import",
       "confidence": "EXTRACTED",
       "source_file": "apps/web/src/app/notifications/page.tsx",
-      "source_location": "L29",
+      "source_location": "L30",
       "weight": 1.0,
       "_origin": "ast",
       "confidence_score": 1.0,
@@ -38066,7 +38066,7 @@
       "context": "import",
       "confidence": "EXTRACTED",
       "source_file": "apps/web/src/app/notifications/page.tsx",
-      "source_location": "L31",
+      "source_location": "L32",
       "weight": 1.0,
       "_origin": "ast",
       "confidence_score": 1.0,
@@ -38648,7 +38648,7 @@
       "context": "import",
       "confidence": "EXTRACTED",
       "source_file": "apps/web/src/app/notifications/page.tsx",
-      "source_location": "L31",
+      "source_location": "L32",
       "weight": 1.0,
       "_origin": "ast",
       "confidence_score": 1.0,
@@ -38918,264 +38918,6 @@
       "confidence_score": 1.0,
       "source": "apps_web_src_lib_userealtime",
       "target": "apps_web_src_lib_api_apirequest"
-    },
-    {
-      "relation": "calls",
-      "context": "call",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "source_file": "apps/web/src/lib/useRealtime.tsx",
-      "source_location": "L75",
-      "weight": 1.0,
-      "_origin": "ast",
-      "source": "apps_web_src_lib_userealtime_realtimeprovider",
-      "target": "apps_web_src_lib_api_apirequest"
-    },
-    {
-      "relation": "imports_from",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "apps/web/src/app/messages/page.tsx",
-      "source_location": "L29",
-      "weight": 1.0,
-      "_origin": "ast",
-      "confidence_score": 1.0,
-      "source": "apps_web_src_app_messages_page",
-      "target": "apps_web_src_lib_userealtime"
-    },
-    {
-      "relation": "imports_from",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "apps/web/src/app/notifications/page.tsx",
-      "source_location": "L33",
-      "weight": 1.0,
-      "_origin": "ast",
-      "confidence_score": 1.0,
-      "source": "apps_web_src_app_notifications_page",
-      "target": "apps_web_src_lib_userealtime"
-    },
-    {
-      "relation": "imports_from",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "apps/web/src/components/layout/LeftNavRail.tsx",
-      "source_location": "L26",
-      "weight": 1.0,
-      "_origin": "ast",
-      "confidence_score": 1.0,
-      "source": "apps_web_src_components_layout_leftnavrail",
-      "target": "apps_web_src_lib_userealtime"
-    },
-    {
-      "relation": "imports_from",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "apps/web/src/components/layout/MobileBottomNav.tsx",
-      "source_location": "L15",
-      "weight": 1.0,
-      "_origin": "ast",
-      "confidence_score": 1.0,
-      "source": "apps_web_src_components_layout_mobilebottomnav",
-      "target": "apps_web_src_lib_userealtime"
-    },
-    {
-      "relation": "imports_from",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "apps/web/src/components/providers/AppProviders.tsx",
-      "source_location": "L6",
-      "weight": 1.0,
-      "_origin": "ast",
-      "confidence_score": 1.0,
-      "source": "apps_web_src_components_providers_appproviders",
-      "target": "apps_web_src_lib_userealtime"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "apps/web/src/lib/useRealtime.tsx",
-      "source_location": "L40",
-      "weight": 1.0,
-      "_origin": "ast",
-      "confidence_score": 1.0,
-      "source": "apps_web_src_lib_userealtime",
-      "target": "apps_web_src_lib_userealtime_realtimecontext"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "apps/web/src/lib/useRealtime.tsx",
-      "source_location": "L24",
-      "weight": 1.0,
-      "_origin": "ast",
-      "confidence_score": 1.0,
-      "source": "apps_web_src_lib_userealtime",
-      "target": "apps_web_src_lib_userealtime_realtimecontexttype"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "apps/web/src/lib/useRealtime.tsx",
-      "source_location": "L42",
-      "weight": 1.0,
-      "_origin": "ast",
-      "confidence_score": 1.0,
-      "source": "apps_web_src_lib_userealtime",
-      "target": "apps_web_src_lib_userealtime_realtimeprovider"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "apps/web/src/lib/useRealtime.tsx",
-      "source_location": "L15",
-      "weight": 1.0,
-      "_origin": "ast",
-      "confidence_score": 1.0,
-      "source": "apps_web_src_lib_userealtime",
-      "target": "apps_web_src_lib_userealtime_toastnotification"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "apps/web/src/lib/useRealtime.tsx",
-      "source_location": "L9",
-      "weight": 1.0,
-      "_origin": "ast",
-      "confidence_score": 1.0,
-      "source": "apps_web_src_lib_userealtime",
-      "target": "apps_web_src_lib_userealtime_typingevent"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "apps/web/src/lib/useRealtime.tsx",
-      "source_location": "L486",
-      "weight": 1.0,
-      "_origin": "ast",
-      "confidence_score": 1.0,
-      "source": "apps_web_src_lib_userealtime",
-      "target": "apps_web_src_lib_userealtime_userealtime"
-    },
-    {
-      "relation": "imports_from",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "apps/web/src/lib/useRealtime.tsx",
-      "source_location": "L5",
-      "weight": 1.0,
-      "_origin": "ast",
-      "confidence_score": 1.0,
-      "source": "apps_web_src_lib_userealtime",
-      "target": "apps_web_src_types_index"
-    },
-    {
-      "relation": "imports",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "apps/web/src/lib/useRealtime.tsx",
-      "source_location": "L5",
-      "weight": 1.0,
-      "_origin": "ast",
-      "confidence_score": 1.0,
-      "source": "apps_web_src_lib_userealtime",
-      "target": "apps_web_src_types_index_conversation"
-    },
-    {
-      "relation": "imports",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "apps/web/src/lib/useRealtime.tsx",
-      "source_location": "L5",
-      "weight": 1.0,
-      "_origin": "ast",
-      "confidence_score": 1.0,
-      "source": "apps_web_src_lib_userealtime",
-      "target": "apps_web_src_types_index_message"
-    },
-    {
-      "relation": "imports",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "apps/web/src/lib/useRealtime.tsx",
-      "source_location": "L5",
-      "weight": 1.0,
-      "_origin": "ast",
-      "confidence_score": 1.0,
-      "source": "apps_web_src_lib_userealtime",
-      "target": "apps_web_src_types_index_notification"
-    },
-    {
-      "relation": "imports",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "apps/web/src/lib/useRealtime.tsx",
-      "source_location": "L5",
-      "weight": 1.0,
-      "_origin": "ast",
-      "confidence_score": 1.0,
-      "source": "apps_web_src_lib_userealtime",
-      "target": "apps_web_src_types_index_user"
-    },
-    {
-      "relation": "imports",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "apps/web/src/components/providers/AppProviders.tsx",
-      "source_location": "L6",
-      "weight": 1.0,
-      "_origin": "ast",
-      "confidence_score": 1.0,
-      "source": "apps_web_src_components_providers_appproviders",
-      "target": "apps_web_src_lib_userealtime_realtimeprovider"
-    },
-    {
-      "relation": "imports",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "apps/web/src/app/messages/page.tsx",
-      "source_location": "L29",
-      "weight": 1.0,
-      "_origin": "ast",
-      "confidence_score": 1.0,
-      "source": "apps_web_src_app_messages_page",
-      "target": "apps_web_src_lib_userealtime_userealtime"
-    },
-    {
-      "relation": "imports",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "apps/web/src/app/notifications/page.tsx",
-      "source_location": "L33",
-      "weight": 1.0,
-      "_origin": "ast",
-      "confidence_score": 1.0,
-      "source": "apps_web_src_app_notifications_page",
-      "target": "apps_web_src_lib_userealtime_userealtime"
-    },
-    {
-      "relation": "imports",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "apps/web/src/components/layout/LeftNavRail.tsx",
-      "source_location": "L26",
-      "weight": 1.0,
-      "_origin": "ast",
-      "confidence_score": 1.0,
-      "source": "apps_web_src_components_layout_leftnavrail",
-      "target": "apps_web_src_lib_userealtime_userealtime"
-    },
-    {
-      "relation": "imports",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "apps/web/src/components/layout/MobileBottomNav.tsx",
-      "source_location": "L15",
-      "weight": 1.0,
-      "_origin": "ast",
-      "confidence_score": 1.0,
-      "source": "apps_web_src_components_layout_mobilebottomnav",
-      "target": "apps_web_src_lib_userealtime_userealtime"
     },
     {
       "relation": "references",
@@ -41616,6 +41358,30 @@
       "context": "import",
       "confidence": "EXTRACTED",
       "source_file": "apps/web/src/app/messages/page.tsx",
+      "source_location": "L29",
+      "weight": 1.0,
+      "_origin": "ast",
+      "confidence_score": 1.0,
+      "source": "apps_web_src_app_messages_page",
+      "target": "apps_web_src_lib_userealtime"
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/web/src/app/messages/page.tsx",
+      "source_location": "L29",
+      "weight": 1.0,
+      "_origin": "ast",
+      "confidence_score": 1.0,
+      "source": "apps_web_src_app_messages_page",
+      "target": "apps_web_src_lib_userealtime_userealtime"
+    },
+    {
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/web/src/app/messages/page.tsx",
       "source_location": "L26",
       "weight": 1.0,
       "_origin": "ast",
@@ -43582,7 +43348,7 @@
       "context": "import",
       "confidence": "EXTRACTED",
       "source_file": "apps/web/src/app/notifications/page.tsx",
-      "source_location": "L28",
+      "source_location": "L29",
       "weight": 1.0,
       "_origin": "ast",
       "confidence_score": 1.0,
@@ -43854,7 +43620,7 @@
       "context": "import",
       "confidence": "EXTRACTED",
       "source_file": "apps/web/src/app/notifications/page.tsx",
-      "source_location": "L28",
+      "source_location": "L29",
       "weight": 1.0,
       "_origin": "ast",
       "confidence_score": 1.0,
@@ -44318,6 +44084,30 @@
       "relation": "imports_from",
       "context": "import",
       "confidence": "EXTRACTED",
+      "source_file": "apps/web/src/components/providers/AppProviders.tsx",
+      "source_location": "L6",
+      "weight": 1.0,
+      "_origin": "ast",
+      "confidence_score": 1.0,
+      "source": "apps_web_src_components_providers_appproviders",
+      "target": "apps_web_src_lib_userealtime"
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/web/src/components/providers/AppProviders.tsx",
+      "source_location": "L6",
+      "weight": 1.0,
+      "_origin": "ast",
+      "confidence_score": 1.0,
+      "source": "apps_web_src_components_providers_appproviders",
+      "target": "apps_web_src_lib_userealtime_realtimeprovider"
+    },
+    {
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
       "source_file": "apps/web/src/app/communities/page.tsx",
       "source_location": "L9",
       "weight": 1.0,
@@ -44343,7 +44133,7 @@
       "context": "import",
       "confidence": "EXTRACTED",
       "source_file": "apps/web/src/app/notifications/page.tsx",
-      "source_location": "L34",
+      "source_location": "L35",
       "weight": 1.0,
       "_origin": "ast",
       "confidence_score": 1.0,
@@ -44498,7 +44288,7 @@
       "context": "import",
       "confidence": "EXTRACTED",
       "source_file": "apps/web/src/app/notifications/page.tsx",
-      "source_location": "L34",
+      "source_location": "L35",
       "weight": 1.0,
       "_origin": "ast",
       "confidence_score": 1.0,
@@ -44773,7 +44563,7 @@
       "context": "import",
       "confidence": "EXTRACTED",
       "source_file": "apps/web/src/app/notifications/page.tsx",
-      "source_location": "L24",
+      "source_location": "L25",
       "weight": 1.0,
       "_origin": "ast",
       "confidence_score": 1.0,
@@ -44843,7 +44633,7 @@
       "context": "import",
       "confidence": "EXTRACTED",
       "source_file": "apps/web/src/app/notifications/page.tsx",
-      "source_location": "L24",
+      "source_location": "L25",
       "weight": 1.0,
       "_origin": "ast",
       "confidence_score": 1.0,
@@ -45443,185 +45233,6 @@
     {
       "relation": "contains",
       "confidence": "EXTRACTED",
-      "source_file": "apps/web/src/app/notifications/page.tsx",
-      "source_location": "L36",
-      "weight": 1.0,
-      "_origin": "ast",
-      "confidence_score": 1.0,
-      "source": "apps_web_src_app_notifications_page",
-      "target": "apps_web_src_app_notifications_page_notificationspage"
-    },
-    {
-      "relation": "imports_from",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "apps/web/src/app/notifications/page.tsx",
-      "source_location": "L27",
-      "weight": 1.0,
-      "_origin": "ast",
-      "confidence_score": 1.0,
-      "source": "apps_web_src_app_notifications_page",
-      "target": "apps_web_src_components_auth_authmodal"
-    },
-    {
-      "relation": "imports",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "apps/web/src/app/notifications/page.tsx",
-      "source_location": "L27",
-      "weight": 1.0,
-      "_origin": "ast",
-      "confidence_score": 1.0,
-      "source": "apps_web_src_app_notifications_page",
-      "target": "apps_web_src_components_auth_authmodal_authmodal"
-    },
-    {
-      "relation": "imports_from",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "apps/web/src/app/notifications/page.tsx",
-      "source_location": "L26",
-      "weight": 1.0,
-      "_origin": "ast",
-      "confidence_score": 1.0,
-      "source": "apps_web_src_app_notifications_page",
-      "target": "apps_web_src_components_composer_mobilecomposermodal"
-    },
-    {
-      "relation": "imports",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "apps/web/src/app/notifications/page.tsx",
-      "source_location": "L26",
-      "weight": 1.0,
-      "_origin": "ast",
-      "confidence_score": 1.0,
-      "source": "apps_web_src_app_notifications_page",
-      "target": "apps_web_src_components_composer_mobilecomposermodal_mobilecomposermodal"
-    },
-    {
-      "relation": "imports_from",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "apps/web/src/app/notifications/page.tsx",
-      "source_location": "L22",
-      "weight": 1.0,
-      "_origin": "ast",
-      "confidence_score": 1.0,
-      "source": "apps_web_src_app_notifications_page",
-      "target": "apps_web_src_components_layout_leftnavrail"
-    },
-    {
-      "relation": "imports",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "apps/web/src/app/notifications/page.tsx",
-      "source_location": "L22",
-      "weight": 1.0,
-      "_origin": "ast",
-      "confidence_score": 1.0,
-      "source": "apps_web_src_app_notifications_page",
-      "target": "apps_web_src_components_layout_leftnavrail_leftnavrail"
-    },
-    {
-      "relation": "imports_from",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "apps/web/src/app/notifications/page.tsx",
-      "source_location": "L25",
-      "weight": 1.0,
-      "_origin": "ast",
-      "confidence_score": 1.0,
-      "source": "apps_web_src_app_notifications_page",
-      "target": "apps_web_src_components_layout_mobilebottomnav"
-    },
-    {
-      "relation": "imports",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "apps/web/src/app/notifications/page.tsx",
-      "source_location": "L25",
-      "weight": 1.0,
-      "_origin": "ast",
-      "confidence_score": 1.0,
-      "source": "apps_web_src_app_notifications_page",
-      "target": "apps_web_src_components_layout_mobilebottomnav_mobilebottomnav"
-    },
-    {
-      "relation": "imports_from",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "apps/web/src/app/notifications/page.tsx",
-      "source_location": "L23",
-      "weight": 1.0,
-      "_origin": "ast",
-      "confidence_score": 1.0,
-      "source": "apps_web_src_app_notifications_page",
-      "target": "apps_web_src_components_layout_rightsidebar"
-    },
-    {
-      "relation": "imports",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "apps/web/src/app/notifications/page.tsx",
-      "source_location": "L23",
-      "weight": 1.0,
-      "_origin": "ast",
-      "confidence_score": 1.0,
-      "source": "apps_web_src_app_notifications_page",
-      "target": "apps_web_src_components_layout_rightsidebar_rightsidebar"
-    },
-    {
-      "relation": "imports_from",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "apps/web/src/app/notifications/page.tsx",
-      "source_location": "L30",
-      "weight": 1.0,
-      "_origin": "ast",
-      "confidence_score": 1.0,
-      "source": "apps_web_src_app_notifications_page",
-      "target": "apps_web_src_types_index"
-    },
-    {
-      "relation": "imports",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "apps/web/src/app/notifications/page.tsx",
-      "source_location": "L30",
-      "weight": 1.0,
-      "_origin": "ast",
-      "confidence_score": 1.0,
-      "source": "apps_web_src_app_notifications_page",
-      "target": "apps_web_src_types_index_followrequest"
-    },
-    {
-      "relation": "imports",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "apps/web/src/app/notifications/page.tsx",
-      "source_location": "L30",
-      "weight": 1.0,
-      "_origin": "ast",
-      "confidence_score": 1.0,
-      "source": "apps_web_src_app_notifications_page",
-      "target": "apps_web_src_types_index_notification"
-    },
-    {
-      "relation": "imports",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "apps/web/src/app/notifications/page.tsx",
-      "source_location": "L30",
-      "weight": 1.0,
-      "_origin": "ast",
-      "confidence_score": 1.0,
-      "source": "apps_web_src_app_notifications_page",
-      "target": "apps_web_src_types_index_user"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
       "source_file": "apps/web/src/app/page.tsx",
       "source_location": "L28",
       "weight": 1.0,
@@ -45985,6 +45596,18 @@
       "relation": "imports_from",
       "context": "import",
       "confidence": "EXTRACTED",
+      "source_file": "apps/web/src/app/notifications/page.tsx",
+      "source_location": "L28",
+      "weight": 1.0,
+      "_origin": "ast",
+      "confidence_score": 1.0,
+      "source": "apps_web_src_app_notifications_page",
+      "target": "apps_web_src_components_auth_authmodal"
+    },
+    {
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
       "source_file": "apps/web/src/app/[username]/status/[postId]/page.tsx",
       "source_location": "L33",
       "weight": 1.0,
@@ -46103,6 +45726,18 @@
       "relation": "imports",
       "context": "import",
       "confidence": "EXTRACTED",
+      "source_file": "apps/web/src/app/notifications/page.tsx",
+      "source_location": "L28",
+      "weight": 1.0,
+      "_origin": "ast",
+      "confidence_score": 1.0,
+      "source": "apps_web_src_app_notifications_page",
+      "target": "apps_web_src_components_auth_authmodal_authmodal"
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
       "source_file": "apps/web/src/app/[username]/status/[postId]/page.tsx",
       "source_location": "L33",
       "weight": 1.0,
@@ -46158,6 +45793,18 @@
       "confidence_score": 1.0,
       "source": "apps_web_src_components_subscription_upgrademodal",
       "target": "apps_web_src_components_auth_authmodal_authmodal"
+    },
+    {
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/web/src/app/notifications/page.tsx",
+      "source_location": "L24",
+      "weight": 1.0,
+      "_origin": "ast",
+      "confidence_score": 1.0,
+      "source": "apps_web_src_app_notifications_page",
+      "target": "apps_web_src_components_layout_rightsidebar"
     },
     {
       "relation": "imports_from",
@@ -46252,6 +45899,18 @@
       "confidence_score": 1.0,
       "source": "apps_web_src_components_layout_rightsidebar",
       "target": "apps_web_src_types_index_userrecommendation"
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/web/src/app/notifications/page.tsx",
+      "source_location": "L24",
+      "weight": 1.0,
+      "_origin": "ast",
+      "confidence_score": 1.0,
+      "source": "apps_web_src_app_notifications_page",
+      "target": "apps_web_src_components_layout_rightsidebar_rightsidebar"
     },
     {
       "relation": "imports",
@@ -46609,6 +46268,18 @@
       "target": "apps_web_src_types_index_community"
     },
     {
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/web/src/app/notifications/page.tsx",
+      "source_location": "L26",
+      "weight": 1.0,
+      "_origin": "ast",
+      "confidence_score": 1.0,
+      "source": "apps_web_src_app_notifications_page",
+      "target": "apps_web_src_components_layout_mobilebottomnav"
+    },
+    {
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "apps/web/src/components/layout/MobileBottomNav.tsx",
@@ -46629,6 +46300,42 @@
       "confidence_score": 1.0,
       "source": "apps_web_src_components_layout_mobilebottomnav",
       "target": "apps_web_src_components_layout_mobilebottomnav_mobilebottomnavprops"
+    },
+    {
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/web/src/components/layout/MobileBottomNav.tsx",
+      "source_location": "L15",
+      "weight": 1.0,
+      "_origin": "ast",
+      "confidence_score": 1.0,
+      "source": "apps_web_src_components_layout_mobilebottomnav",
+      "target": "apps_web_src_lib_userealtime"
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/web/src/components/layout/MobileBottomNav.tsx",
+      "source_location": "L15",
+      "weight": 1.0,
+      "_origin": "ast",
+      "confidence_score": 1.0,
+      "source": "apps_web_src_components_layout_mobilebottomnav",
+      "target": "apps_web_src_lib_userealtime_userealtime"
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/web/src/app/notifications/page.tsx",
+      "source_location": "L26",
+      "weight": 1.0,
+      "_origin": "ast",
+      "confidence_score": 1.0,
+      "source": "apps_web_src_app_notifications_page",
+      "target": "apps_web_src_components_layout_mobilebottomnav_mobilebottomnav"
     },
     {
       "relation": "contains",
@@ -50663,6 +50370,18 @@
       "relation": "imports_from",
       "context": "import",
       "confidence": "EXTRACTED",
+      "source_file": "apps/web/src/app/notifications/page.tsx",
+      "source_location": "L31",
+      "weight": 1.0,
+      "_origin": "ast",
+      "confidence_score": 1.0,
+      "source": "apps_web_src_app_notifications_page",
+      "target": "apps_web_src_types_index"
+    },
+    {
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
       "source_file": "apps/web/src/app/[username]/status/[postId]/page.tsx",
       "source_location": "L34",
       "weight": 1.0,
@@ -50765,6 +50484,18 @@
       "_origin": "ast",
       "confidence_score": 1.0,
       "source": "apps_web_src_components_subscription_upgrademodal",
+      "target": "apps_web_src_types_index"
+    },
+    {
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/web/src/lib/useRealtime.tsx",
+      "source_location": "L5",
+      "weight": 1.0,
+      "_origin": "ast",
+      "confidence_score": 1.0,
+      "source": "apps_web_src_lib_userealtime",
       "target": "apps_web_src_types_index"
     },
     {
@@ -51113,6 +50844,18 @@
       "relation": "imports",
       "context": "import",
       "confidence": "EXTRACTED",
+      "source_file": "apps/web/src/app/notifications/page.tsx",
+      "source_location": "L31",
+      "weight": 1.0,
+      "_origin": "ast",
+      "confidence_score": 1.0,
+      "source": "apps_web_src_app_notifications_page",
+      "target": "apps_web_src_types_index_user"
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
       "source_file": "apps/web/src/app/[username]/status/[postId]/page.tsx",
       "source_location": "L34",
       "weight": 1.0,
@@ -51203,6 +50946,18 @@
       "_origin": "ast",
       "confidence_score": 1.0,
       "source": "apps_web_src_components_media_standalonephotoview",
+      "target": "apps_web_src_types_index_user"
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/web/src/lib/useRealtime.tsx",
+      "source_location": "L5",
+      "weight": 1.0,
+      "_origin": "ast",
+      "confidence_score": 1.0,
+      "source": "apps_web_src_lib_userealtime",
       "target": "apps_web_src_types_index_user"
     },
     {
@@ -51360,6 +51115,66 @@
       "confidence_score": 1.0,
       "source": "apps_web_src_components_media_standalonephotoview",
       "target": "apps_web_src_types_index_post"
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/web/src/app/notifications/page.tsx",
+      "source_location": "L31",
+      "weight": 1.0,
+      "_origin": "ast",
+      "confidence_score": 1.0,
+      "source": "apps_web_src_app_notifications_page",
+      "target": "apps_web_src_types_index_notification"
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/web/src/lib/useRealtime.tsx",
+      "source_location": "L5",
+      "weight": 1.0,
+      "_origin": "ast",
+      "confidence_score": 1.0,
+      "source": "apps_web_src_lib_userealtime",
+      "target": "apps_web_src_types_index_notification"
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/web/src/app/notifications/page.tsx",
+      "source_location": "L31",
+      "weight": 1.0,
+      "_origin": "ast",
+      "confidence_score": 1.0,
+      "source": "apps_web_src_app_notifications_page",
+      "target": "apps_web_src_types_index_followrequest"
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/web/src/lib/useRealtime.tsx",
+      "source_location": "L5",
+      "weight": 1.0,
+      "_origin": "ast",
+      "confidence_score": 1.0,
+      "source": "apps_web_src_lib_userealtime",
+      "target": "apps_web_src_types_index_conversation"
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/web/src/lib/useRealtime.tsx",
+      "source_location": "L5",
+      "weight": 1.0,
+      "_origin": "ast",
+      "confidence_score": 1.0,
+      "source": "apps_web_src_lib_userealtime",
+      "target": "apps_web_src_types_index_message"
     },
     {
       "relation": "imports",
@@ -54286,6 +54101,18 @@
       "target": "services_api_internal_media_media_resizeifneeded"
     },
     {
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/web/src/app/notifications/page.tsx",
+      "source_location": "L27",
+      "weight": 1.0,
+      "_origin": "ast",
+      "confidence_score": 1.0,
+      "source": "apps_web_src_app_notifications_page",
+      "target": "apps_web_src_components_composer_mobilecomposermodal"
+    },
+    {
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "apps/web/src/components/composer/MobileComposerModal.tsx",
@@ -54317,6 +54144,18 @@
       "confidence_score": 1.0,
       "source": "apps_web_src_components_composer_mobilecomposermodal",
       "target": "apps_web_src_components_composer_mobilecomposermodal_stagedattachment"
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/web/src/app/notifications/page.tsx",
+      "source_location": "L27",
+      "weight": 1.0,
+      "_origin": "ast",
+      "confidence_score": 1.0,
+      "source": "apps_web_src_app_notifications_page",
+      "target": "apps_web_src_components_composer_mobilecomposermodal_mobilecomposermodal"
     },
     {
       "relation": "imports_from",
@@ -54403,6 +54242,18 @@
       "relation": "imports_from",
       "context": "import",
       "confidence": "EXTRACTED",
+      "source_file": "apps/web/src/app/notifications/page.tsx",
+      "source_location": "L23",
+      "weight": 1.0,
+      "_origin": "ast",
+      "confidence_score": 1.0,
+      "source": "apps_web_src_app_notifications_page",
+      "target": "apps_web_src_components_layout_leftnavrail"
+    },
+    {
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
       "source_file": "apps/web/src/app/[username]/status/[postId]/page.tsx",
       "source_location": "L29",
       "weight": 1.0,
@@ -54432,6 +54283,42 @@
       "confidence_score": 1.0,
       "source": "apps_web_src_components_layout_leftnavrail",
       "target": "apps_web_src_components_layout_leftnavrail_leftnavrailprops"
+    },
+    {
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/web/src/components/layout/LeftNavRail.tsx",
+      "source_location": "L26",
+      "weight": 1.0,
+      "_origin": "ast",
+      "confidence_score": 1.0,
+      "source": "apps_web_src_components_layout_leftnavrail",
+      "target": "apps_web_src_lib_userealtime"
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/web/src/components/layout/LeftNavRail.tsx",
+      "source_location": "L26",
+      "weight": 1.0,
+      "_origin": "ast",
+      "confidence_score": 1.0,
+      "source": "apps_web_src_components_layout_leftnavrail",
+      "target": "apps_web_src_lib_userealtime_userealtime"
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/web/src/app/notifications/page.tsx",
+      "source_location": "L23",
+      "weight": 1.0,
+      "_origin": "ast",
+      "confidence_score": 1.0,
+      "source": "apps_web_src_app_notifications_page",
+      "target": "apps_web_src_components_layout_leftnavrail_leftnavrail"
     },
     {
       "relation": "imports",
@@ -54682,7 +54569,7 @@
       "relation": "method",
       "confidence": "EXTRACTED",
       "source_file": "services/api/internal/handler/manual_payments.go",
-      "source_location": "L284",
+      "source_location": "L351",
       "weight": 1.0,
       "_origin": "ast",
       "confidence_score": 1.0,
@@ -54693,7 +54580,7 @@
       "relation": "method",
       "confidence": "EXTRACTED",
       "source_file": "services/api/internal/handler/manual_payments.go",
-      "source_location": "L309",
+      "source_location": "L376",
       "weight": 1.0,
       "_origin": "ast",
       "confidence_score": 1.0,
@@ -55529,7 +55416,7 @@
       "relation": "method",
       "confidence": "EXTRACTED",
       "source_file": "services/api/internal/handler/manual_payments.go",
-      "source_location": "L123",
+      "source_location": "L138",
       "weight": 1.0,
       "_origin": "ast",
       "confidence_score": 1.0,
@@ -58223,106 +58110,6 @@
     {
       "relation": "contains",
       "confidence": "EXTRACTED",
-      "source_file": "apps/web/src/app/admin/page.tsx",
-      "source_location": "L75",
-      "weight": 1.0,
-      "_origin": "ast",
-      "confidence_score": 1.0,
-      "source": "apps_web_src_app_admin_page",
-      "target": "apps_web_src_app_admin_page_admindashboardpage"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "apps/web/src/app/admin/page.tsx",
-      "source_location": "L64",
-      "weight": 1.0,
-      "_origin": "ast",
-      "confidence_score": 1.0,
-      "source": "apps_web_src_app_admin_page",
-      "target": "apps_web_src_app_admin_page_admintab"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "apps/web/src/components/subscription/UpgradeModal.tsx",
-      "source_location": "L31",
-      "weight": 1.0,
-      "_origin": "ast",
-      "confidence_score": 1.0,
-      "source": "apps_web_src_components_subscription_upgrademodal",
-      "target": "apps_web_src_components_subscription_upgrademodal_cryptocurrencyoption"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "apps/web/src/components/subscription/UpgradeModal.tsx",
-      "source_location": "L123",
-      "weight": 1.0,
-      "_origin": "ast",
-      "confidence_score": 1.0,
-      "source": "apps_web_src_components_subscription_upgrademodal",
-      "target": "apps_web_src_components_subscription_upgrademodal_num"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "apps/web/src/components/subscription/UpgradeModal.tsx",
-      "source_location": "L59",
-      "weight": 1.0,
-      "_origin": "ast",
-      "confidence_score": 1.0,
-      "source": "apps_web_src_components_subscription_upgrademodal",
-      "target": "apps_web_src_components_subscription_upgrademodal_parsedroleplan"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "apps/web/src/components/subscription/UpgradeModal.tsx",
-      "source_location": "L40",
-      "weight": 1.0,
-      "_origin": "ast",
-      "confidence_score": 1.0,
-      "source": "apps_web_src_components_subscription_upgrademodal",
-      "target": "apps_web_src_components_subscription_upgrademodal_paymentorderstatus"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "apps/web/src/components/subscription/UpgradeModal.tsx",
-      "source_location": "L71",
-      "weight": 1.0,
-      "_origin": "ast",
-      "confidence_score": 1.0,
-      "source": "apps_web_src_components_subscription_upgrademodal",
-      "target": "apps_web_src_components_subscription_upgrademodal_role_metadata"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "apps/web/src/components/subscription/UpgradeModal.tsx",
-      "source_location": "L125",
-      "weight": 1.0,
-      "_origin": "ast",
-      "confidence_score": 1.0,
-      "source": "apps_web_src_components_subscription_upgrademodal",
-      "target": "apps_web_src_components_subscription_upgrademodal_upgrademodal"
-    },
-    {
-      "relation": "calls",
-      "context": "call",
-      "confidence": "EXTRACTED",
-      "source_file": "apps/web/src/components/subscription/UpgradeModal.tsx",
-      "source_location": "L554",
-      "weight": 1.0,
-      "_origin": "ast",
-      "confidence_score": 1.0,
-      "source": "apps_web_src_components_subscription_upgrademodal_upgrademodal",
-      "target": "apps_web_src_components_subscription_upgrademodal_num"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
       "source_file": "services/api/cmd/server/main.go",
       "source_location": "L30",
       "weight": 1.0,
@@ -59507,74 +59294,6 @@
       "target": "domain_manualpaymentproof"
     },
     {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "services/api/internal/handler/manual_payments.go",
-      "source_location": "L23",
-      "weight": 1.0,
-      "_origin": "ast",
-      "confidence_score": 1.0,
-      "source": "services_api_internal_handler_manual_payments",
-      "target": "handler_manualpaymentwallet"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "services/api/internal/handler/manual_payments.go",
-      "source_location": "L303",
-      "weight": 1.0,
-      "_origin": "ast",
-      "confidence_score": 1.0,
-      "source": "services_api_internal_handler_manual_payments",
-      "target": "handler_reviewmanualpaymentrequest"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "services/api/internal/handler/manual_payments.go",
-      "source_location": "L111",
-      "weight": 1.0,
-      "_origin": "ast",
-      "confidence_score": 1.0,
-      "source": "services_api_internal_handler_manual_payments",
-      "target": "handler_submitmanualpaymentrequest"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "services/api/internal/handler/manual_payments.go",
-      "source_location": "L63",
-      "weight": 1.0,
-      "_origin": "ast",
-      "confidence_score": 1.0,
-      "source": "services_api_internal_handler_manual_payments",
-      "target": "services_api_internal_handler_manual_payments_findmanualwallet"
-    },
-    {
-      "relation": "references",
-      "confidence": "EXTRACTED",
-      "source_file": "services/api/internal/handler/manual_payments.go",
-      "source_location": "L63",
-      "weight": 1.0,
-      "context": "return_type",
-      "_origin": "ast",
-      "confidence_score": 1.0,
-      "source": "services_api_internal_handler_manual_payments_findmanualwallet",
-      "target": "handler_manualpaymentwallet"
-    },
-    {
-      "relation": "calls",
-      "context": "call",
-      "confidence": "EXTRACTED",
-      "source_file": "services/api/internal/handler/manual_payments.go",
-      "source_location": "L165",
-      "weight": 1.0,
-      "_origin": "ast",
-      "confidence_score": 1.0,
-      "source": "handler_handler_submitmanualpaymentproof",
-      "target": "services_api_internal_handler_manual_payments_findmanualwallet"
-    },
-    {
       "relation": "method",
       "confidence": "EXTRACTED",
       "source_file": "services/api/internal/repository/memory_manual_payments.go",
@@ -59956,8 +59675,289 @@
       "confidence_score": 1.0,
       "source": "services_api_internal_repository_repository",
       "target": "repository_repository"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/web/src/app/admin/page.tsx",
+      "source_location": "L75",
+      "weight": 1.0,
+      "_origin": "ast",
+      "confidence_score": 1.0,
+      "source": "apps_web_src_app_admin_page",
+      "target": "apps_web_src_app_admin_page_admindashboardpage"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/web/src/app/admin/page.tsx",
+      "source_location": "L64",
+      "weight": 1.0,
+      "_origin": "ast",
+      "confidence_score": 1.0,
+      "source": "apps_web_src_app_admin_page",
+      "target": "apps_web_src_app_admin_page_admintab"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/web/src/app/notifications/page.tsx",
+      "source_location": "L37",
+      "weight": 1.0,
+      "_origin": "ast",
+      "confidence_score": 1.0,
+      "source": "apps_web_src_app_notifications_page",
+      "target": "apps_web_src_app_notifications_page_notificationspage"
+    },
+    {
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/web/src/app/notifications/page.tsx",
+      "source_location": "L34",
+      "weight": 1.0,
+      "_origin": "ast",
+      "confidence_score": 1.0,
+      "source": "apps_web_src_app_notifications_page",
+      "target": "apps_web_src_lib_userealtime"
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/web/src/app/notifications/page.tsx",
+      "source_location": "L34",
+      "weight": 1.0,
+      "_origin": "ast",
+      "confidence_score": 1.0,
+      "source": "apps_web_src_app_notifications_page",
+      "target": "apps_web_src_lib_userealtime_userealtime"
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "apps/web/src/app/notifications/page.tsx",
+      "source_location": "L47",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "apps_web_src_app_notifications_page_notificationspage",
+      "target": "apps_web_src_lib_userealtime_userealtime"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/web/src/components/subscription/UpgradeModal.tsx",
+      "source_location": "L31",
+      "weight": 1.0,
+      "_origin": "ast",
+      "confidence_score": 1.0,
+      "source": "apps_web_src_components_subscription_upgrademodal",
+      "target": "apps_web_src_components_subscription_upgrademodal_cryptocurrencyoption"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/web/src/components/subscription/UpgradeModal.tsx",
+      "source_location": "L123",
+      "weight": 1.0,
+      "_origin": "ast",
+      "confidence_score": 1.0,
+      "source": "apps_web_src_components_subscription_upgrademodal",
+      "target": "apps_web_src_components_subscription_upgrademodal_num"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/web/src/components/subscription/UpgradeModal.tsx",
+      "source_location": "L59",
+      "weight": 1.0,
+      "_origin": "ast",
+      "confidence_score": 1.0,
+      "source": "apps_web_src_components_subscription_upgrademodal",
+      "target": "apps_web_src_components_subscription_upgrademodal_parsedroleplan"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/web/src/components/subscription/UpgradeModal.tsx",
+      "source_location": "L40",
+      "weight": 1.0,
+      "_origin": "ast",
+      "confidence_score": 1.0,
+      "source": "apps_web_src_components_subscription_upgrademodal",
+      "target": "apps_web_src_components_subscription_upgrademodal_paymentorderstatus"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/web/src/components/subscription/UpgradeModal.tsx",
+      "source_location": "L71",
+      "weight": 1.0,
+      "_origin": "ast",
+      "confidence_score": 1.0,
+      "source": "apps_web_src_components_subscription_upgrademodal",
+      "target": "apps_web_src_components_subscription_upgrademodal_role_metadata"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/web/src/components/subscription/UpgradeModal.tsx",
+      "source_location": "L125",
+      "weight": 1.0,
+      "_origin": "ast",
+      "confidence_score": 1.0,
+      "source": "apps_web_src_components_subscription_upgrademodal",
+      "target": "apps_web_src_components_subscription_upgrademodal_upgrademodal"
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/web/src/components/subscription/UpgradeModal.tsx",
+      "source_location": "L649",
+      "weight": 1.0,
+      "_origin": "ast",
+      "confidence_score": 1.0,
+      "source": "apps_web_src_components_subscription_upgrademodal_upgrademodal",
+      "target": "apps_web_src_components_subscription_upgrademodal_num"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/web/src/lib/useRealtime.tsx",
+      "source_location": "L40",
+      "weight": 1.0,
+      "_origin": "ast",
+      "confidence_score": 1.0,
+      "source": "apps_web_src_lib_userealtime",
+      "target": "apps_web_src_lib_userealtime_realtimecontext"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/web/src/lib/useRealtime.tsx",
+      "source_location": "L24",
+      "weight": 1.0,
+      "_origin": "ast",
+      "confidence_score": 1.0,
+      "source": "apps_web_src_lib_userealtime",
+      "target": "apps_web_src_lib_userealtime_realtimecontexttype"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/web/src/lib/useRealtime.tsx",
+      "source_location": "L42",
+      "weight": 1.0,
+      "_origin": "ast",
+      "confidence_score": 1.0,
+      "source": "apps_web_src_lib_userealtime",
+      "target": "apps_web_src_lib_userealtime_realtimeprovider"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/web/src/lib/useRealtime.tsx",
+      "source_location": "L15",
+      "weight": 1.0,
+      "_origin": "ast",
+      "confidence_score": 1.0,
+      "source": "apps_web_src_lib_userealtime",
+      "target": "apps_web_src_lib_userealtime_toastnotification"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/web/src/lib/useRealtime.tsx",
+      "source_location": "L9",
+      "weight": 1.0,
+      "_origin": "ast",
+      "confidence_score": 1.0,
+      "source": "apps_web_src_lib_userealtime",
+      "target": "apps_web_src_lib_userealtime_typingevent"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/web/src/lib/useRealtime.tsx",
+      "source_location": "L509",
+      "weight": 1.0,
+      "_origin": "ast",
+      "confidence_score": 1.0,
+      "source": "apps_web_src_lib_userealtime",
+      "target": "apps_web_src_lib_userealtime_userealtime"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "services/api/internal/handler/manual_payments.go",
+      "source_location": "L23",
+      "weight": 1.0,
+      "_origin": "ast",
+      "confidence_score": 1.0,
+      "source": "services_api_internal_handler_manual_payments",
+      "target": "handler_manualpaymentwallet"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "services/api/internal/handler/manual_payments.go",
+      "source_location": "L370",
+      "weight": 1.0,
+      "_origin": "ast",
+      "confidence_score": 1.0,
+      "source": "services_api_internal_handler_manual_payments",
+      "target": "handler_reviewmanualpaymentrequest"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "services/api/internal/handler/manual_payments.go",
+      "source_location": "L126",
+      "weight": 1.0,
+      "_origin": "ast",
+      "confidence_score": 1.0,
+      "source": "services_api_internal_handler_manual_payments",
+      "target": "handler_submitmanualpaymentrequest"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "services/api/internal/handler/manual_payments.go",
+      "source_location": "L63",
+      "weight": 1.0,
+      "_origin": "ast",
+      "confidence_score": 1.0,
+      "source": "services_api_internal_handler_manual_payments",
+      "target": "services_api_internal_handler_manual_payments_findmanualwallet"
+    },
+    {
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "services/api/internal/handler/manual_payments.go",
+      "source_location": "L63",
+      "weight": 1.0,
+      "context": "return_type",
+      "_origin": "ast",
+      "confidence_score": 1.0,
+      "source": "services_api_internal_handler_manual_payments_findmanualwallet",
+      "target": "handler_manualpaymentwallet"
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "services/api/internal/handler/manual_payments.go",
+      "source_location": "L190",
+      "weight": 1.0,
+      "_origin": "ast",
+      "confidence_score": 1.0,
+      "source": "handler_handler_submitmanualpaymentproof",
+      "target": "services_api_internal_handler_manual_payments_findmanualwallet"
     }
   ],
   "hyperedges": [],
-  "built_at_commit": "80901ea59e64104f57ab5c069d6bcba341b4456f"
+  "built_at_commit": "f168a588396b2853b39db6ca495ecbbdf47ff92b"
 }

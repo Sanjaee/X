@@ -18,6 +18,7 @@ import {
   MoreHorizontal,
   Languages,
   Quote,
+  XCircle,
 } from "lucide-react";
 import { LeftNavRail } from "@/components/layout/LeftNavRail";
 import { RightSidebar } from "@/components/layout/RightSidebar";
@@ -132,6 +133,12 @@ export default function NotificationsPage() {
       case "reply":
       case "mention":
         return <MessageCircle className="w-5 h-5 fill-brand text-brand" />;
+      case "manual_payment_submitted":
+        return <Sparkles className="w-5 h-5 fill-amber-400 text-amber-400" />;
+      case "manual_payment_approved":
+        return <Check className="w-5 h-5 text-emerald-500" />;
+      case "manual_payment_rejected":
+        return <XCircle className="w-5 h-5 text-red-500" />;
       default:
         return (
           <div className="w-5 h-5 flex items-center justify-center text-purple-400">
@@ -301,7 +308,20 @@ export default function NotificationsPage() {
                   const notifType = n.type as string;
                   const isPostNotif =
                     notifType === "post" ||
-                    !["like", "repost", "reply", "quote", "mention", "follow", "follow_request", "follow_accept", "dm"].includes(
+                    ![
+                      "like",
+                      "repost",
+                      "reply",
+                      "quote",
+                      "mention",
+                      "follow",
+                      "follow_request",
+                      "follow_accept",
+                      "dm",
+                      "manual_payment_submitted",
+                      "manual_payment_approved",
+                      "manual_payment_rejected",
+                    ].includes(
                       notifType
                     );
                   const postMedia = n.post?.media?.[0]?.url;
@@ -412,6 +432,12 @@ export default function NotificationsPage() {
                                 {n.type === "follow_request" && "requested to follow you"}
                                 {n.type === "follow_accept" && "accepted your follow request"}
                                 {n.type === "dm" && "sent you a direct message"}
+                                {notifType === "manual_payment_submitted" &&
+                                  "submitted a role purchase payment proof for verification"}
+                                {notifType === "manual_payment_approved" &&
+                                  "approved your role purchase payment! Your membership is now active."}
+                                {notifType === "manual_payment_rejected" &&
+                                  "rejected your manual payment proof. Please review and try again."}
                               </span>
                               {n.created_at && (
                                 <>
@@ -469,6 +495,18 @@ export default function NotificationsPage() {
                               className="inline-flex items-center gap-1 text-[13px] text-brand hover:underline font-semibold"
                             >
                               Open message →
+                            </Link>
+                          </div>
+                        )}
+
+                        {/* Owner Link to Role Purchase Queue */}
+                        {notifType === "manual_payment_submitted" && (
+                          <div className="mt-1.5">
+                            <Link
+                              href="/admin?tab=manual_payments"
+                              className="inline-flex items-center gap-1.5 text-[13px] text-amber-400 hover:underline font-bold"
+                            >
+                              Review in Role Purchase Queue →
                             </Link>
                           </div>
                         )}

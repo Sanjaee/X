@@ -258,6 +258,21 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
                 toastTitle = actorUsername ? `@${actorUsername} mentioned you` : "New Mention";
                 toastMsg = payload.content ? `"${payload.content}"` : `${actorLabel} mentioned you in a post`;
                 toastLink = postLink;
+              } else if (notifType === "manual_payment_submitted") {
+                toastType = "system";
+                toastTitle = "New Role Purchase Proof";
+                toastMsg = `${actorLabel} submitted payment proof for ${payload.plan_name || payload.plan_id || "membership"}`;
+                toastLink = "/admin?tab=manual_payments";
+              } else if (notifType === "manual_payment_approved") {
+                toastType = "system";
+                toastTitle = "Role Purchase Approved!";
+                toastMsg = `Your ${payload.plan_name || payload.plan_id || "membership"} role has been activated!`;
+                toastLink = "/notifications";
+              } else if (notifType === "manual_payment_rejected") {
+                toastType = "system";
+                toastTitle = "Payment Proof Rejected";
+                toastMsg = payload.review_note || "Your manual payment proof could not be verified.";
+                toastLink = "/notifications";
               }
 
               addToast({
@@ -278,6 +293,14 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
             } else if (type === "post.engagement.updated") {
               if (typeof window !== "undefined") {
                 window.dispatchEvent(new CustomEvent("x_post_engagement_updated", { detail: payload }));
+              }
+            } else if (type === "manual_payment.reviewed") {
+              if (typeof window !== "undefined") {
+                window.dispatchEvent(new CustomEvent("x_manual_payment_reviewed", { detail: payload }));
+              }
+            } else if (type === "manual_payment.queue_updated") {
+              if (typeof window !== "undefined") {
+                window.dispatchEvent(new CustomEvent("x_manual_payment_queue_updated", { detail: payload }));
               }
             } else if (type === "notification.count.updated") {
               if (typeof payload?.unread_count === "number") {

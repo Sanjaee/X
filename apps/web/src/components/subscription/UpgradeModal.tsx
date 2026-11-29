@@ -126,8 +126,8 @@ export function UpgradeModal() {
   const { isOpen, closeUpgradeModal, selectedPlanId } = useUpgradeModal();
   const { currentUser, updateUser } = useCurrentUser();
 
-  // Wizard Steps: 'tiers' -> 'agreement' -> 'configure' -> 'payment'
-  const [step, setStep] = useState<'tiers' | 'agreement' | 'configure' | 'payment'>('tiers');
+  // Wizard Steps: 'tiers' -> 'agreement' -> 'configure' -> 'payment' | 'manual_waiting'
+  const [step, setStep] = useState<'tiers' | 'agreement' | 'configure' | 'payment' | 'manual_waiting'>('tiers');
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'annual'>('monthly');
 
   // Real Database Membership Plans
@@ -169,6 +169,8 @@ export function UpgradeModal() {
   const [isSubmittingManual, setIsSubmittingManual] = useState(false);
   const [manualSubmittedMsg, setManualSubmittedMsg] = useState<string | null>(null);
   const [manualError, setManualError] = useState<string | null>(null);
+  const [activeManualProof, setActiveManualProof] = useState<any | null>(null);
+  const [checkingManualQueue, setCheckingManualQueue] = useState(false);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isCancelling, setIsCancelling] = useState(false);
@@ -266,14 +268,16 @@ export function UpgradeModal() {
       setProofImageUrl('');
       setManualTxHash('');
 
-      // Load manual payment quota & wallets
+      // Load manual payment quota & wallets + check active pending proof
       if (currentUser) {
+        setCheckingManualQueue(true);
         setContactValue((prev) => prev || currentUser.email || '');
         apiRequest<{
           used: number;
           limit: number;
           remaining: number;
           wallets?: Array<{ coin: string; name: string; network: string; address: string }>;
+          active_pending_proof?: any;
         }>('/subscriptions/manual/quota')
           .then((q) => {
             if (typeof q?.limit === 'number') {
@@ -282,8 +286,16 @@ export function UpgradeModal() {
             if (q?.wallets && q.wallets.length > 0) {
               setManualWallets(q.wallets);
             }
+            if (q?.active_pending_proof && q.active_pending_proof.id) {
+              setActiveManualProof(q.active_pending_proof);
+              setStep('manual_waiting');
+            }
           })
-          .catch(() => {});
+          .catch(() => {})
+          .finally(() => setCheckingManualQueue(false));
+      } else {
+        setActiveManualProof(null);
+        setCheckingManualQueue(false);
       }
 
       // Check if user has an existing active transaction and redirect immediately
@@ -303,6 +315,83 @@ export function UpgradeModal() {
       }
     }
   }, [isOpen, selectedPlanId, currentUser]);
+
+  // Real-time + polling watcher when awaiting manual payment owner approval
+  useEffect(() => {
+    if (!isOpen || step !== 'manual_waiting' || !activeManualProof?.id) return;
+    if (activeManualProof.status !== 'pending') return;
+
+    let stopped = false;
+
+    const handleApproved = (updatedProof: any) => {
+      if (stopped) return;
+      setActiveManualProof(updatedProof);
+      apiRequest('/me')
+        .then((fresh) => {
+          if (fresh) {
+            updateUser(fresh);
+            window.dispatchEvent(new Event('x_auth_state_change'));
+          }
+        })
+        .catch(() => {});
+      setPaymentData({
+        order_id: updatedProof.id,
+        status: 'completed',
+        plan_id: updatedProof.plan_id,
+        plan_name: updatedProof.plan_name || updatedProof.plan_id,
+        billing_cycle: updatedProof.billing_cycle || 'monthly',
+        amount_cents: updatedProof.amount_cents || 0,
+        fiat_currency: 'USD',
+        coin: updatedProof.coin,
+        crypto_amount: `$${((updatedProof.amount_cents || 0) / 100).toFixed(2)} USD via`,
+      });
+      setStep('payment');
+    };
+
+    const handleWsReviewed = (e: Event) => {
+      const detail = (e as CustomEvent).detail;
+      if (!detail) return;
+      const proof = detail.proof;
+      const st = detail.status || proof?.status;
+      if (proof?.id && proof.id !== activeManualProof.id) return;
+      if (st === 'approved') {
+        handleApproved(proof || { ...activeManualProof, status: 'approved' });
+      } else if (st === 'rejected') {
+        setActiveManualProof(proof || { ...activeManualProof, status: 'rejected', review_note: detail.review_note });
+      }
+    };
+
+    window.addEventListener('x_manual_payment_reviewed', handleWsReviewed);
+
+    const pollQuota = async () => {
+      if (stopped) return;
+      try {
+        const res = await apiRequest<{
+          active_pending_proof?: any;
+          latest_proof?: any;
+          history?: any[];
+        }>('/subscriptions/manual/quota');
+        if (stopped) return;
+        const matched =
+          res?.history?.find((h) => h.id === activeManualProof.id) ||
+          (res?.latest_proof?.id === activeManualProof.id ? res.latest_proof : null);
+        if (matched) {
+          if (matched.status === 'approved') {
+            handleApproved(matched);
+          } else if (matched.status === 'rejected') {
+            setActiveManualProof(matched);
+          }
+        }
+      } catch {}
+    };
+
+    const timer = setInterval(pollQuota, 2500);
+    return () => {
+      stopped = true;
+      clearInterval(timer);
+      window.removeEventListener('x_manual_payment_reviewed', handleWsReviewed);
+    };
+  }, [isOpen, step, activeManualProof, updateUser]);
 
   // Fetch real supported cryptocurrencies from Go backend
   useEffect(() => {
@@ -515,6 +604,7 @@ export function UpgradeModal() {
     setManualSubmittedMsg(null);
     try {
       const res = await apiRequest<{
+        proof?: any;
         message: string;
         quota?: { used: number; limit: number; remaining: number };
       }>('/subscriptions/manual', {
@@ -532,10 +622,15 @@ export function UpgradeModal() {
       if (res?.quota) {
         setManualQuota(res.quota);
       }
-      setManualSubmittedMsg(
-        res?.message ||
-          `Payment proof submitted! Confirmation will be sent to your ${contactType} (${contactValue.trim()}).`
-      );
+      if (res?.proof) {
+        setActiveManualProof(res.proof);
+        setStep('manual_waiting');
+      } else {
+        setManualSubmittedMsg(
+          res?.message ||
+            `Payment proof submitted! Confirmation will be sent to your ${contactType} (${contactValue.trim()}).`
+        );
+      }
       setProofImageUrl('');
       setManualTxHash('');
     } catch (err: any) {
@@ -581,9 +676,19 @@ export function UpgradeModal() {
           )}
         >
           {/* ================================================================ */}
+          {/* LOADING GUARD WHILE CHECKING ACTIVE PENDING MANUAL PROOF          */}
+          {/* ================================================================ */}
+          {checkingManualQueue && step === 'tiers' && (
+            <div className="p-16 flex flex-col items-center justify-center space-y-3 text-center">
+              <Loader2 className="w-8 h-8 animate-spin text-[#1d9bf0]" />
+              <p className="text-xs text-gray-400">Checking subscription status...</p>
+            </div>
+          )}
+
+          {/* ================================================================ */}
           {/* STEP 1: TIERS SELECTION MODAL — UPGRADE YOUR ROLE (IMAGE 1)       */}
           {/* ================================================================ */}
-          {step === 'tiers' && (
+          {!checkingManualQueue && step === 'tiers' && (
             <div className="p-5 sm:p-7 space-y-6">
               {/* Header Bar */}
               <div className="flex items-center justify-between border-b border-[#2f3336] pb-4">
@@ -1705,6 +1810,113 @@ export function UpgradeModal() {
                   <div className="flex items-center justify-center gap-2 text-xs text-amber-400">
                     <Loader2 className="w-4 h-4 animate-spin" />
                     <span>Waiting for remaining payment...</span>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* ================================================================ */}
+          {/* STEP 5: MANUAL PAYMENT WAITING FOR OWNER REAL-TIME APPROVAL       */}
+          {/* ================================================================ */}
+          {step === 'manual_waiting' && activeManualProof && (
+            <div className="p-6 sm:p-8 space-y-6">
+              <div className="flex items-center justify-between border-b border-[#2f3336] pb-3">
+                <span className="font-mono text-xs text-gray-400">
+                  Submission #{String(activeManualProof.id).slice(0, 8)}
+                </span>
+                <button
+                  onClick={closeUpgradeModal}
+                  className="p-1.5 rounded-full hover:bg-white/10 text-gray-400 hover:text-white transition-colors"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              {activeManualProof.status === 'rejected' ? (
+                <div className="text-center py-4 space-y-5 max-w-md mx-auto">
+                  <div className="w-16 h-16 rounded-full bg-red-500/20 border border-red-500/40 flex items-center justify-center mx-auto">
+                    <XCircle className="w-8 h-8 text-red-400" />
+                  </div>
+                  <div>
+                    <h2 className="text-xl font-extrabold text-white">
+                      Payment Proof Rejected
+                    </h2>
+                    <p className="text-xs text-gray-400 mt-1.5 leading-relaxed">
+                      {activeManualProof.review_note ||
+                        'Your transfer proof could not be verified by the owner.'}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveManualProof(null);
+                      setStep('tiers');
+                    }}
+                    className="w-full py-3 px-6 rounded-full bg-white hover:bg-gray-200 text-black font-bold text-sm transition-colors"
+                  >
+                    Try Again & Choose Plan
+                  </button>
+                </div>
+              ) : (
+                <div className="text-center space-y-5 max-w-md mx-auto">
+                  <div className="w-20 h-20 rounded-full bg-amber-500/15 border border-amber-500/40 flex items-center justify-center mx-auto shadow-[0_0_30px_rgba(245,158,11,0.2)]">
+                    <Clock className="w-10 h-10 text-amber-400 animate-pulse" />
+                  </div>
+
+                  <div>
+                    <span className="inline-block text-[11px] font-extrabold uppercase tracking-wider px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 mb-2">
+                      Pending Owner Verification
+                    </span>
+                    <h2 className="text-2xl font-extrabold text-white">
+                      Waiting for Role Activation
+                    </h2>
+                    <p className="text-xs text-gray-400 mt-2 leading-relaxed">
+                      Your proof for{' '}
+                      <span className="text-white font-bold">
+                        {activeManualProof.plan_name || activeManualProof.plan_id}
+                      </span>{' '}
+                      is in the owner&apos;s approval queue. This screen will update automatically as
+                      soon as your role is approved.
+                    </p>
+                  </div>
+
+                  <div className="bg-[#16181c] border border-[#2f3336] rounded-2xl p-4 text-left space-y-2 text-xs">
+                    <div className="flex justify-between">
+                      <span className="text-gray-400">Selected Role</span>
+                      <span className="font-bold text-white uppercase">
+                        {activeManualProof.plan_name || activeManualProof.plan_id} (
+                        {activeManualProof.billing_cycle})
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-400">Amount & Coin</span>
+                      <span className="font-bold text-cyan-400">
+                        ${((activeManualProof.amount_cents || 0) / 100).toFixed(2)} USD ·{' '}
+                        {activeManualProof.coin}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-400">Notification Via</span>
+                      <span className="font-semibold text-white">
+                        {activeManualProof.contact_type}: {activeManualProof.contact_value}
+                      </span>
+                    </div>
+                  </div>
+
+                  {activeManualProof.proof_image_url && (
+                    <div className="bg-[#16181c] border border-[#2f3336] rounded-xl p-2">
+                      <img
+                        src={activeManualProof.proof_image_url}
+                        alt="Submitted payment proof"
+                        className="max-h-36 mx-auto rounded-lg object-contain"
+                      />
+                    </div>
+                  )}
+
+                  <div className="flex items-center justify-center gap-2 text-xs text-amber-400 pt-1">
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>Listening for real-time owner approval...</span>
                   </div>
                 </div>
               )}

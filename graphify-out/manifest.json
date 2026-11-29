@@ -60,9 +60,9 @@
     "semantic_hash": "1078e7aeca2fff125a78d7bcea8e57f0"
   },
   "apps/web/src/app/notifications/page.tsx": {
-    "mtime": 1795876426.9590442,
-    "ast_hash": "50e0acfc6a20b32542cf971adc4aeee4",
-    "semantic_hash": "50e0acfc6a20b32542cf971adc4aeee4"
+    "mtime": 1795953861.1546755,
+    "ast_hash": "b6362255334c2e0241778f3cc0b55584",
+    "semantic_hash": "b6362255334c2e0241778f3cc0b55584"
   },
   "apps/web/src/app/page.tsx": {
     "mtime": 1794625128.6243584,
@@ -135,9 +135,9 @@
     "semantic_hash": "7be08f0749a65b7424ee97b1bd53f11b"
   },
   "apps/web/src/lib/useRealtime.tsx": {
-    "mtime": 1793548712.8512154,
-    "ast_hash": "7b176d63e53918697418fdf7a52508a5",
-    "semantic_hash": "7b176d63e53918697418fdf7a52508a5"
+    "mtime": 1795953804.4489782,
+    "ast_hash": "97be3baef8a0982d41625f1ef071b2f8",
+    "semantic_hash": "97be3baef8a0982d41625f1ef071b2f8"
   },
   "apps/web/src/lib/utils.ts": {
     "mtime": 1791988180.9742856,
@@ -475,9 +475,9 @@
     "semantic_hash": "7ac26849ee733950aacd00451df9b164"
   },
   "apps/web/src/app/admin/page.tsx": {
-    "mtime": 1795952882.1441207,
-    "ast_hash": "450512a24f3375b9a880f33ab5003dde",
-    "semantic_hash": "450512a24f3375b9a880f33ab5003dde"
+    "mtime": 1795953835.298837,
+    "ast_hash": "db2e4f1e6e0af766e4c91afb73c44ce9",
+    "semantic_hash": "db2e4f1e6e0af766e4c91afb73c44ce9"
   },
   "apps/web/src/components/common/TierPresentation.tsx": {
     "mtime": 1794626173.5624385,
@@ -675,9 +675,9 @@
     "semantic_hash": "343c6ca25576ca7326a768574e4c8cf9"
   },
   "apps/web/src/components/subscription/UpgradeModal.tsx": {
-    "mtime": 1795952835.253762,
-    "ast_hash": "ce3bae5c47d7460bccb0657c3ac330d5",
-    "semantic_hash": "ce3bae5c47d7460bccb0657c3ac330d5"
+    "mtime": 1795953786.1968503,
+    "ast_hash": "0d8b5038f01f645606d6e159668f62a9",
+    "semantic_hash": "0d8b5038f01f645606d6e159668f62a9"
   },
   "apps/web/src/components/subscription/UpgradeModalContext.tsx": {
     "mtime": 1793531721.6725962,
@@ -785,9 +785,9 @@
     "semantic_hash": "8bed1c5b866183f9eb0544bde0c611a0"
   },
   "services/api/internal/handler/manual_payments.go": {
-    "mtime": 1795952702.56226,
-    "ast_hash": "07d3aed2207bd3b8d507c8a9425bd996",
-    "semantic_hash": "07d3aed2207bd3b8d507c8a9425bd996"
+    "mtime": 1795953706.9492724,
+    "ast_hash": "cf406ecfcaa3918972b32538eb8321ec",
+    "semantic_hash": "cf406ecfcaa3918972b32538eb8321ec"
   },
   "services/api/internal/repository/memory_manual_payments.go": {
     "mtime": 1795952638.4174657,

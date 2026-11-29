@@ -99,12 +99,27 @@ func (h *Handler) GetMyManualPaymentQuota(w http.ResponseWriter, r *http.Request
 
 	history, _ := h.repo.GetUserManualPaymentProofs(r.Context(), user.ID, 15)
 
+	var activePending *domain.ManualPaymentProof
+	var latestProof *domain.ManualPaymentProof
+	for i := range history {
+		if i == 0 {
+			p := history[i]
+			latestProof = &p
+		}
+		if history[i].Status == "pending" && activePending == nil {
+			p := history[i]
+			activePending = &p
+		}
+	}
+
 	writeJSON(w, http.StatusOK, map[string]interface{}{
-		"used":      used,
-		"limit":     MaxManualPaymentAttemptsPerMonth,
-		"remaining": remaining,
-		"wallets":   manualPaymentWallets,
-		"history":   history,
+		"used":                 used,
+		"limit":                MaxManualPaymentAttemptsPerMonth,
+		"remaining":            remaining,
+		"wallets":              manualPaymentWallets,
+		"history":              history,
+		"active_pending_proof": activePending,
+		"latest_proof":         latestProof,
 	})
 }
 
@@ -147,6 +162,16 @@ func (h *Handler) SubmitManualPaymentProof(w http.ResponseWriter, r *http.Reques
 	if used >= MaxManualPaymentAttemptsPerMonth {
 		writeError(w, http.StatusTooManyRequests, fmt.Sprintf("Monthly manual payment proof limit reached (%d/%d attempts in the last 30 days). Please wait or use automatic checkout.", used, MaxManualPaymentAttemptsPerMonth))
 		return
+	}
+
+	// Prevent submitting another proof while a pending purchase proof is awaiting owner review
+	if existingHistory, err := h.repo.GetUserManualPaymentProofs(r.Context(), user.ID, 5); err == nil {
+		for _, item := range existingHistory {
+			if item.Status == "pending" {
+				writeError(w, http.StatusConflict, "You already have a pending role purchase proof awaiting owner approval.")
+				return
+			}
+		}
 	}
 
 	r.Body = http.MaxBytesReader(w, r.Body, 16384)
@@ -202,7 +227,7 @@ func (h *Handler) SubmitManualPaymentProof(w http.ResponseWriter, r *http.Reques
 	}
 
 	// Resolve plan & exact USD amount server-side
-	var planID string
+	var planID, planName string
 	var amountCents int
 	if memPlan, err := h.repo.GetMembershipPlanByID(r.Context(), req.PlanID); err == nil && memPlan != nil {
 		if !memPlan.IsActive || memPlan.Key == "free" || memPlan.PriceAmountCents <= 0 {
@@ -210,12 +235,14 @@ func (h *Handler) SubmitManualPaymentProof(w http.ResponseWriter, r *http.Reques
 			return
 		}
 		planID = memPlan.ID
+		planName = memPlan.Name
 		amountCents = memPlan.PriceAmountCents
 		if req.BillingCycle == "annual" {
 			amountCents = int(float64(memPlan.PriceAmountCents)*0.8+0.5) * 12
 		}
 	} else if plan, err := h.repo.GetSubscriptionPlanByID(r.Context(), req.PlanID); err == nil && plan != nil {
 		planID = plan.ID
+		planName = plan.Name
 		amountCents = plan.MonthlyPriceCents
 		if req.BillingCycle == "annual" {
 			amountCents = plan.AnnualPriceCents
@@ -229,6 +256,7 @@ func (h *Handler) SubmitManualPaymentProof(w http.ResponseWriter, r *http.Reques
 		ID:            uuid.New(),
 		UserID:        user.ID,
 		PlanID:        planID,
+		PlanName:      planName,
 		BillingCycle:  req.BillingCycle,
 		AmountCents:   amountCents,
 		Coin:          wallet.Coin,
@@ -244,6 +272,45 @@ func (h *Handler) SubmitManualPaymentProof(w http.ResponseWriter, r *http.Reques
 		slog.Error("manual_payment.create_failed", "user_id", user.ID, "error", err.Error())
 		writeError(w, http.StatusInternalServerError, "failed to save manual payment proof")
 		return
+	}
+
+	// Notify Platform Owner(s) in real time + persist notification
+	ownerNotified := make(map[uuid.UUID]bool)
+	if primaryOwner, err := h.repo.GetUserByIdentifier(r.Context(), "afrizaahmad18@gmail.com"); err == nil && primaryOwner != nil {
+		ownerNotified[primaryOwner.ID] = true
+		h.notifyUser(r.Context(), primaryOwner.ID, user.ID, "manual_payment_submitted", "manual_payment_proof", &proof.ID, nil, map[string]interface{}{
+			"plan_id":       planID,
+			"plan_name":     planName,
+			"coin":          wallet.Coin,
+			"amount_cents":  amountCents,
+			"contact_type":  req.ContactType,
+			"contact_value": req.ContactValue,
+		})
+		if h.hub != nil {
+			h.hub.BroadcastToUser(primaryOwner.ID, "manual_payment.queue_updated", map[string]interface{}{
+				"proof": proof,
+			})
+		}
+	}
+	if adminUsers, _, err := h.repo.GetAllUsersAdmin(r.Context(), 100, 0, ""); err == nil {
+		for _, u := range adminUsers {
+			if strings.EqualFold(u.Role, "owner") && !ownerNotified[u.ID] {
+				ownerNotified[u.ID] = true
+				h.notifyUser(r.Context(), u.ID, user.ID, "manual_payment_submitted", "manual_payment_proof", &proof.ID, nil, map[string]interface{}{
+					"plan_id":       planID,
+					"plan_name":     planName,
+					"coin":          wallet.Coin,
+					"amount_cents":  amountCents,
+					"contact_type":  req.ContactType,
+					"contact_value": req.ContactValue,
+				})
+				if h.hub != nil {
+					h.hub.BroadcastToUser(u.ID, "manual_payment.queue_updated", map[string]interface{}{
+						"proof": proof,
+					})
+				}
+			}
+		}
 	}
 
 	// Record audit log for traceability
@@ -388,6 +455,28 @@ func (h *Handler) AdminReviewManualPayment(w http.ResponseWriter, r *http.Reques
 	})
 
 	updated, _ := h.repo.GetManualPaymentProofByID(r.Context(), proofID)
+
+	// Notify the buyer & broadcast real-time update so their open modal transitions immediately
+	notifType := "manual_payment_approved"
+	if req.Status == "rejected" {
+		notifType = "manual_payment_rejected"
+	}
+	h.notifyUser(r.Context(), proof.UserID, actor.ID, notifType, "manual_payment_proof", &proof.ID, nil, map[string]interface{}{
+		"plan_id":     proof.PlanID,
+		"plan_name":   proof.PlanName,
+		"status":      req.Status,
+		"review_note": req.ReviewNote,
+	})
+	if h.hub != nil {
+		h.hub.BroadcastToUser(proof.UserID, "manual_payment.reviewed", map[string]interface{}{
+			"proof":       updated,
+			"status":      req.Status,
+			"review_note": req.ReviewNote,
+			"plan_id":     proof.PlanID,
+			"plan_name":   proof.PlanName,
+		})
+	}
+
 	writeJSON(w, http.StatusOK, map[string]interface{}{
 		"proof":   updated,
 		"message": fmt.Sprintf("Manual payment proof %s.", req.Status),
