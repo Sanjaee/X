@@ -1512,21 +1512,35 @@ export default function AdminDashboardPage() {
                     >
                       <div className="space-y-3">
                         <div className="flex items-start justify-between gap-3">
-                          <div>
-                            <div className="font-bold text-sm text-foreground">
-                              @{mp.user?.username || 'user'}{' '}
-                              <span className="text-xs text-muted font-normal">
-                                ({mp.plan_name || mp.plan_id} · ${(mp.amount_cents / 100).toFixed(2)}/{mp.billing_cycle})
-                              </span>
-                            </div>
-                            <div className="text-xs text-muted mt-0.5">
-                              Coin: <span className="font-bold text-foreground">{mp.coin}</span> ·{' '}
-                              {new Date(mp.created_at).toLocaleString()}
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <img
+                              src={
+                                mp.user?.avatar_url ||
+                                'https://abs.twimg.com/sticky/default_profile_images/default_profile_400x400.png'
+                              }
+                              alt={mp.user?.username || 'User'}
+                              className="w-9 h-9 rounded-full object-cover border border-border shrink-0"
+                            />
+                            <div className="min-w-0">
+                              <div className="font-bold text-sm text-foreground flex items-center gap-1.5 flex-wrap">
+                                <span>{mp.user?.display_name || mp.user?.username || 'user'}</span>
+                                <span className="text-xs text-muted font-normal">
+                                  @{mp.user?.username || 'user'}
+                                </span>
+                                {mp.user?.role && (
+                                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-subtle border border-border text-muted uppercase font-bold">
+                                    Current: {mp.user.role}
+                                  </span>
+                                )}
+                              </div>
+                              <div className="text-[11px] text-muted mt-0.5">
+                                Submitted {new Date(mp.created_at).toLocaleString()}
+                              </div>
                             </div>
                           </div>
                           <span
                             className={cn(
-                              'text-[10px] font-extrabold uppercase px-2.5 py-1 rounded-full',
+                              'text-[10px] font-extrabold uppercase px-2.5 py-1 rounded-full shrink-0',
                               mp.status === 'approved'
                                 ? 'bg-emerald-500/15 text-emerald-400'
                                 : mp.status === 'rejected'
@@ -1536,6 +1550,35 @@ export default function AdminDashboardPage() {
                           >
                             {mp.status}
                           </span>
+                        </div>
+
+                        {/* Highlighted Target Role Purchase Box */}
+                        <div className="rounded-xl border border-brand/30 bg-brand/[0.06] p-3 flex items-center justify-between gap-3">
+                          <div className="space-y-1 min-w-0">
+                            <div className="text-[10px] font-extrabold uppercase tracking-wider text-brand">
+                              Purchasing Role Upgrade
+                            </div>
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <TierBadge tier={mp.plan_id} />
+                              <span className="text-base font-black text-foreground uppercase tracking-tight">
+                                {mp.plan_name || String(mp.plan_id).toUpperCase()}
+                              </span>
+                              <span className="text-xs text-muted">→</span>
+                              <UserNameWithRole
+                                displayName={mp.user?.display_name || mp.user?.username || 'user'}
+                                role={mp.plan_id}
+                                className="text-xs font-bold"
+                              />
+                            </div>
+                          </div>
+                          <div className="text-right shrink-0">
+                            <div className="text-sm font-extrabold text-cyan-400">
+                              ${((mp.amount_cents || 0) / 100).toFixed(2)} USD
+                            </div>
+                            <div className="text-[11px] font-semibold text-muted uppercase">
+                              {mp.coin} · {mp.billing_cycle}
+                            </div>
+                          </div>
                         </div>
 
                         <div className="bg-background/60 border border-border rounded-xl p-2.5 text-xs space-y-1">
