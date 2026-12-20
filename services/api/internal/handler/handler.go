@@ -2595,14 +2595,14 @@ func (h *Handler) ServeWebSocket(w http.ResponseWriter, r *http.Request) {
 	if user == nil {
 		token := r.URL.Query().Get("token")
 		if token == "" {
-			if cookie, err := r.Cookie("session_token"); err == nil && cookie.Value != "" {
-				token = cookie.Value
+			authHeader := r.Header.Get("Authorization")
+			if strings.HasPrefix(authHeader, "Bearer ") {
+				token = strings.TrimSpace(strings.TrimPrefix(authHeader, "Bearer "))
 			}
 		}
 		if token == "" {
-			authHeader := r.Header.Get("Authorization")
-			if strings.HasPrefix(authHeader, "Bearer ") {
-				token = strings.TrimPrefix(authHeader, "Bearer ")
+			if cookie, err := r.Cookie("session_token"); err == nil && cookie.Value != "" {
+				token = cookie.Value
 			}
 		}
 		if token != "" {

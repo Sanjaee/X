@@ -36,17 +36,20 @@ func AuthMiddlewareWithCache(repo repository.Repository, rdb *redis.Client, opti
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			token := ""
+			fromCookie := false
 
-			// 1. Check cookie
-			if cookie, err := r.Cookie("session_token"); err == nil && cookie.Value != "" {
-				token = cookie.Value
+			// 1. Prefer Authorization: Bearer header so a stale HttpOnly cookie from an older
+			// deployment never shadows a freshly issued session token.
+			authHeader := r.Header.Get("Authorization")
+			if strings.HasPrefix(authHeader, "Bearer ") {
+				token = strings.TrimSpace(strings.TrimPrefix(authHeader, "Bearer "))
 			}
 
-			// 2. Check Authorization header
+			// 2. Fallback to session_token cookie
 			if token == "" {
-				authHeader := r.Header.Get("Authorization")
-				if strings.HasPrefix(authHeader, "Bearer ") {
-					token = strings.TrimPrefix(authHeader, "Bearer ")
+				if cookie, err := r.Cookie("session_token"); err == nil && cookie.Value != "" {
+					token = cookie.Value
+					fromCookie = true
 				}
 			}
 
@@ -57,6 +60,19 @@ func AuthMiddlewareWithCache(repo repository.Repository, rdb *redis.Client, opti
 				}
 				http.Error(w, `{"error":"unauthorized"}`, http.StatusUnauthorized)
 				return
+			}
+
+			clearStaleCookie := func() {
+				if fromCookie {
+					http.SetCookie(w, &http.Cookie{
+						Name:     "session_token",
+						Value:    "",
+						Path:     "/",
+						MaxAge:   -1,
+						HttpOnly: true,
+						SameSite: http.SameSiteLaxMode,
+					})
+				}
 			}
 
 			// Hash token with SHA-256
@@ -79,6 +95,7 @@ func AuthMiddlewareWithCache(repo repository.Repository, rdb *redis.Client, opti
 			// 4. Slow-path: Query database
 			session, err := repo.GetSessionByTokenHash(r.Context(), tokenHash)
 			if err != nil || session == nil || session.ExpiresAt.Before(time.Now()) {
+				clearStaleCookie()
 				if optional {
 					next.ServeHTTP(w, r)
 					return
@@ -89,6 +106,7 @@ func AuthMiddlewareWithCache(repo repository.Repository, rdb *redis.Client, opti
 
 			user, err := repo.GetUserByID(r.Context(), session.UserID, nil)
 			if err != nil {
+				clearStaleCookie()
 				if optional {
 					next.ServeHTTP(w, r)
 					return
