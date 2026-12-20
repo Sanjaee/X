@@ -2092,6 +2092,39 @@ func (r *PostgresRepository) GetPaymentOrderByID(ctx context.Context, orderID uu
 	return &o, err
 }
 
+func (r *PostgresRepository) GetPaymentOrderByProviderOrderID(ctx context.Context, providerOrderID string) (*domain.PaymentOrder, error) {
+	if providerOrderID == "" {
+		return nil, ErrNotFound
+	}
+	query := `
+		SELECT id, user_id, plan_id, billing_cycle, amount_cents, currency, provider, provider_order_id, provider_invoice_url, status, metadata, created_at, updated_at
+		FROM payment_orders
+		WHERE provider_order_id = $1
+		ORDER BY created_at DESC
+		LIMIT 1;
+	`
+	var o domain.PaymentOrder
+	var provOrderID, invoiceURL sql.NullString
+	var metaBytes []byte
+	err := r.db.QueryRowContext(ctx, query, providerOrderID).Scan(
+		&o.ID, &o.UserID, &o.PlanID, &o.BillingCycle, &o.AmountCents, &o.Currency, &o.Provider,
+		&provOrderID, &invoiceURL, &o.Status, &metaBytes, &o.CreatedAt, &o.UpdatedAt,
+	)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, ErrNotFound
+	}
+	if provOrderID.Valid {
+		o.ProviderOrderID = provOrderID.String
+	}
+	if invoiceURL.Valid {
+		o.ProviderInvoiceURL = invoiceURL.String
+	}
+	if len(metaBytes) > 0 {
+		_ = json.Unmarshal(metaBytes, &o.Metadata)
+	}
+	return &o, err
+}
+
 func (r *PostgresRepository) GetActivePaymentOrder(ctx context.Context, userID uuid.UUID) (*domain.PaymentOrder, error) {
 	query := `
 		SELECT id, user_id, plan_id, billing_cycle, amount_cents, currency, provider, provider_order_id, provider_invoice_url, status, metadata, created_at, updated_at
@@ -2123,6 +2156,68 @@ func (r *PostgresRepository) GetActivePaymentOrder(ctx context.Context, userID u
 		_ = json.Unmarshal(metaBytes, &o.Metadata)
 	}
 	return &o, nil
+}
+
+func (r *PostgresRepository) GetProvisionalPaymentOrders(ctx context.Context) ([]*domain.PaymentOrder, error) {
+	query := `
+		SELECT id, user_id, plan_id, billing_cycle, amount_cents, currency, provider, provider_order_id, provider_invoice_url, status, metadata, created_at, updated_at
+		FROM payment_orders
+		WHERE status = 'provisional'
+		ORDER BY created_at ASC
+		LIMIT 200;
+	`
+	rows, err := r.db.QueryContext(ctx, query)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var out []*domain.PaymentOrder
+	for rows.Next() {
+		var o domain.PaymentOrder
+		var provOrderID, invoiceURL sql.NullString
+		var metaBytes []byte
+		if err := rows.Scan(
+			&o.ID, &o.UserID, &o.PlanID, &o.BillingCycle, &o.AmountCents, &o.Currency, &o.Provider,
+			&provOrderID, &invoiceURL, &o.Status, &metaBytes, &o.CreatedAt, &o.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		if provOrderID.Valid {
+			o.ProviderOrderID = provOrderID.String
+		}
+		if invoiceURL.Valid {
+			o.ProviderInvoiceURL = invoiceURL.String
+		}
+		if len(metaBytes) > 0 {
+			_ = json.Unmarshal(metaBytes, &o.Metadata)
+		}
+		out = append(out, &o)
+	}
+	return out, rows.Err()
+}
+
+func (r *PostgresRepository) HasRecentRevokedPaymentOrder(ctx context.Context, userID uuid.UUID, within time.Duration) (bool, error) {
+	cutoff := time.Now().Add(-within)
+	query := `
+		SELECT EXISTS (
+			SELECT 1 FROM payment_orders
+			WHERE user_id = $1 AND status = 'revoked' AND updated_at >= $2
+		);
+	`
+	var exists bool
+	err := r.db.QueryRowContext(ctx, query, userID, cutoff).Scan(&exists)
+	return exists, err
+}
+
+func (r *PostgresRepository) DeactivateActiveSubscriptionsByUserAndPlan(ctx context.Context, userID uuid.UUID, planID string) error {
+	query := `
+		UPDATE subscriptions
+		SET status = 'revoked', updated_at = NOW()
+		WHERE user_id = $1 AND LOWER(plan_id) = LOWER($2) AND status = 'active';
+	`
+	_, err := r.db.ExecContext(ctx, query, userID, planID)
+	return err
 }
 
 func (r *PostgresRepository) CountDailyPaymentOrders(ctx context.Context, userID uuid.UUID) (int, error) {

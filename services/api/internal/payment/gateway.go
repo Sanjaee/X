@@ -1,10 +1,10 @@
 package payment
 
 import (
+	"bytes"
 	"context"
 	"crypto/hmac"
-	"crypto/sha1"
-	"crypto/subtle"
+	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -13,46 +13,50 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
-	"regexp"
-	"sort"
+	"strconv"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/x-reconstruction/api/internal/config"
 )
 
-// CryptoGateway is the server-side client for the upstream crypto payment
-// gateway. The API key and base URL are read from the environment only
-// (PAYMENT_GATEWAY_API_KEY / PAYMENT_GATEWAY_BASE_URL) and are never
-// returned to clients, written to logs, or embedded in error messages.
+// CryptoGateway is the server-side client for the Zacrypt non-custodial
+// white-label Bitcoin payment gateway. API credentials and webhook secrets
+// are loaded from environment variables only and are never returned to clients,
+// logged, or surfaced in error messages.
 type CryptoGateway struct {
-	apiKey     string
-	baseURL    string
-	appURL     string
-	httpClient *http.Client
-
-	cacheMu        sync.Mutex
-	cachedCoins    []CryptoCurrency
-	cachedCoinsAt  time.Time
-	currencyTTL    time.Duration
+	apiKey        string
+	apiSecret     string
+	webhookSecret string
+	baseURL       string
+	appURL        string
+	httpClient    *http.Client
 }
 
-// NewCryptoGateway builds the gateway client from config.
+// NewCryptoGateway builds the Zacrypt gateway client from config.
 func NewCryptoGateway(cfg *config.Config) *CryptoGateway {
 	return &CryptoGateway{
-		apiKey:      cfg.PaymentGatewayAPIKey,
-		baseURL:     strings.TrimRight(cfg.PaymentGatewayBaseURL, "/"),
-		appURL:      strings.TrimRight(cfg.AppURL, "/"),
-		httpClient:  &http.Client{Timeout: 20 * time.Second},
-		currencyTTL: 5 * time.Minute,
+		apiKey:        cfg.PaymentGatewayAPIKey,
+		apiSecret:     cfg.PaymentGatewayAPISecret,
+		webhookSecret: cfg.PaymentGatewayWebhookSecret,
+		baseURL:       strings.TrimRight(cfg.PaymentGatewayBaseURL, "/"),
+		appURL:        strings.TrimRight(cfg.AppURL, "/"),
+		httpClient:    &http.Client{Timeout: 20 * time.Second},
 	}
 }
 
-// IsConfigured reports whether a real key + base URL are present.
+// IsConfigured reports whether real Zacrypt API credentials and base URL are present.
 func (g *CryptoGateway) IsConfigured() bool {
-	return g != nil && g.apiKey != "" && g.apiKey != "CHANGE_ME" && g.baseURL != ""
+	return g != nil &&
+		g.apiKey != "" && g.apiKey != "CHANGE_ME" &&
+		g.apiSecret != "" && g.apiSecret != "CHANGE_ME" &&
+		g.baseURL != ""
+}
+
+// HasWebhookSecret reports whether HMAC webhook verification is configured.
+func (g *CryptoGateway) HasWebhookSecret() bool {
+	return g != nil && g.webhookSecret != "" && g.webhookSecret != "CHANGE_ME"
 }
 
 // CryptoCurrency is the sanitized coin shape exposed to the frontend.
@@ -65,7 +69,7 @@ type CryptoCurrency struct {
 }
 
 // CryptoInvoice is the white-label payment data needed to render the
-// payment screen (deposit address, QR, crypto amount, expiry).
+// payment screen (deposit address, BIP21 QR URI, BTC amount, expiry).
 type CryptoInvoice struct {
 	TxnID                 string      `json:"txn_id"`
 	Amount                string      `json:"amount"`
@@ -79,309 +83,308 @@ type CryptoInvoice struct {
 	IsSimulated           bool        `json:"is_simulated,omitempty"`
 }
 
-// CryptoOperation is the live status of an invoice on the gateway.
+// CryptoOperation is the live status of a Zacrypt invoice.
 type CryptoOperation struct {
-	Status         string `json:"status"` // new / pending / pending internal / completed / mismatch / expired / cancelled / error
-	Amount         string `json:"amount"`
-	PendingAmount  string `json:"pending_amount"`
-	ReceivedAmount string `json:"received_amount"`
-	Currency       string `json:"currency"`
+	Status          string `json:"status"` // pending / detected / confirming / confirmed / underpaid / overpaid / expired / late_payment / failed
+	Amount          string `json:"amount"`
+	PendingAmount   string `json:"pending_amount"`
+	ReceivedAmount  string `json:"received_amount"`
+	ConfirmedAmount string `json:"confirmed_amount,omitempty"`
+	OverpaidAmount  string `json:"overpaid_amount,omitempty"`
+	Currency        string `json:"currency"`
+	DepositAddress  string `json:"deposit_address,omitempty"`
+	QRCode          string `json:"qr_code,omitempty"`
 }
 
-// WebhookPayload is the callback body sent by the gateway.
-type WebhookPayload struct {
-	TxnID         string `json:"txn_id"`
-	Status        string `json:"status"`
-	OrderNumber   string `json:"order_number"`
-	Amount        string `json:"amount"`
-	Currency      string `json:"currency"`
-	SourceAmount  string `json:"source_amount"`
-	PendingAmount string `json:"pending_amount"`
-	VerifyHash    string `json:"verify_hash"`
+// ZacryptWebhookEvent models the signed webhook envelope delivered by Zacrypt.
+type ZacryptWebhookEvent struct {
+	ID        string `json:"id"`
+	Type      string `json:"type"`
+	Network   string `json:"network"`
+	CreatedAt string `json:"created_at"`
+	Data      struct {
+		InvoiceID     string `json:"invoice_id"`
+		ExternalID    string `json:"external_id"`
+		Status        string `json:"status"`
+		BTCAmount     string `json:"btc_amount"`
+		RequiredSats  int64  `json:"required_sats"`
+		ReceivedSats  int64  `json:"received_sats"`
+		ConfirmedSats int64  `json:"confirmed_sats"`
+		RemainingSats int64  `json:"remaining_sats"`
+		OverpaidSats  int64  `json:"overpaid_sats"`
+	} `json:"data"`
 }
 
 // ErrGatewayUnavailable is returned when the gateway is not configured.
 var ErrGatewayUnavailable = errors.New("payment gateway is not configured")
 
+const (
+	webhookMaxSkew  = 5 * time.Minute
+	minInvoiceSats  = int64(1000)
+	satsPerBitcoin  = int64(100_000_000)
+)
+
 // ---------------------------------------------------------------------------
-// Currencies
+// Currencies (Pure BTC white-label)
 // ---------------------------------------------------------------------------
 
-// FetchCurrencies returns the live list of payable coins purely from Plisio (cached briefly).
+// FetchCurrencies returns Bitcoin as the payable white-label currency.
 func (g *CryptoGateway) FetchCurrencies(ctx context.Context) ([]CryptoCurrency, error) {
 	if !g.IsConfigured() {
 		return nil, ErrGatewayUnavailable
 	}
-
-	g.cacheMu.Lock()
-	if len(g.cachedCoins) > 0 && time.Since(g.cachedCoinsAt) < g.currencyTTL {
-		out := g.cachedCoins
-		g.cacheMu.Unlock()
-		return out, nil
-	}
-	g.cacheMu.Unlock()
-
-	body, err := g.request(ctx, "/currencies", url.Values{})
-	if err != nil {
-		body, err = g.request(ctx, "/currencies/USD", url.Values{})
-		if err != nil {
-			return nil, err
-		}
-	}
-
-	var wrap struct {
-		Status string `json:"status"`
-		Data   []struct {
-			Name        string      `json:"name"`
-			Cid         string      `json:"cid"`
-			Currency    string      `json:"currency"`
-			Icon        string      `json:"icon"`
-			PriceUsd    interface{} `json:"price_usd"`
-			Hidden      interface{} `json:"hidden"`
-			Maintenance bool        `json:"maintenance"`
-		} `json:"data"`
-	}
-	if err := json.Unmarshal(body, &wrap); err != nil || wrap.Status != "success" {
-		return nil, errors.New("gateway currencies: unexpected response from provider")
-	}
-
-	out := make([]CryptoCurrency, 0, len(wrap.Data))
-	for _, c := range wrap.Data {
-		if c.Maintenance || isTruthy(c.Hidden) {
-			continue
-		}
-		cid := c.Cid
-		if cid == "" {
-			cid = c.Currency
-		}
-		price := ""
-		if c.PriceUsd != nil {
-			price = fmt.Sprintf("%v", c.PriceUsd)
-		}
-		icon := c.Icon
-		if icon != "" && !strings.HasPrefix(icon, "http") && !strings.HasPrefix(icon, "/") {
-			icon = "https://plisio.net/" + icon
-		}
-		out = append(out, CryptoCurrency{
-			CID:      cid,
-			Currency: c.Currency,
-			Name:     c.Name,
-			Icon:     icon,
-			PriceUsd: price,
-		})
-	}
-
-	g.cacheMu.Lock()
-	g.cachedCoins = out
-	g.cachedCoinsAt = time.Now()
-	g.cacheMu.Unlock()
-	return out, nil
+	return []CryptoCurrency{
+		{
+			CID:      "BTC",
+			Currency: "BTC",
+			Name:     "Bitcoin",
+			Icon:     "",
+		},
+	}, nil
 }
 
-// IsSupportedCurrency checks a coin code against the live list from Plisio.
-func (g *CryptoGateway) IsSupportedCurrency(ctx context.Context, code string) bool {
-	coins, err := g.FetchCurrencies(ctx)
-	if err != nil || len(coins) == 0 {
-		return false
+// IsSupportedCurrency checks whether the requested currency is BTC.
+func (g *CryptoGateway) IsSupportedCurrency(_ context.Context, code string) bool {
+	return strings.EqualFold(strings.TrimSpace(code), "BTC")
+}
+
+// satsToBTCString converts integer satoshis into an exact 8-decimal BTC string
+// while enforcing the non-dust minimum invoice threshold (1000 sats).
+func (g *CryptoGateway) satsToBTCString(sats int64) string {
+	if sats < minInvoiceSats {
+		sats = minInvoiceSats
 	}
-	for _, c := range coins {
-		if strings.EqualFold(c.CID, code) || strings.EqualFold(c.Currency, code) {
-			return true
-		}
-	}
-	return false
+	return fmt.Sprintf("%d.%08d", sats/satsPerBitcoin, sats%satsPerBitcoin)
 }
 
 // ---------------------------------------------------------------------------
-// Invoices
+// Invoices (Zacrypt White-Label API)
 // ---------------------------------------------------------------------------
 
-// CreateInvoice creates a white-label crypto invoice for an order.
-func (g *CryptoGateway) CreateInvoice(ctx context.Context, orderID uuid.UUID, planName string, amountCents int, coin string, email string) (*CryptoInvoice, error) {
+// CreateInvoice creates a pure white-label Bitcoin invoice via POST /v1/invoices.
+func (g *CryptoGateway) CreateInvoice(ctx context.Context, orderID uuid.UUID, planName string, amountSats int, coin string, _ string) (*CryptoInvoice, error) {
 	if !g.IsConfigured() {
 		return nil, ErrGatewayUnavailable
 	}
-
-	q := url.Values{}
-	q.Set("order_number", orderID.String())
-	q.Set("order_name", fmt.Sprintf("X Premium - %s", planName))
-	q.Set("source_currency", "USD")
-	q.Set("source_amount", fmt.Sprintf("%.2f", float64(amountCents)/100.0))
-	q.Set("currency", coin)
-	q.Set("callback_url", g.appURL+"/api/v1/webhooks/payments/crypto?json=true")
-	q.Set("expire_min", "60")
-	q.Set("json", "true")
-	if email != "" {
-		q.Set("email", email)
+	if coin != "" && !strings.EqualFold(strings.TrimSpace(coin), "BTC") {
+		return nil, errors.New("only BTC white-label checkout is supported")
 	}
 
-	body, err := g.request(ctx, "/invoices/new", q)
+	btcAmount := g.satsToBTCString(int64(amountSats))
+	reqPayload := map[string]any{
+		"external_id": orderID.String(),
+		"amount":      btcAmount,
+		"mode":        "whitelabel",
+		"white_label": true,
+		"description": fmt.Sprintf("X Premium - %s", planName),
+	}
+
+	body, err := g.doJSON(ctx, http.MethodPost, "/v1/invoices", reqPayload, orderID.String())
 	if err != nil {
 		return nil, err
 	}
 
-	var wrap struct {
-		Status string          `json:"status"`
-		Data   json.RawMessage `json:"data"`
+	var resp struct {
+		ID           string `json:"id"`
+		PublicID     string `json:"public_id"`
+		ExternalID   string `json:"external_id"`
+		Mode         string `json:"mode"`
+		Status       string `json:"status"`
+		BTCAmount    string `json:"btc_amount"`
+		RemainingBTC string `json:"remaining_btc"`
+		BTCAddress   string `json:"btc_address"`
+		DepositAddr  string `json:"deposit_address"`
+		ExpiresAt    string `json:"expires_at"`
+		QR           string `json:"qr"`
 	}
-	if err := json.Unmarshal(body, &wrap); err != nil || wrap.Status != "success" {
-		return nil, fmt.Errorf("gateway invoice rejected: %s", gatewayErrorMessage(body))
+	if err := json.Unmarshal(body, &resp); err != nil {
+		return nil, errors.New("gateway invoice: malformed response")
+	}
+	invID := resp.ID
+	if invID == "" {
+		invID = resp.PublicID
+	}
+	addr := resp.BTCAddress
+	if addr == "" {
+		addr = resp.DepositAddr
+	}
+	if invID == "" || addr == "" {
+		return nil, errors.New("gateway invoice: white-label deposit address missing")
 	}
 
-	var inv CryptoInvoice
-	if err := json.Unmarshal(wrap.Data, &inv); err != nil {
-		return nil, errors.New("gateway invoice: malformed data")
+	amt := resp.BTCAmount
+	if amt == "" {
+		amt = btcAmount
 	}
-	if inv.WalletHash == "" {
-		// Never fabricate a deposit address — fail loudly instead.
-		return nil, errors.New("gateway invoice: deposit address missing (white-label disabled?)")
+	rem := resp.RemainingBTC
+	if rem == "" {
+		rem = amt
 	}
-	if inv.QRCode != "" && !strings.HasPrefix(inv.QRCode, "data:image") && !strings.HasPrefix(inv.QRCode, "http") {
-		inv.QRCode = "data:image/png;base64," + inv.QRCode
+	qr := resp.QR
+	if qr == "" {
+		qr = fmt.Sprintf("bitcoin:%s?amount=%s", addr, amt)
 	}
-	if inv.Currency == "" {
-		inv.Currency = coin
+	status := strings.ToLower(resp.Status)
+	if status == "" {
+		status = "pending"
 	}
-	if inv.PendingAmount == "" {
-		inv.PendingAmount = inv.Amount
+
+	expireUnix := time.Now().Add(30 * time.Minute).Unix()
+	if ts, err := time.Parse(time.RFC3339, resp.ExpiresAt); err == nil {
+		expireUnix = ts.Unix()
 	}
-	if inv.ExpireUTC == nil {
-		inv.ExpireUTC = time.Now().Add(60 * time.Minute).Unix()
-	}
-	return &inv, nil
+
+	return &CryptoInvoice{
+		TxnID:                 invID,
+		Amount:                amt,
+		PendingAmount:         rem,
+		WalletHash:            addr,
+		Currency:              "BTC",
+		Status:                status,
+		ExpireUTC:             expireUnix,
+		ExpectedConfirmations: "1",
+		QRCode:                qr,
+	}, nil
 }
 
-// CreateSimulatedInvoice is only used in local dev when no key is configured
-// AND ALLOW_PAYMENT_SIMULATION=true. It is never used in production.
-func (g *CryptoGateway) CreateSimulatedInvoice(amountCents int, coin string) *CryptoInvoice {
-	amount := fmt.Sprintf("%.2f", float64(amountCents)/100.0)
+// CreateSimulatedInvoice is only used when no gateway credentials are configured in local dev.
+func (g *CryptoGateway) CreateSimulatedInvoice(amountSats int, _ string) *CryptoInvoice {
+	amount := g.satsToBTCString(int64(amountSats))
+	addr := "tb1qsimulated000000000000000000000000000000"
 	return &CryptoInvoice{
 		TxnID:                 "SIM-" + uuid.NewString(),
 		Amount:                amount,
 		PendingAmount:         amount,
-		WalletHash:            "SIMULATED-ADDRESS-DO-NOT-PAY",
-		Currency:              coin,
-		Status:                "new",
-		ExpireUTC:             time.Now().Add(60 * time.Minute).Unix(),
+		WalletHash:            addr,
+		Currency:              "BTC",
+		Status:                "pending",
+		ExpireUTC:             time.Now().Add(30 * time.Minute).Unix(),
 		ExpectedConfirmations: "1",
+		QRCode:                fmt.Sprintf("bitcoin:%s?amount=%s", addr, amount),
 		IsSimulated:           true,
 	}
 }
 
-// GetOperation fetches the live status of an invoice by its transaction id.
-func (g *CryptoGateway) GetOperation(ctx context.Context, txnID string) (*CryptoOperation, error) {
+// GetOperation fetches the live status of a Zacrypt white-label invoice.
+func (g *CryptoGateway) GetOperation(ctx context.Context, invoiceID string) (*CryptoOperation, error) {
 	if !g.IsConfigured() {
 		return nil, ErrGatewayUnavailable
 	}
-	if txnID == "" || strings.HasPrefix(txnID, "SIM-") {
+	if invoiceID == "" || strings.HasPrefix(invoiceID, "SIM-") {
 		return nil, errors.New("no remote operation")
 	}
 
-	body, err := g.request(ctx, "/operations/"+url.PathEscape(txnID), url.Values{})
+	path := "/v1/invoices/" + url.PathEscape(invoiceID) + "?mode=whitelabel"
+	body, err := g.doJSON(ctx, http.MethodGet, path, nil, "")
 	if err != nil {
 		return nil, err
 	}
-	var wrap struct {
-		Status string                 `json:"status"`
-		Data   map[string]interface{} `json:"data"`
+
+	var rec struct {
+		Status         string `json:"status"`
+		BTCAmount      string `json:"btc_amount"`
+		RemainingBTC   string `json:"remaining_btc"`
+		ReceivedBTC    string `json:"received_btc"`
+		ConfirmedBTC   string `json:"confirmed_btc"`
+		OverpaidBTC    string `json:"overpaid_btc"`
+		DepositAddress string `json:"deposit_address"`
+		QR             string `json:"qr"`
 	}
-	if err := json.Unmarshal(body, &wrap); err != nil || wrap.Status != "success" {
+	if err := json.Unmarshal(body, &rec); err != nil {
 		return nil, errors.New("gateway operation: unexpected response")
 	}
-	d := wrap.Data
-	op := &CryptoOperation{
-		Status:         strings.ToLower(firstNonEmpty(d, "status")),
-		Amount:         firstNonEmpty(d, "amount", "sum"),
-		PendingAmount:  firstNonEmpty(d, "pending_amount", "pending_sum"),
-		ReceivedAmount: firstNonEmpty(d, "received_amount", "actual_sum"),
-		Currency:       firstNonEmpty(d, "currency", "psys_cid"),
+	if rec.Status == "" {
+		return nil, errors.New("gateway operation: missing status")
 	}
-	return op, nil
+
+	return &CryptoOperation{
+		Status:          strings.ToLower(rec.Status),
+		Amount:          rec.BTCAmount,
+		PendingAmount:   rec.RemainingBTC,
+		ReceivedAmount:  rec.ReceivedBTC,
+		ConfirmedAmount: rec.ConfirmedBTC,
+		OverpaidAmount:  rec.OverpaidBTC,
+		Currency:        "BTC",
+		DepositAddress:  rec.DepositAddress,
+		QRCode:          rec.QR,
+	}, nil
 }
 
 // ---------------------------------------------------------------------------
-// Webhook verification (HMAC-SHA1 with the API key)
+// Webhook verification (X-Zacrypt-Signature: t=<unix>,v1=<hmac_sha256>)
 // ---------------------------------------------------------------------------
 
-var verifyHashJSONRe = regexp.MustCompile(`"verify_hash"\s*:\s*"[^"]*",?`)
-
-// VerifyWebhook validates the callback signature. Supports raw JSON
-// (json=true) and form payloads.
-func (g *CryptoGateway) VerifyWebhook(data map[string]interface{}, receivedHash string, rawPayload []byte) bool {
-	if receivedHash == "" {
-		if h, ok := data["verify_hash"].(string); ok {
-			receivedHash = h
+// VerifyWebhookSignature validates Zacrypt's HMAC-SHA256 header signature
+// over "<timestamp>.<rawPayload>" with a 5-minute replay tolerance.
+func (g *CryptoGateway) VerifyWebhookSignature(headerVal string, rawPayload []byte, now time.Time) bool {
+	if !g.HasWebhookSecret() || headerVal == "" {
+		return false
+	}
+	var ts int64
+	var v1 string
+	for _, part := range strings.Split(headerVal, ",") {
+		kv := strings.SplitN(strings.TrimSpace(part), "=", 2)
+		if len(kv) != 2 {
+			continue
+		}
+		switch kv[0] {
+		case "t":
+			if parsed, err := strconv.ParseInt(strings.TrimSpace(kv[1]), 10, 64); err == nil {
+				ts = parsed
+			}
+		case "v1":
+			v1 = strings.TrimSpace(kv[1])
 		}
 	}
-	if receivedHash == "" || g.apiKey == "" {
+	if ts <= 0 || v1 == "" {
 		return false
 	}
 
-	candidates := make([][]byte, 0, 4)
-	if len(rawPayload) > 0 {
-		candidates = append(candidates, verifyHashJSONRe.ReplaceAll(rawPayload, nil))
-		var m map[string]interface{}
-		if json.Unmarshal(rawPayload, &m) == nil {
-			delete(m, "verify_hash")
-			if b, err := json.Marshal(m); err == nil {
-				candidates = append(candidates, b)
-			}
-		}
+	delta := now.Unix() - ts
+	if delta < 0 {
+		delta = -delta
+	}
+	if time.Duration(delta)*time.Second > webhookMaxSkew {
+		return false
 	}
 
-	cleaned := make(map[string]interface{}, len(data))
-	keys := make([]string, 0, len(data))
-	for k, v := range data {
-		if k != "verify_hash" {
-			cleaned[k] = v
-			keys = append(keys, k)
-		}
-	}
-	sort.Strings(keys)
-	var b strings.Builder
-	b.WriteString("{")
-	for i, k := range keys {
-		if i > 0 {
-			b.WriteString(",")
-		}
-		b.WriteString(fmt.Sprintf("%q:", k))
-		vb, _ := json.Marshal(cleaned[k])
-		b.Write(vb)
-	}
-	b.WriteString("}")
-	candidates = append(candidates, []byte(b.String()))
-
-	for _, c := range candidates {
-		mac := hmac.New(sha1.New, []byte(g.apiKey))
-		mac.Write(c)
-		calc := hex.EncodeToString(mac.Sum(nil))
-		if subtle.ConstantTimeCompare([]byte(calc), []byte(receivedHash)) == 1 {
-			return true
-		}
-	}
-	return false
+	mac := hmac.New(sha256.New, []byte(g.webhookSecret))
+	mac.Write([]byte(fmt.Sprintf("%d.", ts)))
+	mac.Write(rawPayload)
+	expectedHex := hex.EncodeToString(mac.Sum(nil))
+	return hmac.Equal([]byte(expectedHex), []byte(strings.ToLower(v1)))
 }
 
 // ---------------------------------------------------------------------------
 // HTTP helpers
 // ---------------------------------------------------------------------------
 
-// request performs a GET against the gateway. The API key is appended here
-// and the resulting URL is never logged or surfaced in errors.
-func (g *CryptoGateway) request(ctx context.Context, path string, q url.Values) ([]byte, error) {
-	q.Set("api_key", g.apiKey)
-	reqURL := g.baseURL + path + "?" + q.Encode()
+func (g *CryptoGateway) doJSON(ctx context.Context, method, path string, payload any, idempotencyKey string) ([]byte, error) {
+	var bodyReader io.Reader
+	if payload != nil {
+		b, err := json.Marshal(payload)
+		if err != nil {
+			return nil, errors.New("gateway: failed to encode request")
+		}
+		bodyReader = bytes.NewReader(b)
+	}
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, reqURL, nil)
+	req, err := http.NewRequestWithContext(ctx, method, g.baseURL+path, bodyReader)
 	if err != nil {
 		return nil, errors.New("gateway: failed to build request")
 	}
 	req.Header.Set("Accept", "application/json")
-	req.Header.Set("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
+	req.Header.Set("X-API-Key", g.apiKey)
+	req.Header.Set("X-API-Secret", g.apiSecret)
+	if payload != nil {
+		req.Header.Set("Content-Type", "application/json")
+	}
+	if idempotencyKey != "" {
+		req.Header.Set("Idempotency-Key", idempotencyKey)
+	}
 
 	resp, err := g.httpClient.Do(req)
 	if err != nil {
-		// *url.Error embeds the full URL (incl. api_key) — strip it.
 		var ue *url.Error
 		if errors.As(err, &ue) {
 			return nil, fmt.Errorf("gateway request failed: %v", ue.Err)
@@ -403,37 +406,16 @@ func (g *CryptoGateway) request(ctx context.Context, path string, q url.Values) 
 
 func gatewayErrorMessage(body []byte) string {
 	var e struct {
-		Data struct {
-			Message string `json:"message"`
-		} `json:"data"`
+		Error   string `json:"error"`
+		Message string `json:"message"`
 	}
-	if json.Unmarshal(body, &e) == nil && e.Data.Message != "" {
-		return e.Data.Message
+	if json.Unmarshal(body, &e) == nil {
+		if e.Message != "" {
+			return e.Message
+		}
+		if e.Error != "" {
+			return e.Error
+		}
 	}
 	return "unknown error"
 }
-
-func firstNonEmpty(m map[string]interface{}, keys ...string) string {
-	for _, k := range keys {
-		if v, ok := m[k]; ok && v != nil {
-			s := fmt.Sprintf("%v", v)
-			if s != "" && s != "<nil>" {
-				return s
-			}
-		}
-	}
-	return ""
-}
-
-func isTruthy(v interface{}) bool {
-	switch t := v.(type) {
-	case bool:
-		return t
-	case float64:
-		return t != 0
-	case string:
-		return t != "" && t != "0" && t != "false"
-	}
-	return false
-}
-

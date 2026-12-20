@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   X,
   Check,
@@ -22,6 +22,7 @@ import {
 import { QRCodeSVG } from '@/lib/qrcode';
 import { useUpgradeModal } from './UpgradeModalContext';
 import { useCurrentUser } from '@/lib/useCurrentUser';
+import { useRealtime } from '@/lib/useRealtime';
 import { apiRequest, refreshAuthSession } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { UserNameWithRole } from '@/components/ui/UserNameWithRole';
@@ -39,7 +40,7 @@ interface CryptoCurrencyOption {
 
 interface PaymentOrderStatus {
   order_id: string;
-  status: string; // 'pending' | 'completed' | 'expired' | 'cancelled'
+  status: string; // 'pending' | 'provisional' | 'completed' | 'revoked' | 'expired' | 'cancelled'
   plan_id: string;
   plan_name: string;
   billing_cycle: string;
@@ -53,6 +54,7 @@ interface PaymentOrderStatus {
   qr_code?: string;
   expire_at?: number;
   gateway_status?: string;
+  overpaid_amount?: string;
   is_simulated?: boolean;
 }
 
@@ -122,9 +124,16 @@ const ROLE_METADATA: Record<
 
 const num = (s?: string) => parseFloat(s ?? '') || 0;
 
+const formatSatsAsBTC = (sats: number): string => {
+  const safeSats = Math.max(0, Math.round(Number.isFinite(sats) ? sats : 0));
+  return `${(safeSats / 100_000_000).toFixed(8)} BTC`;
+};
+
 export function UpgradeModal() {
   const { isOpen, closeUpgradeModal, selectedPlanId } = useUpgradeModal();
   const { currentUser, updateUser } = useCurrentUser();
+  const { addToast } = useRealtime();
+  const wasOpenRef = useRef(false);
 
   // Wizard Steps: 'tiers' -> 'agreement' -> 'configure' -> 'payment' | 'manual_waiting'
   const [step, setStep] = useState<'tiers' | 'agreement' | 'configure' | 'payment' | 'manual_waiting'>('tiers');
@@ -140,12 +149,12 @@ export function UpgradeModal() {
 
   // Currencies state (fetched from real Go API)
   const [currencies, setCurrencies] = useState<CryptoCurrencyOption[]>([]);
-  const [selectedCoin, setSelectedCoin] = useState<string>('');
+  const [selectedCoin, setSelectedCoin] = useState<string>('BTC');
   const [coinSearch, setCoinSearch] = useState('');
   const [loadingCoins, setLoadingCoins] = useState(false);
 
-  // Checkout and Payment state
-  const [paymentMethod, setPaymentMethod] = useState<'plisio' | 'manual'>('plisio');
+  // Checkout and Payment state (Zacrypt white-label Bitcoin | Manual transfer)
+  const [paymentMethod, setPaymentMethod] = useState<'whitelabel' | 'manual'>('whitelabel');
   const [manualWallets, setManualWallets] = useState<
     Array<{ coin: string; name: string; network: string; address: string }>
   >([
@@ -185,7 +194,15 @@ export function UpgradeModal() {
 
   // Load real dynamic plans from database
   useEffect(() => {
-    if (isOpen) {
+    if (!isOpen) {
+      wasOpenRef.current = false;
+      return;
+    }
+    const justOpened = !wasOpenRef.current;
+    wasOpenRef.current = true;
+    if (!justOpened) return;
+
+    {
       setLoadingPlans(true);
       apiRequest<{ plans: MembershipPlan[] }>('/membership/plans')
         .then((res) => {
@@ -273,7 +290,7 @@ export function UpgradeModal() {
       // Load manual payment quota & wallets + check active pending proof
       if (currentUser) {
         setCheckingManualQueue(true);
-        setEmailContact((prev) => prev || currentUser.email || '');
+        setEmailContact((prev: string) => prev || currentUser.email || '');
         apiRequest<{
           used: number;
           limit: number;
@@ -342,9 +359,9 @@ export function UpgradeModal() {
         plan_name: updatedProof.plan_name || updatedProof.plan_id,
         billing_cycle: updatedProof.billing_cycle || 'monthly',
         amount_cents: updatedProof.amount_cents || 0,
-        fiat_currency: 'USD',
-        coin: updatedProof.coin,
-        crypto_amount: `$${((updatedProof.amount_cents || 0) / 100).toFixed(2)} USD via`,
+        fiat_currency: 'BTC',
+        coin: updatedProof.coin || 'BTC',
+        crypto_amount: formatSatsAsBTC(updatedProof.amount_cents || 0).replace(/ BTC$/, ''),
       });
       setStep('payment');
     };
@@ -423,6 +440,7 @@ export function UpgradeModal() {
 
     let stopped = false;
     let timer: ReturnType<typeof setInterval> | undefined;
+    let lastSyncedOrderStatus = '';
 
     async function poll() {
       if (!activeOrderId || stopped) return;
@@ -430,7 +448,21 @@ export function UpgradeModal() {
         const res = await apiRequest<PaymentOrderStatus>(`/subscriptions/orders/${activeOrderId}`);
         if (stopped) return;
         setPaymentData(res);
-        if (res.status === 'completed') {
+        if (
+          (res.status === 'provisional' || res.status === 'completed' || res.status === 'revoked') &&
+          res.status !== lastSyncedOrderStatus
+        ) {
+          lastSyncedOrderStatus = res.status;
+          if (res.status === 'provisional' || res.status === 'completed') {
+            addToast({
+              type: 'system',
+              title: 'Payment Successful!',
+              message:
+                res.status === 'provisional'
+                  ? `${res.plan_name || 'Your role'} is now active (confirming on-chain).`
+                  : `${res.plan_name || 'Your role'} is confirmed on-chain and active.`,
+            });
+          }
           refreshAuthSession()
             .then((refreshed) => {
               if (refreshed?.user) {
@@ -438,6 +470,15 @@ export function UpgradeModal() {
               }
             })
             .catch(() => {});
+        }
+        if (
+          res.status === 'completed' ||
+          res.status === 'expired' ||
+          res.status === 'cancelled' ||
+          res.status === 'revoked'
+        ) {
+          stopped = true;
+          if (timer) clearInterval(timer);
         }
       } catch (err: any) {
         if (stopped) return;
@@ -486,7 +527,7 @@ export function UpgradeModal() {
     }
   };
 
-  // Handle final checkout submit (hits real backend Plisio checkout)
+  // Handle final checkout submit (hits real backend Zacrypt white-label checkout)
   const handleInitiatePayment = async () => {
     if (!currentUser) {
       setAuthModalOpen(true);
@@ -649,21 +690,31 @@ export function UpgradeModal() {
   const required = num(paymentData?.crypto_amount);
   const received = num(paymentData?.received_amount);
   const pendingRemaining = num(paymentData?.pending_amount);
-  const ps = paymentData?.gateway_status;
-  const isPaid = paymentData?.status === 'completed';
-  const isExpired = paymentData?.status === 'expired';
-  const isCancelled = paymentData?.status === 'cancelled';
+  const ps = (paymentData?.gateway_status || '').toLowerCase();
+  const isRevoked = paymentData?.status === 'revoked';
+  const isProvisional = paymentData?.status === 'provisional';
+  const isPaid =
+    paymentData?.status === 'completed' ||
+    isProvisional ||
+    ps === 'confirmed' ||
+    ps === 'overpaid';
+  const isExpired = paymentData?.status === 'expired' || ps === 'expired';
+  const isCancelled =
+    paymentData?.status === 'cancelled' || ps === 'failed' || ps === 'cancelled';
+  const isUnderpaid =
+    ps === 'underpaid' || (received > 0 && pendingRemaining > 0 && pendingRemaining < required);
+  const isConfirming =
+    !isPaid && (ps === 'detected' || ps === 'confirming' || (received > 0 && pendingRemaining <= 0));
 
-  let paymentScreen: 'loading' | 'error' | 'success' | 'expired' | 'qr' | 'processing' | 'partial' =
+  let paymentScreen: 'loading' | 'error' | 'success' | 'revoked' | 'expired' | 'qr' | 'processing' | 'partial' =
     'qr';
   if (paymentError) paymentScreen = 'error';
   else if (!paymentData) paymentScreen = 'loading';
+  else if (isRevoked) paymentScreen = 'revoked';
   else if (isPaid) paymentScreen = 'success';
   else if (isExpired || isCancelled) paymentScreen = 'expired';
-  else if (received > 0 && pendingRemaining > 0 && pendingRemaining < required)
-    paymentScreen = 'partial';
-  else if (received > 0 || ps === 'pending' || ps === 'pending internal')
-    paymentScreen = 'processing';
+  else if (isUnderpaid) paymentScreen = 'partial';
+  else if (isConfirming) paymentScreen = 'processing';
   else paymentScreen = 'qr';
 
   return (
@@ -765,9 +816,9 @@ export function UpgradeModal() {
                   )}
                 >
                   {plans.map((tier) => {
-                    const priceCents =
+                    const priceSats =
                       billingCycle === 'annual' ? tier.annualPriceCents : tier.monthlyPriceCents;
-                    const formattedPrice = `$${(priceCents / 100).toFixed(0)}`;
+                    const formattedPrice = formatSatsAsBTC(priceSats);
                     const isSelected = selectedPlan?.id === tier.id;
 
                     return (
@@ -808,11 +859,11 @@ export function UpgradeModal() {
 
                           {/* Price */}
                           <div className="my-3">
-                            <div className="flex items-baseline gap-1">
-                              <span className="text-2xl sm:text-3xl font-extrabold text-white">
+                            <div className="flex items-baseline gap-1 whitespace-nowrap">
+                              <span className="text-base sm:text-lg font-extrabold tracking-tight tabular-nums whitespace-nowrap text-[#f7931a]">
                                 {formattedPrice}
                               </span>
-                              <span className="text-xs text-[#71767b] font-medium">/month</span>
+                              <span className="text-[11px] text-[#71767b] font-medium shrink-0">/month</span>
                             </div>
                             <p className="text-[11px] text-[#71767b] mt-0.5">
                               Billed {billingCycle} via crypto
@@ -996,23 +1047,23 @@ export function UpgradeModal() {
                 </div>
               )}
 
-              {/* Payment Method Tabs (Option 1: Plisio Auto | Option 2: Manual QR & Address) */}
+              {/* Payment Method Tabs (Option 1: Bitcoin Instant | Option 2: Manual QR & Address) */}
               <div className="grid grid-cols-2 gap-2 p-1 bg-[#16181c] border border-[#2f3336] rounded-2xl">
                 <button
                   type="button"
                   onClick={() => {
-                    setPaymentMethod('plisio');
+                    setPaymentMethod('whitelabel');
                     setManualError(null);
                   }}
                   className={cn(
                     'py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-all',
-                    paymentMethod === 'plisio'
+                    paymentMethod === 'whitelabel'
                       ? 'bg-[#1d9bf0] text-white shadow'
                       : 'text-gray-400 hover:text-white'
                   )}
                 >
                   <Wallet className="w-4 h-4" />
-                  <span>Option 1: Plisio Checkout</span>
+                  <span>Option 1: Bitcoin Instant</span>
                 </button>
                 <button
                   type="button"
@@ -1033,7 +1084,7 @@ export function UpgradeModal() {
               </div>
 
               {/* Two Column Layout (Image 3) */}
-              {paymentMethod === 'plisio' ? (
+              {paymentMethod === 'whitelabel' ? (
               <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
                 {/* Left Column: Crypto Selection & Account Info */}
                 <div className="md:col-span-7 space-y-4">
@@ -1042,17 +1093,19 @@ export function UpgradeModal() {
                       Pay with
                     </label>
 
-                    {/* Search Crypto */}
-                    <div className="relative mb-3">
-                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
-                      <input
-                        type="text"
-                        placeholder="Search cryptocurrency (e.g. USDT, BTC, ETH)..."
-                        value={coinSearch}
-                        onChange={(e) => setCoinSearch(e.target.value)}
-                        className="w-full pl-9 pr-3 py-2 bg-[#16181c] border border-[#2f3336] rounded-xl text-xs text-white placeholder-gray-500 outline-none focus:border-[#1d9bf0]"
-                      />
-                    </div>
+                    {/* Search Crypto (shown only if multiple currencies are returned) */}
+                    {currencies.length > 1 && (
+                      <div className="relative mb-3">
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
+                        <input
+                          type="text"
+                          placeholder="Search cryptocurrency (e.g. BTC)..."
+                          value={coinSearch}
+                          onChange={(e) => setCoinSearch(e.target.value)}
+                          className="w-full pl-9 pr-3 py-2 bg-[#16181c] border border-[#2f3336] rounded-xl text-xs text-white placeholder-gray-500 outline-none focus:border-[#1d9bf0]"
+                        />
+                      </div>
+                    )}
 
                     {/* Coins Grid / List */}
                     {loadingCoins && currencies.length === 0 ? (
@@ -1064,7 +1117,12 @@ export function UpgradeModal() {
                         {paymentError || 'No cryptocurrencies available from payment provider.'}
                       </div>
                     ) : (
-                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 max-h-[260px] overflow-y-auto pr-1">
+                      <div
+                        className={cn(
+                          'grid gap-2.5 max-h-[260px] overflow-y-auto pr-1',
+                          currencies.length === 1 ? 'grid-cols-1' : 'grid-cols-2 sm:grid-cols-3'
+                        )}
+                      >
                         {currencies
                           .filter(
                             (c) =>
@@ -1076,6 +1134,7 @@ export function UpgradeModal() {
                             const isCoinSelected =
                               selectedCoin === coin.currency || selectedCoin === coin.cid;
                             const rate = coin.price_usd || coin.priceUsd;
+                            const isSingle = currencies.length === 1;
 
                             return (
                               <button
@@ -1083,32 +1142,43 @@ export function UpgradeModal() {
                                 type="button"
                                 onClick={() => setSelectedCoin(coin.currency || coin.cid)}
                                 className={cn(
-                                  'flex flex-col items-center justify-center p-3 rounded-xl border text-center transition-all',
+                                  'rounded-xl border transition-all',
+                                  isSingle
+                                    ? 'flex items-center justify-between p-4 text-left'
+                                    : 'flex flex-col items-center justify-center p-3 text-center',
                                   isCoinSelected
                                     ? 'bg-[#1d9bf0]/15 border-[#1d9bf0] shadow-[0_0_12px_rgba(29,155,240,0.3)]'
                                     : 'bg-[#16181c] border-[#2f3336] hover:border-[#444a50]'
                                 )}
                               >
-                                <img
-                                  src={coin.icon || `/crypto-icons/${coin.currency}.svg`}
-                                  alt={coin.name}
-                                  className="w-7 h-7 object-contain mb-1.5"
-                                  onError={(e) => {
-                                    (e.currentTarget as HTMLImageElement).src =
-                                      '/crypto-icons/USDT_TRX.svg';
-                                  }}
-                                />
-                                <span className="text-xs font-bold text-white line-clamp-1">
-                                  {coin.currency}
-                                </span>
-                                <span className="text-[10px] text-gray-400 line-clamp-1">
-                                  {coin.name}
-                                </span>
-                                {rate && (
-                                  <span className="text-[10px] text-emerald-400 font-mono mt-0.5">
-                                    ${parseFloat(rate).toFixed(2)}
-                                  </span>
-                                )}
+                                <div className={cn('flex items-center', isSingle ? 'gap-3' : 'flex-col')}>
+                                  {coin.icon ? (
+                                    <img
+                                      src={coin.icon}
+                                      alt={coin.name}
+                                      className={cn('object-contain', isSingle ? 'w-9 h-9' : 'w-7 h-7 mb-1.5')}
+                                    />
+                                  ) : (
+                                    <div
+                                      className={cn(
+                                        'rounded-full bg-[#f7931a]/20 border border-[#f7931a]/40 text-[#f7931a] font-extrabold flex items-center justify-center shrink-0',
+                                        isSingle ? 'w-10 h-10 text-lg' : 'w-8 h-8 text-sm mb-1.5'
+                                      )}
+                                    >
+                                      ₿
+                                    </div>
+                                  )}
+                                  <div>
+                                    <span className="text-sm font-bold text-white block">
+                                      {coin.name} ({coin.currency})
+                                    </span>
+                                    {isSingle && (
+                                      <span className="text-[11px] text-gray-400 block">
+                                        Non-custodial on-chain white-label checkout
+                                      </span>
+                                    )}
+                                  </div>
+                                </div>
                               </button>
                             );
                           })}
@@ -1144,16 +1214,15 @@ export function UpgradeModal() {
                       <h3 className="text-xl font-extrabold text-white mt-0.5">
                         {selectedPlan.name}
                       </h3>
-                      <div className="flex items-baseline gap-1 mt-1">
-                        <span className="text-2xl font-bold text-white">
-                          $
-                          {(
-                            (billingCycle === 'annual'
+                      <div className="flex items-baseline gap-1 mt-1 whitespace-nowrap">
+                        <span className="text-lg sm:text-xl font-extrabold tracking-tight tabular-nums whitespace-nowrap text-[#f7931a]">
+                          {formatSatsAsBTC(
+                            billingCycle === 'annual'
                               ? selectedPlan.annualPriceCents
-                              : selectedPlan.monthlyPriceCents) / 100
-                          ).toFixed(2)}
+                              : selectedPlan.monthlyPriceCents
+                          )}
                         </span>
-                        <span className="text-xs text-[#71767b]">/{billingCycle}</span>
+                        <span className="text-xs text-[#71767b] shrink-0">/{billingCycle}</span>
                       </div>
                     </div>
 
@@ -1161,28 +1230,25 @@ export function UpgradeModal() {
                     <div className="space-y-2 text-xs">
                       <div className="flex justify-between text-gray-400">
                         <span>Plan price</span>
-                        <span>
-                          $
-                          {(
-                            (billingCycle === 'annual'
+                        <span className="tabular-nums whitespace-nowrap">
+                          {formatSatsAsBTC(
+                            billingCycle === 'annual'
                               ? selectedPlan.annualPriceCents * 12
-                              : selectedPlan.monthlyPriceCents) / 100
-                          ).toFixed(2)}
+                              : selectedPlan.monthlyPriceCents
+                          )}
                         </span>
                       </div>
                       <div className="flex justify-between font-bold text-white text-sm pt-2 border-t border-[#2f3336]">
                         <span>Due today</span>
-                        <span className="text-cyan-400">
-                          $
-                          {(
-                            (billingCycle === 'annual'
+                        <span className="text-[#f7931a] tabular-nums whitespace-nowrap">
+                          {formatSatsAsBTC(
+                            billingCycle === 'annual'
                               ? selectedPlan.annualPriceCents * 12
-                              : selectedPlan.monthlyPriceCents) / 100
-                          ).toFixed(2)}{' '}
-                          USD
+                              : selectedPlan.monthlyPriceCents
+                          )}
                         </span>
                       </div>
-                      <div className="text-[10px] text-[#71767b]">Includes applicable taxes</div>
+                      <div className="text-[10px] text-[#71767b]">Pure on-chain Bitcoin settlement</div>
                     </div>
 
                     {/* Error display */}
@@ -1272,13 +1338,11 @@ export function UpgradeModal() {
                         <div className="text-xs text-gray-300">
                           Send equivalent of{' '}
                           <span className="font-bold text-cyan-400">
-                            $
-                            {(
-                              (billingCycle === 'annual'
+                            {formatSatsAsBTC(
+                              billingCycle === 'annual'
                                 ? selectedPlan.annualPriceCents * 12
-                                : selectedPlan.monthlyPriceCents) / 100
-                            ).toFixed(2)}{' '}
-                            USD
+                                : selectedPlan.monthlyPriceCents
+                            )}
                           </span>{' '}
                           in {activeManualWallet.coin}
                         </div>
@@ -1322,7 +1386,7 @@ export function UpgradeModal() {
                             Upload Payment Proof
                           </span>
                           <h3 className="text-base font-extrabold text-white">
-                            {selectedPlan.name} (${((billingCycle === 'annual' ? selectedPlan.annualPriceCents * 12 : selectedPlan.monthlyPriceCents) / 100).toFixed(2)}/{billingCycle})
+                            {selectedPlan.name} ({formatSatsAsBTC(billingCycle === 'annual' ? selectedPlan.annualPriceCents * 12 : selectedPlan.monthlyPriceCents)}/{billingCycle})
                           </h3>
                         </div>
                         <span
@@ -1559,38 +1623,77 @@ export function UpgradeModal() {
                 </div>
               )}
 
-              {/* 3. Success (Role Activated!) */}
+              {/* 3. Success (Minimalist confirmation layout) */}
               {paymentScreen === 'success' && (
-                <div className="text-center py-6 space-y-5 animate-in zoom-in-95">
-                  <div className="w-20 h-20 rounded-full bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center mx-auto shadow-[0_0_30px_rgba(16,185,129,0.3)]">
-                    <CheckCircle2 className="w-10 h-10 text-emerald-400" />
-                  </div>
-                  <div>
-                    <h2 className="text-2xl font-extrabold uppercase tracking-wide text-white">
-                      Payment Successful!
-                    </h2>
-                    <p className="text-gray-400 text-sm mt-1 max-w-sm mx-auto">
-                      Your subscription is active. Your verified checkmark and role privileges have
-                      been activated.
+                <div className="py-4 space-y-5 animate-in zoom-in-95 max-w-sm mx-auto">
+                  <div className="text-center space-y-2.5">
+                    <div className="w-14 h-14 rounded-full bg-emerald-500/15 flex items-center justify-center mx-auto">
+                      <Check className="w-7 h-7 text-emerald-400 stroke-[2.5]" />
+                    </div>
+                    <h2 className="text-xl font-extrabold text-white">Payment Successful</h2>
+                    <p className="text-gray-400 text-xs">
+                      Your {paymentData?.plan_name || 'subscription'} role is now active.
                     </p>
                   </div>
 
-                  <div className="bg-[#16181c] border border-[#2f3336] rounded-xl p-3 inline-block font-mono text-sm font-semibold text-emerald-400">
-                    {paymentData?.crypto_amount} {paymentData?.coin || 'USDT'}
+                  <div className="bg-[#16181c] border border-[#2f3336] rounded-2xl p-4 space-y-3 text-xs">
+                    <div className="flex items-center justify-between">
+                      <span className="text-gray-400">Amount</span>
+                      <span className="font-bold text-white tabular-nums">
+                        {paymentData?.crypto_amount} {paymentData?.coin || 'BTC'}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-gray-400">Plan</span>
+                      <span className="font-semibold text-white">
+                        {paymentData?.plan_name || paymentData?.plan_id} · {paymentData?.billing_cycle || 'monthly'}
+                      </span>
+                    </div>
+                    {num(paymentData?.overpaid_amount) > 0 && (
+                      <div className="flex items-center justify-between">
+                        <span className="text-gray-400">Overpaid</span>
+                        <span className="font-semibold text-emerald-400 tabular-nums">
+                          +{paymentData?.overpaid_amount} {paymentData?.coin || 'BTC'}
+                        </span>
+                      </div>
+                    )}
+                    <div className="pt-2.5 border-t border-[#2f3336] flex items-center justify-between">
+                      <span className="text-gray-400">Order</span>
+                      <span className="text-gray-300 tabular-nums">
+                        #{paymentData?.order_id?.slice(0, 8)}
+                      </span>
+                    </div>
                   </div>
 
-                  <div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        closeUpgradeModal();
-                        window.location.reload();
-                      }}
-                      className="bg-white hover:bg-gray-200 text-black font-bold py-3 px-8 rounded-full text-sm transition-colors shadow"
-                    >
-                      Continue to X
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      closeUpgradeModal();
+                      window.location.reload();
+                    }}
+                    className="w-full bg-white hover:bg-gray-200 text-black font-bold py-3 px-6 rounded-full text-sm transition-colors"
+                  >
+                    Done
+                  </button>
+                </div>
+              )}
+
+              {/* 3b. Revoked (0-conf mempool transaction dropped / RBF replaced) */}
+              {paymentScreen === 'revoked' && (
+                <div className="text-center py-8 space-y-4">
+                  <XCircle className="w-12 h-12 text-red-500 mx-auto" />
+                  <h3 className="text-lg font-bold text-red-400">Payment Failed Verification</h3>
+                  <p className="text-xs text-gray-400 max-w-sm mx-auto leading-relaxed">
+                    The unconfirmed mempool transaction failed to confirm on the Bitcoin blockchain
+                    (dropped or replaced). Your provisional role access has been revoked.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setStep('configure')}
+                    className="px-5 py-2.5 rounded-full bg-white text-black font-bold text-xs"
+                  >
+                    Try Again
+                  </button>
                 </div>
               )}
 
@@ -1656,11 +1759,19 @@ export function UpgradeModal() {
 
                   {/* QR Code Container */}
                   <div className="mx-auto w-56 h-56 bg-white p-3 rounded-2xl shadow flex items-center justify-center">
-                    {paymentData.qr_code ? (
+                    {paymentData.qr_code &&
+                    (paymentData.qr_code.startsWith('data:image') ||
+                      paymentData.qr_code.startsWith('http://') ||
+                      paymentData.qr_code.startsWith('https://')) ? (
                       <img
                         src={paymentData.qr_code}
                         alt={`${paymentData.coin} payment QR`}
                         className="w-full h-full object-contain"
+                      />
+                    ) : paymentData.qr_code || paymentData.wallet_hash ? (
+                      <QRCodeSVG
+                        value={paymentData.qr_code || paymentData.wallet_hash || ''}
+                        size={200}
                       />
                     ) : (
                       <div className="flex flex-col items-center justify-center text-gray-800">
@@ -1702,7 +1813,11 @@ export function UpgradeModal() {
                   {/* Status Indicator & Cancel */}
                   <div className="flex items-center justify-center gap-2 text-xs text-[#71767b]">
                     <Clock className="w-4 h-4 text-[#1d9bf0]" />
-                    <span>Awaiting your transfer. Invoice expires in 60 minutes.</span>
+                    <span>
+                      {paymentData.expire_at
+                        ? `Awaiting your transfer. Invoice expires at ${new Date(paymentData.expire_at * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.`
+                        : 'Awaiting your transfer.'}
+                    </span>
                   </div>
 
                   <div className="pt-3 flex flex-col items-center gap-2 border-t border-[#2f3336]/40 mt-3">
@@ -1791,6 +1906,16 @@ export function UpgradeModal() {
                       {copiedAmount ? 'Copied to clipboard!' : 'Click to copy remaining amount'}
                     </span>
                   </div>
+
+                  {/* Scannable QR for remainder */}
+                  {paymentData.wallet_hash && (
+                    <div className="mx-auto w-44 h-44 bg-white p-2.5 rounded-2xl shadow flex items-center justify-center">
+                      <QRCodeSVG
+                        value={`bitcoin:${paymentData.wallet_hash}?amount=${(pendingRemaining || Math.max(0, required - received)).toFixed(8)}`}
+                        size={156}
+                      />
+                    </div>
+                  )}
 
                   {/* Wallet Hash Address */}
                   {paymentData.wallet_hash && (
@@ -1907,7 +2032,7 @@ export function UpgradeModal() {
                     <div className="flex justify-between">
                       <span className="text-gray-400">Amount & Coin</span>
                       <span className="font-bold text-cyan-400">
-                        ${((activeManualProof.amount_cents || 0) / 100).toFixed(2)} USD ·{' '}
+                        {formatSatsAsBTC(activeManualProof.amount_cents || 0)} ·{' '}
                         {activeManualProof.coin}
                       </span>
                     </div>

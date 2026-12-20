@@ -8,16 +8,21 @@ import { TierBadge } from "@/components/common/TierPresentation";
 import { UserNameWithRole } from "@/components/ui/UserNameWithRole";
 import { useAdminContext } from "@/components/admin/AdminContext";
 
+const formatSatsAsBTC = (sats: number): string => {
+  const safeSats = Math.max(0, Math.round(Number.isFinite(sats) ? sats : 0));
+  return `${(safeSats / 100_000_000).toFixed(8)} BTC`;
+};
+
 export default function AdminMembershipsPage() {
   const { currentUser, refreshTrigger, showStatus } = useAdminContext();
   const [membershipPlans, setMembershipPlans] = useState<MembershipPlan[]>([]);
   const [selectedPlan, setSelectedPlan] = useState<MembershipPlan | null>(null);
   const [planEntitlementsModal, setPlanEntitlementsModal] = useState(false);
   const [entitlementsFormData, setEntitlementsFormData] = useState<Record<string, number>>({});
-  const [planPriceForm, setPlanPriceForm] = useState<{ name: string; description: string; price_usd: string }>({
+  const [planPriceForm, setPlanPriceForm] = useState<{ name: string; description: string; price_sats: string }>({
     name: "",
     description: "",
-    price_usd: "1.00",
+    price_sats: "1000",
   });
 
   const fetchPlans = async () => {
@@ -38,7 +43,7 @@ export default function AdminMembershipsPage() {
     setPlanPriceForm({
       name: plan.name,
       description: plan.description,
-      price_usd: (plan.price_amount_cents / 100).toFixed(2),
+      price_sats: String(Math.max(0, Math.round(plan.price_amount_cents || 0))),
     });
     const formVals: Record<string, number> = {};
     if (plan.entitlements) {
@@ -53,18 +58,18 @@ export default function AdminMembershipsPage() {
   const handleSavePlanEntitlements = async () => {
     if (!selectedPlan) return;
     try {
-      const priceCents =
+      const priceSats =
         selectedPlan.key === "free"
           ? 0
-          : Math.max(0, Math.round(parseFloat(planPriceForm.price_usd || "0") * 100));
+          : Math.max(0, Math.round(parseFloat(planPriceForm.price_sats || "0")));
 
       await apiRequest(`/admin/memberships/${selectedPlan.id}`, {
         method: "PATCH",
         body: JSON.stringify({
           name: planPriceForm.name || selectedPlan.name,
           description: planPriceForm.description || selectedPlan.description,
-          price_amount_cents: priceCents,
-          currency: selectedPlan.currency || "USD",
+          price_amount_cents: priceSats,
+          currency: "BTC",
           billing_interval: selectedPlan.billing_interval || "monthly",
           is_active: true,
         }),
@@ -135,9 +140,9 @@ export default function AdminMembershipsPage() {
               </div>
 
               <div className="mt-4 p-3 bg-subtle rounded-xl flex items-center justify-between">
-                <div>
-                  <span className="text-2xl font-black">${(plan.price_amount_cents / 100).toFixed(2)}</span>
-                  <span className="text-xs text-muted font-semibold ml-1">/ {plan.billing_interval}</span>
+                <div className="flex items-baseline gap-1 whitespace-nowrap">
+                  <span className="text-lg font-black tracking-tight tabular-nums whitespace-nowrap text-[#f7931a]">{formatSatsAsBTC(plan.price_amount_cents)}</span>
+                  <span className="text-xs text-muted font-semibold shrink-0">/ {plan.billing_interval}</span>
                 </div>
                 {plan.key !== "free" && (
                   <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-brand/15 text-brand">
@@ -196,16 +201,19 @@ export default function AdminMembershipsPage() {
                   />
                 </div>
                 <div>
-                  <label className="font-bold block mb-1">Monthly Price (USD $)</label>
+                  <label className="font-bold block mb-1">Monthly Price (sats)</label>
                   <input
                     type="number"
-                    step="0.01"
+                    step="1"
                     min="0"
                     disabled={selectedPlan.key === "free"}
-                    value={planPriceForm.price_usd}
-                    onChange={(e) => setPlanPriceForm({ ...planPriceForm, price_usd: e.target.value })}
+                    value={planPriceForm.price_sats}
+                    onChange={(e) => setPlanPriceForm({ ...planPriceForm, price_sats: e.target.value })}
                     className="w-full px-3 py-2 bg-subtle border border-border rounded-xl font-mono text-sm disabled:opacity-50"
                   />
+                  <span className="text-[11px] text-muted mt-1 block">
+                    = {formatSatsAsBTC(parseFloat(planPriceForm.price_sats || "0"))}
+                  </span>
                 </div>
               </div>
 

@@ -75,6 +75,8 @@ func main() {
 
 	// Start Outbox Worker (Transactional Outbox pattern for asynchronous event fanout)
 	go h.StartOutboxWorker(ctxHub)
+	// Start Provisional 0-Conf Watchdog Worker (confirms or auto-revokes failed mempool TXs)
+	go h.StartPaymentWatchdogWorker(ctxHub)
 
 	r := chi.NewRouter()
 

@@ -2362,6 +2362,52 @@ func (h *Handler) activateOrderMembershipAndRole(ctx context.Context, order *dom
 	return sub
 }
 
+// revokeOrderMembershipAndRole rolls back a provisionally activated tier/role
+// when the backing 0-conf mempool transaction fails, drops, or is RBF double-spent.
+func (h *Handler) revokeOrderMembershipAndRole(ctx context.Context, order *domain.PaymentOrder) {
+	if order == nil {
+		return
+	}
+
+	_ = h.repo.DeactivateActiveSubscriptionsByUserAndPlan(ctx, order.UserID, order.PlanID)
+	_ = h.repo.RevokeUserMembership(ctx, order.UserID, order.PlanID)
+
+	// Restore default 'member' role when user is not owner/staff.
+	isStaffOrOwner := false
+	if roles, err := h.repo.GetAllRoles(ctx); err == nil {
+		var memberRoleID *uuid.UUID
+		for i := range roles {
+			role := roles[i]
+			k := strings.ToLower(role.Key)
+			if k == "member" {
+				id := role.ID
+				memberRoleID = &id
+			}
+			if strings.EqualFold(role.Key, order.PlanID) && k != "owner" {
+				_ = h.repo.RemoveRoleFromUser(ctx, order.UserID, role.ID)
+			}
+		}
+		if curRoles, err := h.repo.GetUserRoles(ctx, order.UserID); err == nil {
+			for _, cr := range curRoles {
+				k := strings.ToLower(cr.Key)
+				if k == "owner" || k == "god" || k == "mod" {
+					isStaffOrOwner = true
+					break
+				}
+			}
+		}
+		if !isStaffOrOwner && memberRoleID != nil {
+			_ = h.repo.AssignRoleToUser(ctx, order.UserID, *memberRoleID, nil, "Reverted failed 0-conf payment")
+		}
+	}
+
+	if !isStaffOrOwner {
+		_ = h.repo.UpdateUserVerification(ctx, order.UserID, false, "none")
+	}
+
+	h.invalidateUserCaches(ctx, order.UserID)
+}
+
 func (h *Handler) CancelSubscription(w http.ResponseWriter, r *http.Request) {
 	user := middleware.GetUserFromContext(r.Context())
 	if user == nil {

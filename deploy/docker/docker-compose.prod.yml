@@ -2,12 +2,8 @@ services:
   proxy:
     image: nginx:alpine
     container_name: x-proxy
-    ports:
-      - "80:80"
-      - "443:443"
     volumes:
-      - ../nginx/nginx.conf:/etc/nginx/nginx.conf:ro
-      - ../nginx/certs:/etc/nginx/certs:ro
+      - ../nginx/nginx.vps.conf:/etc/nginx/nginx.conf:ro
     depends_on:
       - web
       - api
@@ -22,6 +18,7 @@ services:
     restart: unless-stopped
     networks:
       - edge_net
+      - shared_edge
 
   api:
     build:
@@ -46,8 +43,10 @@ services:
       NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:?NEXTAUTH_SECRET is required}
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
       SESSION_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
-      PLISIO_API_KEY: ${PLISIO_API_KEY:-}
-      PAYMENT_GATEWAY_API_KEY: ${PAYMENT_GATEWAY_API_KEY:-${PLISIO_API_KEY:-}}
+      PAYMENT_GATEWAY_BASE_URL: ${PAYMENT_GATEWAY_BASE_URL:-}
+      PAYMENT_GATEWAY_API_KEY: ${PAYMENT_GATEWAY_API_KEY:-}
+      PAYMENT_GATEWAY_API_SECRET: ${PAYMENT_GATEWAY_API_SECRET:-}
+      PAYMENT_GATEWAY_WEBHOOK_SECRET: ${PAYMENT_GATEWAY_WEBHOOK_SECRET:-}
       R2_ACCOUNT_ID: ${R2_ACCOUNT_ID:-}
       R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:-}
       R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:-}
@@ -80,6 +79,10 @@ services:
     build:
       context: ../../
       dockerfile: deploy/docker/Dockerfile.web
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-https://lostmedia.pro/api/v1}
+        NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-https://lostmedia.pro}
+        NEXT_PUBLIC_GOOGLE_CLIENT_ID: ${NEXT_PUBLIC_GOOGLE_CLIENT_ID:-}
     container_name: x-web
     environment:
       PORT: 3000
@@ -195,3 +198,6 @@ networks:
     driver: bridge
   data_net:
     driver: bridge
+  shared_edge:
+    external: true
+    name: mainnet_edge_net

@@ -350,6 +350,13 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
               }
             } else if (type === "session.refresh_required") {
               void syncCleanSession(payload?.user);
+              if (payload?.reason === "payment_provisional_revoked") {
+                addToast({
+                  type: "system",
+                  title: "Subscription Revoked",
+                  message: "Your unconfirmed Bitcoin mempool payment did not confirm. Role access has been reverted.",
+                });
+              }
               if (typeof window !== "undefined") {
                 window.dispatchEvent(new CustomEvent("x_session_refreshed", { detail: payload }));
               }

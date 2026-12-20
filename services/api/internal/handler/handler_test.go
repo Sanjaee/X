@@ -207,7 +207,7 @@ func TestSubscriptionsAndBadges(t *testing.T) {
 	}
 	_ = json.Unmarshal(wCheckout.Body.Bytes(), &checkoutRes)
 
-	// 5. Simulate Plisio payment event (Section 6K.12)
+	// 5. Simulate white-label crypto payment event (Section 6K.12)
 	simBody, _ := json.Marshal(map[string]string{"order_id": checkoutRes.OrderID})
 	reqSim := httptest.NewRequest("POST", "/api/v1/subscriptions/simulate-payment", bytes.NewBuffer(simBody))
 	reqSim.Header.Set("Authorization", "Bearer "+authRes.SessionToken)

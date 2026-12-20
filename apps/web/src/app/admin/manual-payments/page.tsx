@@ -190,7 +190,7 @@ export default function AdminManualPaymentsPage() {
                   </div>
                   <div className="text-right shrink-0">
                     <div className="text-sm font-extrabold text-cyan-400">
-                      ${((mp.amount_cents || 0) / 100).toFixed(2)} USD
+                      {(Math.max(0, Math.round(mp.amount_cents || 0)) / 100_000_000).toFixed(8)} BTC
                     </div>
                     <div className="text-[11px] font-semibold text-muted uppercase">
                       {mp.coin} · {mp.billing_cycle}

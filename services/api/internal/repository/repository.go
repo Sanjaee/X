@@ -111,7 +111,11 @@ type Repository interface {
 	// Billing & Orders
 	CreatePaymentOrder(ctx context.Context, order *domain.PaymentOrder) error
 	GetPaymentOrderByID(ctx context.Context, orderID uuid.UUID) (*domain.PaymentOrder, error)
+	GetPaymentOrderByProviderOrderID(ctx context.Context, providerOrderID string) (*domain.PaymentOrder, error)
 	GetActivePaymentOrder(ctx context.Context, userID uuid.UUID) (*domain.PaymentOrder, error)
+	GetProvisionalPaymentOrders(ctx context.Context) ([]*domain.PaymentOrder, error)
+	HasRecentRevokedPaymentOrder(ctx context.Context, userID uuid.UUID, within time.Duration) (bool, error)
+	DeactivateActiveSubscriptionsByUserAndPlan(ctx context.Context, userID uuid.UUID, planID string) error
 	CountDailyPaymentOrders(ctx context.Context, userID uuid.UUID) (int, error)
 	CancelPaymentOrder(ctx context.Context, orderID, userID uuid.UUID) error
 	UpdatePaymentOrderStatus(ctx context.Context, orderID uuid.UUID, status, invoiceURL string) error

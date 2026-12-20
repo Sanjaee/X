@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -8,7 +9,6 @@ import (
 	"math"
 	"net"
 	"net/http"
-	"net/url"
 	"strconv"
 	"strings"
 	"sync"
@@ -33,42 +33,54 @@ func lockOrder(id uuid.UUID) func() {
 	return mu.Unlock
 }
 
-// isOperationFullyPaid verifies that a Plisio operation has been paid in full.
-// In Plisio, status="mismatch" is emitted for BOTH overpayments and underpayments.
-// An order must NEVER be settled on "mismatch" unless pending_amount <= 0 and
-// received_amount >= expected invoice amount > 0.
+// isOperationMempoolPaid verifies that a Zacrypt invoice has received the full
+// required BTC amount in the mempool ("detected" or "confirming") with remaining <= 0.
+func isOperationMempoolPaid(op *payment.CryptoOperation, inv *payment.CryptoInvoice) bool {
+	if op == nil {
+		return false
+	}
+	st := strings.ToLower(op.Status)
+	if st != "detected" && st != "confirming" {
+		return false
+	}
+	if op.PendingAmount != "" {
+		if pend, err := strconv.ParseFloat(op.PendingAmount, 64); err == nil && pend > 0 {
+			return false
+		}
+	}
+	expectedStr := op.Amount
+	if inv != nil && inv.Amount != "" {
+		expectedStr = inv.Amount
+	}
+	if expectedStr == "" || op.ReceivedAmount == "" {
+		return false
+	}
+	exp, errE := strconv.ParseFloat(expectedStr, 64)
+	rec, errR := strconv.ParseFloat(op.ReceivedAmount, 64)
+	return errE == nil && errR == nil && exp > 0 && rec >= exp
+}
+
+// isOperationFullyPaid verifies that a Zacrypt invoice has been confirmed in full.
+// An order must ONLY be permanently settled on "confirmed" or "overpaid" with remaining <= 0.
 func isOperationFullyPaid(op *payment.CryptoOperation, inv *payment.CryptoInvoice) bool {
 	if op == nil {
 		return false
 	}
 	switch strings.ToLower(op.Status) {
-	case "completed":
+	case "confirmed", "overpaid":
 		if op.PendingAmount != "" {
 			if pend, err := strconv.ParseFloat(op.PendingAmount, 64); err == nil && pend > 0 {
 				return false
 			}
 		}
-		return true
-	case "mismatch":
-		if op.PendingAmount == "" {
-			return false
-		}
-		pend, err := strconv.ParseFloat(op.PendingAmount, 64)
-		if err != nil || pend > 0 {
-			return false
-		}
-		expectedStr := op.Amount
-		if inv != nil && inv.Amount != "" {
-			expectedStr = inv.Amount
-		}
-		if expectedStr != "" && op.ReceivedAmount != "" {
-			exp, errE := strconv.ParseFloat(expectedStr, 64)
+		if inv != nil && inv.Amount != "" && op.ReceivedAmount != "" {
+			exp, errE := strconv.ParseFloat(inv.Amount, 64)
 			rec, errR := strconv.ParseFloat(op.ReceivedAmount, 64)
 			if errE == nil && errR == nil && exp > 0 {
 				return rec >= exp
 			}
 		}
-		return false
+		return true
 	default:
 		return false
 	}
@@ -80,8 +92,8 @@ type CheckoutRequest struct {
 	CryptoCurrency string `json:"currency"`      // coin id from GET /payments/currencies
 }
 
-// GetCryptoCurrencies GET /payments/currencies — live list of payable coins,
-// fetched server-side from Plisio so the gateway key/host never reach the browser.
+// GetCryptoCurrencies GET /payments/currencies — supported white-label currencies,
+// returned server-side from Zacrypt gateway config so secrets never reach the browser.
 func (h *Handler) GetCryptoCurrencies(w http.ResponseWriter, r *http.Request) {
 	if h.gateway == nil || !h.gateway.IsConfigured() {
 		writeError(w, http.StatusServiceUnavailable, "payment gateway is not configured")
@@ -162,14 +174,24 @@ func (h *Handler) CheckoutSubscription(w http.ResponseWriter, r *http.Request) {
 				if live, err := h.gateway.GetOperation(r.Context(), activeOrder.ProviderOrderID); err == nil {
 					op = live
 					switch op.Status {
-					case "completed", "mismatch":
+					case "confirmed", "overpaid":
 						if isOperationFullyPaid(op, inv) {
 							h.settleOrder(r, activeOrder.ID)
 							writeError(w, http.StatusBadRequest, "Your existing order has already been paid and activated.")
 							return
 						}
-					case "expired", "cancelled", "error":
-						h.closeOrder(r, activeOrder.ID, op.Status)
+					case "detected", "confirming":
+						if isOperationMempoolPaid(op, inv) {
+							if h.activateProvisionalOrder(r.Context(), activeOrder.ID) {
+								writeError(w, http.StatusBadRequest, "Your existing order was detected in the mempool and activated.")
+								return
+							}
+						}
+					case "expired":
+						h.closeOrder(r, activeOrder.ID, "expired")
+						activeOrder = nil
+					case "failed", "cancelled":
+						h.closeOrder(r, activeOrder.ID, "cancelled")
 						activeOrder = nil
 					}
 				}
@@ -203,7 +225,7 @@ func (h *Handler) CheckoutSubscription(w http.ResponseWriter, r *http.Request) {
 		req.PlanID = "vip"
 	}
 	if req.CryptoCurrency == "" {
-		req.CryptoCurrency = "USDT_TRX"
+		req.CryptoCurrency = "BTC"
 	}
 	if req.BillingCycle != "annual" {
 		req.BillingCycle = "monthly"
@@ -222,7 +244,7 @@ func (h *Handler) CheckoutSubscription(w http.ResponseWriter, r *http.Request) {
 		planCurrency = memPlan.Currency
 		amountCents = memPlan.PriceAmountCents
 		if req.BillingCycle == "annual" {
-			amountCents = memPlan.PriceAmountCents * 12
+			amountCents = int(math.Round(float64(memPlan.PriceAmountCents)*0.8)) * 12
 		}
 	} else {
 		plan, err := h.repo.GetSubscriptionPlanByID(r.Context(), req.PlanID)
@@ -238,8 +260,8 @@ func (h *Handler) CheckoutSubscription(w http.ResponseWriter, r *http.Request) {
 			amountCents = plan.AnnualPriceCents
 		}
 	}
-	if planCurrency == "" {
-		planCurrency = "USD"
+	if planCurrency == "" || planCurrency == "USD" {
+		planCurrency = "BTC"
 	}
 
 	order := &domain.PaymentOrder{
@@ -319,14 +341,25 @@ func (h *Handler) GetActiveSubscriptionOrder(w http.ResponseWriter, r *http.Requ
 		if live, err := h.gateway.GetOperation(r.Context(), order.ProviderOrderID); err == nil {
 			op = live
 			switch op.Status {
-			case "completed", "mismatch":
+			case "confirmed", "overpaid":
 				if isOperationFullyPaid(op, inv) {
 					h.settleOrder(r, order.ID)
 					writeJSON(w, http.StatusOK, map[string]interface{}{"order": nil})
 					return
 				}
-			case "expired", "cancelled", "error":
-				h.closeOrder(r, order.ID, op.Status)
+			case "detected", "confirming":
+				if isOperationMempoolPaid(op, inv) {
+					if h.activateProvisionalOrder(r.Context(), order.ID) {
+						writeJSON(w, http.StatusOK, map[string]interface{}{"order": nil})
+						return
+					}
+				}
+			case "expired":
+				h.closeOrder(r, order.ID, "expired")
+				writeJSON(w, http.StatusOK, map[string]interface{}{"order": nil})
+				return
+			case "failed", "cancelled":
+				h.closeOrder(r, order.ID, "cancelled")
 				writeJSON(w, http.StatusOK, map[string]interface{}{"order": nil})
 				return
 			}
@@ -420,14 +453,18 @@ func (h *Handler) GetSubscriptionOrder(w http.ResponseWriter, r *http.Request) {
 			} else {
 				op = live
 				switch op.Status {
-				case "completed", "mismatch":
+				case "confirmed", "overpaid":
 					// Only settle if full invoice amount is confirmed (never settle underpayments).
 					if isOperationFullyPaid(op, inv) {
 						h.settleOrder(r, order.ID)
 					}
+				case "detected", "confirming":
+					if isOperationMempoolPaid(op, inv) {
+						_ = h.activateProvisionalOrder(r.Context(), order.ID)
+					}
 				case "expired":
 					h.closeOrder(r, order.ID, "expired")
-				case "cancelled", "error":
+				case "failed", "cancelled":
 					h.closeOrder(r, order.ID, "cancelled")
 				}
 			}
@@ -437,15 +474,24 @@ func (h *Handler) GetSubscriptionOrder(w http.ResponseWriter, r *http.Request) {
 		if refreshed, err := h.repo.GetPaymentOrderByID(r.Context(), order.ID); err == nil {
 			order = refreshed
 		}
+	} else if order.Status == "provisional" && h.gateway.IsConfigured() && order.ProviderOrderID != "" {
+		if live, err := h.gateway.GetOperation(r.Context(), order.ProviderOrderID); err == nil {
+			op = live
+			if h.reconcileSingleProvisionalOrder(r.Context(), order, live, inv) {
+				if refreshed, err := h.repo.GetPaymentOrderByID(r.Context(), order.ID); err == nil {
+					order = refreshed
+				}
+			}
+		}
 	}
 
 	writeJSON(w, http.StatusOK, h.buildOrderStatus(order, h.planDisplayName(r, order.PlanID), inv, op))
 }
 
-// HandleCryptoWebhook POST /webhooks/payments/crypto — signed gateway callback.
+// HandleCryptoWebhook POST /webhooks/payments/crypto — signed Zacrypt gateway callback.
 func (h *Handler) HandleCryptoWebhook(w http.ResponseWriter, r *http.Request) {
-	if !h.gateway.IsConfigured() {
-		writeError(w, http.StatusServiceUnavailable, "payments are not configured")
+	if h.gateway == nil || !h.gateway.HasWebhookSecret() {
+		writeError(w, http.StatusServiceUnavailable, "webhook verification is not configured")
 		return
 	}
 
@@ -455,107 +501,269 @@ func (h *Handler) HandleCryptoWebhook(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var data map[string]interface{}
-	var payload payment.WebhookPayload
-	if json.Unmarshal(bodyBytes, &data) == nil {
-		_ = json.Unmarshal(bodyBytes, &payload)
-	}
-	if payload.OrderNumber == "" {
-		// Form-encoded callback fallback.
-		if vals, err := url.ParseQuery(string(bodyBytes)); err == nil {
-			data = make(map[string]interface{}, len(vals))
-			for k, v := range vals {
-				if len(v) > 0 {
-					data[k] = v[0]
-				}
-			}
-			payload.Status = vals.Get("status")
-			payload.OrderNumber = vals.Get("order_number")
-			payload.TxnID = vals.Get("txn_id")
-			payload.Amount = vals.Get("amount")
-			payload.Currency = vals.Get("currency")
-			payload.SourceAmount = vals.Get("source_amount")
-			payload.PendingAmount = vals.Get("pending_amount")
-			payload.VerifyHash = vals.Get("verify_hash")
-		}
-	}
-
-	if payload.VerifyHash == "" {
+	sigHeader := strings.TrimSpace(r.Header.Get("X-Zacrypt-Signature"))
+	if sigHeader == "" {
 		slog.Warn("payments.webhook_unsigned")
-		writeError(w, http.StatusUnauthorized, "verify_hash signature is required")
+		writeError(w, http.StatusUnauthorized, "X-Zacrypt-Signature header is required")
 		return
 	}
-	if !h.gateway.VerifyWebhook(data, payload.VerifyHash, bodyBytes) {
-		slog.Warn("payments.webhook_bad_signature", "order_number", payload.OrderNumber)
+	if !h.gateway.VerifyWebhookSignature(sigHeader, bodyBytes, time.Now()) {
+		slog.Warn("payments.webhook_bad_signature")
 		writeError(w, http.StatusUnprocessableEntity, "signature verification failed")
 		return
 	}
 
-	orderID, err := uuid.Parse(payload.OrderNumber)
-	if err != nil {
-		writeError(w, http.StatusBadRequest, "invalid order_number format")
+	var evt payment.ZacryptWebhookEvent
+	if err := json.Unmarshal(bodyBytes, &evt); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid webhook json payload")
 		return
 	}
-	order, err := h.repo.GetPaymentOrderByID(r.Context(), orderID)
-	if err != nil {
+
+	var order *domain.PaymentOrder
+	if evt.Data.ExternalID != "" {
+		if orderID, parseErr := uuid.Parse(evt.Data.ExternalID); parseErr == nil {
+			if found, findErr := h.repo.GetPaymentOrderByID(r.Context(), orderID); findErr == nil {
+				order = found
+			}
+		}
+	}
+	if order == nil && evt.Data.InvoiceID != "" {
+		if found, findErr := h.repo.GetPaymentOrderByProviderOrderID(r.Context(), evt.Data.InvoiceID); findErr == nil {
+			order = found
+		}
+	}
+	if order == nil {
 		writeError(w, http.StatusNotFound, "order not found")
 		return
 	}
 
-	if order.ProviderOrderID != "" && payload.TxnID != "" && payload.TxnID != order.ProviderOrderID {
+	if order.ProviderOrderID != "" && evt.Data.InvoiceID != "" && evt.Data.InvoiceID != order.ProviderOrderID {
 		slog.Warn("payments.webhook_txn_mismatch", "order_id", order.ID)
 		writeError(w, http.StatusBadRequest, "transaction mismatch")
 		return
 	}
-	if payload.SourceAmount != "" {
-		if f, err := strconv.ParseFloat(payload.SourceAmount, 64); err == nil {
-			if int(math.Round(f*100)) != order.AmountCents {
-				slog.Warn("payments.webhook_amount_mismatch", "order_id", order.ID)
-				writeError(w, http.StatusBadRequest, "amount mismatch")
-				return
-			}
-		}
-	}
 
-	switch strings.ToLower(payload.Status) {
-	case "completed":
-		if payload.PendingAmount != "" {
-			if pend, err := strconv.ParseFloat(payload.PendingAmount, 64); err == nil && pend > 0 {
-				slog.Warn("payments.webhook_underpaid_completed", "order_id", order.ID, "pending_amount", payload.PendingAmount)
-				writeJSON(w, http.StatusOK, map[string]string{"status": "underpaid_ignored"})
-				return
-			}
-		}
-		h.settleOrder(r, order.ID)
-	case "mismatch":
+	eventType := strings.ToLower(strings.TrimSpace(evt.Type))
+	invStatus := strings.ToLower(strings.TrimSpace(evt.Data.Status))
+
+	switch {
+	case eventType == "payment.confirmed" || eventType == "payment.overpaid" || invStatus == "confirmed" || invStatus == "overpaid":
 		inv := invoiceFromMetadata(order.Metadata)
 		settled := false
-		if h.gateway != nil && h.gateway.IsConfigured() && order.ProviderOrderID != "" {
+		if h.gateway.IsConfigured() && order.ProviderOrderID != "" {
 			if live, err := h.gateway.GetOperation(r.Context(), order.ProviderOrderID); err == nil && isOperationFullyPaid(live, inv) {
 				settled = true
 			}
-		} else if payload.PendingAmount != "" && inv != nil && inv.Amount != "" && payload.Amount != "" {
-			pend, errP := strconv.ParseFloat(payload.PendingAmount, 64)
-			exp, errE := strconv.ParseFloat(inv.Amount, 64)
-			rec, errR := strconv.ParseFloat(payload.Amount, 64)
-			if errP == nil && errE == nil && errR == nil && pend <= 0 && exp > 0 && rec >= exp {
-				settled = true
-			}
+		} else if evt.Data.RequiredSats > 0 && evt.Data.ConfirmedSats >= evt.Data.RequiredSats && evt.Data.RemainingSats <= 0 {
+			settled = true
 		}
 		if settled {
-			h.settleOrder(r, order.ID)
+			if order.Status == "provisional" {
+				h.finalizeProvisionalOrder(r.Context(), order.ID)
+			} else {
+				h.settleOrder(r, order.ID)
+			}
 		} else {
-			slog.Warn("payments.webhook_underpaid_mismatch", "order_id", order.ID, "pending_amount", payload.PendingAmount, "amount", payload.Amount)
+			slog.Warn("payments.webhook_unverified_settlement", "order_id", order.ID, "event_type", eventType, "remaining_sats", evt.Data.RemainingSats)
 		}
-	case "expired":
-		h.closeOrder(r, order.ID, "expired")
-	case "cancelled", "error":
-		h.closeOrder(r, order.ID, "cancelled")
+	case eventType == "payment.detected" || eventType == "payment.confirming" || invStatus == "detected" || invStatus == "confirming":
+		inv := invoiceFromMetadata(order.Metadata)
+		mempoolOK := false
+		if h.gateway.IsConfigured() && order.ProviderOrderID != "" {
+			if live, err := h.gateway.GetOperation(r.Context(), order.ProviderOrderID); err == nil && isOperationMempoolPaid(live, inv) {
+				mempoolOK = true
+			}
+		} else if evt.Data.RequiredSats > 0 && evt.Data.ReceivedSats >= evt.Data.RequiredSats && evt.Data.RemainingSats <= 0 {
+			mempoolOK = true
+		}
+		if mempoolOK {
+			_ = h.activateProvisionalOrder(r.Context(), order.ID)
+		}
+	case eventType == "invoice.expired" || invStatus == "expired" || eventType == "payment.underpaid" || invStatus == "underpaid" || invStatus == "pending":
+		if order.Status == "provisional" {
+			// Verify directly with Zacrypt before revoking so spoofed/stale events cannot drop valid orders.
+			if h.gateway.IsConfigured() && order.ProviderOrderID != "" {
+				if live, err := h.gateway.GetOperation(r.Context(), order.ProviderOrderID); err == nil {
+					_ = h.reconcileSingleProvisionalOrder(r.Context(), order, live, invoiceFromMetadata(order.Metadata))
+				}
+			} else if eventType == "invoice.expired" || invStatus == "expired" {
+				h.revokeProvisionalOrder(r.Context(), order.ID, "webhook_"+invStatus)
+			}
+		} else if eventType == "invoice.expired" || invStatus == "expired" {
+			h.closeOrder(r, order.ID, "expired")
+		}
 	default:
-		slog.Info("payments.webhook_pending", "order_id", order.ID, "status", payload.Status)
+		slog.Info("payments.webhook_event_ignored", "order_id", order.ID, "event_type", eventType, "status", invStatus)
 	}
 
 	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+}
+
+// activateProvisionalOrder grants immediate role access once Zacrypt confirms full
+// payment in the mempool, while keeping the order under background confirmation monitoring.
+// Users with a revoked 0-conf order in the last 30 days are restricted to strict 1-conf.
+func (h *Handler) activateProvisionalOrder(ctx context.Context, orderID uuid.UUID) bool {
+	unlock := lockOrder(orderID)
+	defer unlock()
+
+	order, err := h.repo.GetPaymentOrderByID(ctx, orderID)
+	if err != nil || order.Status != "pending" {
+		return false
+	}
+
+	hasAbuseHistory, err := h.repo.HasRecentRevokedPaymentOrder(ctx, order.UserID, 30*24*time.Hour)
+	if err == nil && hasAbuseHistory {
+		slog.Warn("payments.provisional_blocked_prior_revoke", "order_id", order.ID, "user_id", order.UserID)
+		return false
+	}
+
+	if err := h.repo.UpdatePaymentOrderStatus(ctx, order.ID, "provisional", ""); err != nil {
+		slog.Error("payments.provisional_update_failed", "order_id", order.ID, "error", err.Error())
+		return false
+	}
+
+	h.activateOrderMembershipAndRole(ctx, order)
+	_ = h.repo.CreateAuditLog(ctx, &domain.AuditLog{
+		ActorUserID: &order.UserID,
+		Action:      "membership.provisional_activated",
+		TargetType:  "payment_order",
+		TargetID:    order.ID.String(),
+		Reason:      "Instant 0-conf activation after verified mempool detection",
+		MetadataRedacted: map[string]interface{}{
+			"plan_id":           order.PlanID,
+			"provider_order_id": order.ProviderOrderID,
+		},
+	})
+	h.notifyUserSessionRefresh(ctx, order.UserID, "payment_provisional_activated", order.PlanID, order.PlanID)
+	slog.Info("payments.provisional_activated", "order_id", order.ID, "plan", order.PlanID)
+	return true
+}
+
+// finalizeProvisionalOrder promotes a provisional order to completed once mined/confirmed.
+func (h *Handler) finalizeProvisionalOrder(ctx context.Context, orderID uuid.UUID) {
+	unlock := lockOrder(orderID)
+	defer unlock()
+
+	order, err := h.repo.GetPaymentOrderByID(ctx, orderID)
+	if err != nil || order.Status != "provisional" {
+		return
+	}
+	if err := h.repo.UpdatePaymentOrderStatus(ctx, order.ID, "completed", ""); err != nil {
+		slog.Error("payments.provisional_finalize_failed", "order_id", order.ID, "error", err.Error())
+		return
+	}
+	_ = h.repo.CreateAuditLog(ctx, &domain.AuditLog{
+		ActorUserID: &order.UserID,
+		Action:      "membership.provisional_finalized",
+		TargetType:  "payment_order",
+		TargetID:    order.ID.String(),
+		Reason:      "On-chain confirmation verified for provisional 0-conf order",
+		MetadataRedacted: map[string]interface{}{
+			"plan_id":           order.PlanID,
+			"provider_order_id": order.ProviderOrderID,
+		},
+	})
+	h.notifyUserSessionRefresh(ctx, order.UserID, "payment_settled", order.PlanID, order.PlanID)
+	slog.Info("payments.provisional_finalized", "order_id", order.ID, "plan", order.PlanID)
+}
+
+// revokeProvisionalOrder revokes role, membership, and verification badge if a 0-conf
+// mempool transaction drops, is RBF double-spent, or expires without block confirmation.
+func (h *Handler) revokeProvisionalOrder(ctx context.Context, orderID uuid.UUID, reason string) {
+	unlock := lockOrder(orderID)
+	defer unlock()
+
+	order, err := h.repo.GetPaymentOrderByID(ctx, orderID)
+	if err != nil || order.Status != "provisional" {
+		return
+	}
+	if err := h.repo.UpdatePaymentOrderStatus(ctx, order.ID, "revoked", ""); err != nil {
+		slog.Error("payments.provisional_revoke_failed", "order_id", order.ID, "error", err.Error())
+		return
+	}
+
+	h.revokeOrderMembershipAndRole(ctx, order)
+	_ = h.repo.CreateAuditLog(ctx, &domain.AuditLog{
+		ActorUserID: &order.UserID,
+		Action:      "membership.provisional_revoked",
+		TargetType:  "payment_order",
+		TargetID:    order.ID.String(),
+		Reason:      reason,
+		MetadataRedacted: map[string]interface{}{
+			"plan_id":           order.PlanID,
+			"provider_order_id": order.ProviderOrderID,
+		},
+	})
+	h.notifyUserSessionRefresh(ctx, order.UserID, "payment_provisional_revoked", order.PlanID, order.PlanID)
+	slog.Warn("payments.provisional_revoked", "order_id", order.ID, "user_id", order.UserID, "reason", reason)
+}
+
+const provisionalConfirmTimeout = 2 * time.Hour
+
+func (h *Handler) reconcileSingleProvisionalOrder(ctx context.Context, order *domain.PaymentOrder, op *payment.CryptoOperation, inv *payment.CryptoInvoice) bool {
+	if order == nil || order.Status != "provisional" || op == nil {
+		return false
+	}
+	if isOperationFullyPaid(op, inv) {
+		h.finalizeProvisionalOrder(ctx, order.ID)
+		return true
+	}
+	st := strings.ToLower(op.Status)
+	switch st {
+	case "pending", "underpaid", "expired", "failed", "cancelled", "late_payment":
+		h.revokeProvisionalOrder(ctx, order.ID, "mempool_invalidated_"+st)
+		return true
+	case "detected", "confirming":
+		if !isOperationMempoolPaid(op, inv) {
+			h.revokeProvisionalOrder(ctx, order.ID, "mempool_shortfall")
+			return true
+		}
+		if time.Since(order.CreatedAt) > provisionalConfirmTimeout {
+			h.revokeProvisionalOrder(ctx, order.ID, "unconfirmed_timeout")
+			return true
+		}
+	}
+	return false
+}
+
+// ReconcileProvisionalOrders queries Zacrypt for all provisional orders and
+// either promotes confirmed transactions to completed or revokes dropped/RBF ones.
+func (h *Handler) ReconcileProvisionalOrders(ctx context.Context) {
+	if h.gateway == nil || !h.gateway.IsConfigured() {
+		return
+	}
+	orders, err := h.repo.GetProvisionalPaymentOrders(ctx)
+	if err != nil || len(orders) == 0 {
+		return
+	}
+	for _, order := range orders {
+		if order.ProviderOrderID == "" {
+			continue
+		}
+		reqCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
+		live, err := h.gateway.GetOperation(reqCtx, order.ProviderOrderID)
+		cancel()
+		if err != nil {
+			continue
+		}
+		_ = h.reconcileSingleProvisionalOrder(ctx, order, live, invoiceFromMetadata(order.Metadata))
+	}
+}
+
+// StartPaymentWatchdogWorker periodically monitors all 0-conf provisional orders
+// against Zacrypt until they confirm on-chain or are revoked.
+func (h *Handler) StartPaymentWatchdogWorker(ctx context.Context) {
+	ticker := time.NewTicker(15 * time.Second)
+	defer ticker.Stop()
+
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			h.ReconcileProvisionalOrders(ctx)
+		}
+	}
 }
 
 // settleOrder marks an order completed and activates the role exactly once.
@@ -625,16 +833,23 @@ func (h *Handler) buildOrderStatus(order *domain.PaymentOrder, planName string, 
 		if op.Amount != "" {
 			out["crypto_amount"] = op.Amount
 		}
-		// Only override pending_amount if non-zero, preserving the total required amount
-		if op.PendingAmount != "" && op.PendingAmount != "0" && op.PendingAmount != "0.000000" && op.PendingAmount != "0.00000000" {
+		if op.PendingAmount != "" {
 			out["pending_amount"] = op.PendingAmount
 		}
 		out["received_amount"] = op.ReceivedAmount
+		if op.OverpaidAmount != "" {
+			out["overpaid_amount"] = op.OverpaidAmount
+		}
+		if op.DepositAddress != "" {
+			out["wallet_hash"] = op.DepositAddress
+		}
+		if op.QRCode != "" {
+			out["qr_code"] = op.QRCode
+		}
 		if op.Currency != "" {
 			out["coin"] = op.Currency
 		}
-	}
-	if out["pending_amount"] == nil || out["pending_amount"] == "" || out["pending_amount"] == "0.000000" || out["pending_amount"] == "0.00000000" {
+	} else if out["pending_amount"] == nil || out["pending_amount"] == "" {
 		out["pending_amount"] = out["crypto_amount"]
 	}
 	return out

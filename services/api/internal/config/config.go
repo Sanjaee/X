@@ -21,10 +21,12 @@ type Config struct {
 	RateLimitPerMin       int
 
 	// Monetization & Payments
-	// Crypto payment gateway (server-side only; never exposed to clients)
-	PaymentGatewayAPIKey  string
-	PaymentGatewayBaseURL string
-	AppURL                string
+	// Zacrypt non-custodial white-label gateway (server-side only; never exposed to clients)
+	PaymentGatewayAPIKey        string
+	PaymentGatewayAPISecret     string
+	PaymentGatewayWebhookSecret string
+	PaymentGatewayBaseURL       string
+	AppURL                      string
 
 	// Cloudflare R2 Object Storage
 	R2AccountID       string
@@ -48,11 +50,10 @@ func Load() *Config {
 	maxConcurrent := getEnvInt("MAX_CONCURRENT_REQUESTS", 300)
 	rateLimitMin := getEnvInt("RATE_LIMIT_PER_MIN", 120)
 
-	gatewayAPIKey := getEnv("PLISIO_API_KEY", "")
-	if gatewayAPIKey == "" {
-		gatewayAPIKey = getEnv("PAYMENT_GATEWAY_API_KEY", "")
-	}
-	gatewayBaseURL := getEnv("PAYMENT_GATEWAY_BASE_URL", "https://api.plisio.net/api/v1")
+	gatewayAPIKey := getEnvFirst("PAYMENT_GATEWAY_API_KEY", "ZACRYPT_API_KEY", "")
+	gatewayAPISecret := getEnvFirst("PAYMENT_GATEWAY_API_SECRET", "ZACRYPT_API_SECRET", "")
+	gatewayWebhookSecret := getEnvFirst("PAYMENT_GATEWAY_WEBHOOK_SECRET", "ZACRYPT_WEBHOOK_SECRET", "")
+	gatewayBaseURL := getEnvFirst("PAYMENT_GATEWAY_BASE_URL", "ZACRYPT_BASE_URL", "http://localhost:3000")
 	appURL := getEnv("APP_URL", "http://localhost")
 
 	r2AccountID := getEnv("R2_ACCOUNT_ID", "")
@@ -74,9 +75,11 @@ func Load() *Config {
 		DBMaxIdleConns:        dbMaxIdle,
 		MaxConcurrentRequests: maxConcurrent,
 		RateLimitPerMin:       rateLimitMin,
-		PaymentGatewayAPIKey:  gatewayAPIKey,
-		PaymentGatewayBaseURL: gatewayBaseURL,
-		AppURL:                appURL,
+		PaymentGatewayAPIKey:        gatewayAPIKey,
+		PaymentGatewayAPISecret:     gatewayAPISecret,
+		PaymentGatewayWebhookSecret: gatewayWebhookSecret,
+		PaymentGatewayBaseURL:       gatewayBaseURL,
+		AppURL:                      appURL,
 		R2AccountID:           r2AccountID,
 		R2AccessKeyID:         r2AccessKeyID,
 		R2SecretAccessKey:     r2SecretAccessKey,
@@ -88,6 +91,16 @@ func Load() *Config {
 
 func getEnv(key, fallback string) string {
 	if val := os.Getenv(key); val != "" {
+		return val
+	}
+	return fallback
+}
+
+func getEnvFirst(primary, secondary, fallback string) string {
+	if val := os.Getenv(primary); val != "" {
+		return val
+	}
+	if val := os.Getenv(secondary); val != "" {
 		return val
 	}
 	return fallback

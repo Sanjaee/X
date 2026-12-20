@@ -140,22 +140,22 @@ func (r *MemoryRepository) Ping(ctx context.Context) error {
 func (r *MemoryRepository) seedInitialData() {
 	r.plans["free"] = &domain.SubscriptionPlan{
 		ID: "free", Name: "Free", Description: "Standard microblogging experience for everyone.",
-		MonthlyPriceCents: 0, AnnualPriceCents: 0, Currency: "USD", MaxPostLength: 280,
+		MonthlyPriceCents: 0, AnnualPriceCents: 0, Currency: "BTC", MaxPostLength: 280,
 		CanGetVerifiedBadge: false, CanEditPosts: false, CanUndoPosts: false, MaxVideoMinutes: 2, MaxMediaCount: 4, ReducedAds: false, IsActive: true,
 	}
 	r.plans["basic"] = &domain.SubscriptionPlan{
 		ID: "basic", Name: "Basic", Description: "Essential features: edit posts, bookmark folders, and up to 1,000 characters.",
-		MonthlyPriceCents: 300, AnnualPriceCents: 3000, Currency: "USD", MaxPostLength: 1000,
+		MonthlyPriceCents: 1000, AnnualPriceCents: 9600, Currency: "BTC", MaxPostLength: 1000,
 		CanGetVerifiedBadge: false, CanEditPosts: true, CanUndoPosts: true, MaxVideoMinutes: 10, MaxMediaCount: 4, ReducedAds: false, IsActive: true,
 	}
 	r.plans["premium"] = &domain.SubscriptionPlan{
 		ID: "premium", Name: "Premium", Description: "The signature X experience: Blue verification badge, 4,000 characters, 60min video, 50% fewer ads.",
-		MonthlyPriceCents: 800, AnnualPriceCents: 8400, Currency: "USD", MaxPostLength: 4000,
+		MonthlyPriceCents: 1000, AnnualPriceCents: 9600, Currency: "BTC", MaxPostLength: 4000,
 		CanGetVerifiedBadge: true, CanEditPosts: true, CanUndoPosts: true, MaxVideoMinutes: 60, MaxMediaCount: 4, ReducedAds: true, IsActive: true,
 	}
 	r.plans["premium_plus"] = &domain.SubscriptionPlan{
 		ID: "premium_plus", Name: "Premium+", Description: "Everything in Premium with no ads in For You, largest reply boost, 10,000 characters, and exclusive creator tools.",
-		MonthlyPriceCents: 1600, AnnualPriceCents: 16800, Currency: "USD", MaxPostLength: 10000,
+		MonthlyPriceCents: 1000, AnnualPriceCents: 9600, Currency: "BTC", MaxPostLength: 10000,
 		CanGetVerifiedBadge: true, CanEditPosts: true, CanUndoPosts: true, MaxVideoMinutes: 180, MaxMediaCount: 4, ReducedAds: true, IsActive: true,
 	}
 
@@ -205,11 +205,11 @@ func (r *MemoryRepository) seedInitialData() {
 	}
 
 	// Seed Membership Plans & Entitlements
-	r.memPlans["free"] = &domain.MembershipPlan{ID: "free", Key: "free", Name: "Member", Description: "Free tier for standard community use", PriceAmountCents: 0, Currency: "USD", BillingInterval: "monthly", IsActive: true}
-	r.memPlans["vip"] = &domain.MembershipPlan{ID: "vip", Key: "vip", Name: "VIP Member", Description: "Enhanced posting limit, video uploads, and verified VIP badge", PriceAmountCents: 100, Currency: "USD", BillingInterval: "monthly", IsActive: true}
-	r.memPlans["mvp"] = &domain.MembershipPlan{ID: "mvp", Key: "mvp", Name: "MVP", Description: "Maximum limits, highest upload quota, and top tier benefits", PriceAmountCents: 100, Currency: "USD", BillingInterval: "monthly", IsActive: true}
-	r.memPlans["mod"] = &domain.MembershipPlan{ID: "mod", Key: "mod", Name: "Moderator", Description: "Everything in MVP plus Moderator tools access and content management", PriceAmountCents: 100, Currency: "USD", BillingInterval: "monthly", IsActive: true}
-	r.memPlans["god"] = &domain.MembershipPlan{ID: "god", Key: "god", Name: "God", Description: "Everything in Moderator plus God Mode privileges and maximum platform limits", PriceAmountCents: 100, Currency: "USD", BillingInterval: "monthly", IsActive: true}
+	r.memPlans["free"] = &domain.MembershipPlan{ID: "free", Key: "free", Name: "Member", Description: "Free tier for standard community use", PriceAmountCents: 0, Currency: "BTC", BillingInterval: "monthly", IsActive: true}
+	r.memPlans["vip"] = &domain.MembershipPlan{ID: "vip", Key: "vip", Name: "VIP Member", Description: "Enhanced posting limit, video uploads, and verified VIP badge", PriceAmountCents: 1000, Currency: "BTC", BillingInterval: "monthly", IsActive: true}
+	r.memPlans["mvp"] = &domain.MembershipPlan{ID: "mvp", Key: "mvp", Name: "MVP", Description: "Maximum limits, highest upload quota, and top tier benefits", PriceAmountCents: 1000, Currency: "BTC", BillingInterval: "monthly", IsActive: true}
+	r.memPlans["mod"] = &domain.MembershipPlan{ID: "mod", Key: "mod", Name: "Moderator", Description: "Everything in MVP plus Moderator tools access and content management", PriceAmountCents: 1000, Currency: "BTC", BillingInterval: "monthly", IsActive: true}
+	r.memPlans["god"] = &domain.MembershipPlan{ID: "god", Key: "god", Name: "God", Description: "Everything in Moderator plus God Mode privileges and maximum platform limits", PriceAmountCents: 1000, Currency: "BTC", BillingInterval: "monthly", IsActive: true}
 
 	r.memEntitlements["free"] = map[string]int64{"posts_per_day": 2, "max_images_per_post": 2, "max_videos_per_post": 0, "max_post_length": 280, "max_file_size_mb": 5}
 	r.memEntitlements["vip"] = map[string]int64{"posts_per_day": 10, "max_images_per_post": 4, "max_videos_per_post": 1, "max_post_length": 4000, "max_file_size_mb": 50, "can_view_analytics": 1}
@@ -1350,6 +1350,27 @@ func (r *MemoryRepository) GetPaymentOrderByID(ctx context.Context, orderID uuid
 	return o, nil
 }
 
+func (r *MemoryRepository) GetPaymentOrderByProviderOrderID(ctx context.Context, providerOrderID string) (*domain.PaymentOrder, error) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+
+	if providerOrderID == "" {
+		return nil, ErrNotFound
+	}
+	var latest *domain.PaymentOrder
+	for _, o := range r.orders {
+		if o.ProviderOrderID == providerOrderID {
+			if latest == nil || o.CreatedAt.After(latest.CreatedAt) {
+				latest = o
+			}
+		}
+	}
+	if latest == nil {
+		return nil, ErrNotFound
+	}
+	return latest, nil
+}
+
 func (r *MemoryRepository) GetActivePaymentOrder(ctx context.Context, userID uuid.UUID) (*domain.PaymentOrder, error) {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
@@ -1363,6 +1384,46 @@ func (r *MemoryRepository) GetActivePaymentOrder(ctx context.Context, userID uui
 		}
 	}
 	return latest, nil
+}
+
+func (r *MemoryRepository) GetProvisionalPaymentOrders(ctx context.Context) ([]*domain.PaymentOrder, error) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+
+	var out []*domain.PaymentOrder
+	for _, o := range r.orders {
+		if o.Status == "provisional" {
+			copied := *o
+			out = append(out, &copied)
+		}
+	}
+	return out, nil
+}
+
+func (r *MemoryRepository) HasRecentRevokedPaymentOrder(ctx context.Context, userID uuid.UUID, within time.Duration) (bool, error) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+
+	cutoff := time.Now().Add(-within)
+	for _, o := range r.orders {
+		if o.UserID == userID && o.Status == "revoked" && o.UpdatedAt.After(cutoff) {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
+func (r *MemoryRepository) DeactivateActiveSubscriptionsByUserAndPlan(ctx context.Context, userID uuid.UUID, planID string) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	for _, s := range r.subs {
+		if s.UserID == userID && strings.EqualFold(s.PlanID, planID) && s.Status == "active" {
+			s.Status = "revoked"
+			s.UpdatedAt = time.Now()
+		}
+	}
+	return nil
 }
 
 func (r *MemoryRepository) CountDailyPaymentOrders(ctx context.Context, userID uuid.UUID) (int, error) {
