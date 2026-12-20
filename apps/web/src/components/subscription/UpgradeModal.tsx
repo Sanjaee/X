@@ -32,6 +32,9 @@ import { MembershipPlan } from '@/types';
 interface CryptoCurrencyOption {
   cid: string;
   currency: string;
+  chain?: string;
+  network?: string;
+  decimals?: number;
   name: string;
   icon: string;
   price_usd?: string;
@@ -41,6 +44,7 @@ interface CryptoCurrencyOption {
 interface PaymentOrderStatus {
   order_id: string;
   status: string; // 'pending' | 'provisional' | 'completed' | 'revoked' | 'expired' | 'cancelled'
+  chain?: string;
   plan_id: string;
   plan_name: string;
   billing_cycle: string;
@@ -50,6 +54,8 @@ interface PaymentOrderStatus {
   crypto_amount?: string;
   pending_amount?: string;
   received_amount?: string;
+  usd_amount?: string;
+  usd_rate?: number;
   wallet_hash?: string;
   qr_code?: string;
   expire_at?: number;
@@ -1063,7 +1069,7 @@ export function UpgradeModal() {
                   )}
                 >
                   <Wallet className="w-4 h-4" />
-                  <span>Option 1: Bitcoin Instant</span>
+                  <span>Option 1: Crypto Instant</span>
                 </button>
                 <button
                   type="button"
@@ -1099,7 +1105,7 @@ export function UpgradeModal() {
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
                         <input
                           type="text"
-                          placeholder="Search cryptocurrency (e.g. BTC)..."
+                          placeholder="Search cryptocurrency (BTC, SOL, USDC)..."
                           value={coinSearch}
                           onChange={(e) => setCoinSearch(e.target.value)}
                           className="w-full pl-9 pr-3 py-2 bg-[#16181c] border border-[#2f3336] rounded-xl text-xs text-white placeholder-gray-500 outline-none focus:border-[#1d9bf0]"
@@ -1134,7 +1140,16 @@ export function UpgradeModal() {
                             const isCoinSelected =
                               selectedCoin === coin.currency || selectedCoin === coin.cid;
                             const rate = coin.price_usd || coin.priceUsd;
+                            const rateNum = parseFloat(rate || '0');
                             const isSingle = currencies.length === 1;
+                            const code = (coin.currency || coin.cid || '').toUpperCase();
+                            const badgeGlyph = code === 'SOL' ? '◎' : code === 'USDC' ? '$' : '₿';
+                            const badgeTone =
+                              code === 'SOL'
+                                ? 'bg-violet-500/20 border-violet-500/40 text-violet-300'
+                                : code === 'USDC'
+                                  ? 'bg-sky-500/20 border-sky-500/40 text-sky-300'
+                                  : 'bg-[#f7931a]/20 border-[#f7931a]/40 text-[#f7931a]';
 
                             return (
                               <button
@@ -1161,22 +1176,27 @@ export function UpgradeModal() {
                                   ) : (
                                     <div
                                       className={cn(
-                                        'rounded-full bg-[#f7931a]/20 border border-[#f7931a]/40 text-[#f7931a] font-extrabold flex items-center justify-center shrink-0',
+                                        'rounded-full border font-extrabold flex items-center justify-center shrink-0',
+                                        badgeTone,
                                         isSingle ? 'w-10 h-10 text-lg' : 'w-8 h-8 text-sm mb-1.5'
                                       )}
                                     >
-                                      ₿
+                                      {badgeGlyph}
                                     </div>
                                   )}
                                   <div>
                                     <span className="text-sm font-bold text-white block">
-                                      {coin.name} ({coin.currency})
+                                      {isSingle ? `${coin.name} (${coin.currency})` : coin.currency}
                                     </span>
-                                    {isSingle && (
+                                    {rateNum > 0 ? (
+                                      <span className="text-[11px] text-gray-400 block tabular-nums">
+                                        ${rateNum.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD
+                                      </span>
+                                    ) : isSingle ? (
                                       <span className="text-[11px] text-gray-400 block">
                                         Non-custodial on-chain white-label checkout
                                       </span>
-                                    )}
+                                    ) : null}
                                   </div>
                                 </div>
                               </button>
@@ -1240,15 +1260,34 @@ export function UpgradeModal() {
                       </div>
                       <div className="flex justify-between font-bold text-white text-sm pt-2 border-t border-[#2f3336]">
                         <span>Due today</span>
-                        <span className="text-[#f7931a] tabular-nums whitespace-nowrap">
-                          {formatSatsAsBTC(
-                            billingCycle === 'annual'
-                              ? selectedPlan.annualPriceCents * 12
-                              : selectedPlan.monthlyPriceCents
-                          )}
-                        </span>
+                        <div className="text-right">
+                          <span className="text-[#f7931a] tabular-nums whitespace-nowrap block">
+                            {formatSatsAsBTC(
+                              billingCycle === 'annual'
+                                ? selectedPlan.annualPriceCents * 12
+                                : selectedPlan.monthlyPriceCents
+                            )}
+                          </span>
+                          {(() => {
+                            const btcCoin = currencies.find((c) => c.currency === 'BTC' || c.cid === 'BTC');
+                            const btcRate = parseFloat(btcCoin?.price_usd || btcCoin?.priceUsd || '0');
+                            const dueSats =
+                              billingCycle === 'annual'
+                                ? selectedPlan.annualPriceCents * 12
+                                : selectedPlan.monthlyPriceCents;
+                            if (btcRate <= 0 || dueSats <= 0) return null;
+                            const usd = (dueSats / 100_000_000) * btcRate;
+                            return (
+                              <span className="text-[11px] font-medium text-gray-400 tabular-nums block">
+                                ≈ ${usd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD
+                              </span>
+                            );
+                          })()}
+                        </div>
                       </div>
-                      <div className="text-[10px] text-[#71767b]">Pure on-chain Bitcoin settlement</div>
+                      <div className="text-[10px] text-[#71767b]">
+                        Pay with {selectedCoin} · On-chain white-label settlement
+                      </div>
                     </div>
 
                     {/* Error display */}
@@ -1639,9 +1678,16 @@ export function UpgradeModal() {
                   <div className="bg-[#16181c] border border-[#2f3336] rounded-2xl p-4 space-y-3 text-xs">
                     <div className="flex items-center justify-between">
                       <span className="text-gray-400">Amount</span>
-                      <span className="font-bold text-white tabular-nums">
-                        {paymentData?.crypto_amount} {paymentData?.coin || 'BTC'}
-                      </span>
+                      <div className="text-right tabular-nums">
+                        <span className="font-bold text-white block">
+                          {paymentData?.crypto_amount} {paymentData?.coin || 'BTC'}
+                        </span>
+                        {paymentData?.usd_amount && (
+                          <span className="text-[11px] text-gray-400 block">
+                            ≈ ${paymentData.usd_amount} USD
+                          </span>
+                        )}
+                      </div>
                     </div>
                     <div className="flex items-center justify-between">
                       <span className="text-gray-400">Plan</span>
@@ -1753,6 +1799,7 @@ export function UpgradeModal() {
                       )}
                     </button>
                     <span className="text-[10px] text-gray-500 mt-1 block">
+                      {paymentData.usd_amount ? `≈ $${paymentData.usd_amount} USD · ` : ''}
                       {copiedAmount ? 'Copied to clipboard!' : 'Click amount to copy'}
                     </span>
                   </div>
@@ -1911,7 +1958,11 @@ export function UpgradeModal() {
                   {paymentData.wallet_hash && (
                     <div className="mx-auto w-44 h-44 bg-white p-2.5 rounded-2xl shadow flex items-center justify-center">
                       <QRCodeSVG
-                        value={`bitcoin:${paymentData.wallet_hash}?amount=${(pendingRemaining || Math.max(0, required - received)).toFixed(8)}`}
+                        value={
+                          paymentData.coin && paymentData.coin !== 'BTC'
+                            ? paymentData.qr_code || paymentData.wallet_hash
+                            : `bitcoin:${paymentData.wallet_hash}?amount=${(pendingRemaining || Math.max(0, required - received)).toFixed(8)}`
+                        }
                         size={156}
                       />
                     </div>

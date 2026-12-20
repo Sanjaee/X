@@ -139,3 +139,86 @@ func TestVerifyWebhookSignature(t *testing.T) {
 		t.Fatalf("expected replayed timestamp >5m old to fail verification")
 	}
 }
+
+func TestFetchCurrenciesAndSolanaWhiteLabel(t *testing.T) {
+	orderID := uuid.New()
+	var gotBody map[string]any
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.Method == http.MethodGet && r.URL.Path == "/v1/currencies":
+			_, _ = w.Write([]byte(`{
+				"currencies": [
+					{"cid":"BTC","currency":"BTC","chain":"bitcoin","name":"Bitcoin","decimals":8,"price_usd":"50000.00"},
+					{"cid":"SOL","currency":"SOL","chain":"solana","name":"Solana","decimals":9,"price_usd":"100.00"},
+					{"cid":"USDC","currency":"USDC","chain":"solana","name":"USD Coin (Solana)","decimals":6,"price_usd":"1.00"}
+				],
+				"quote_currency":"USD"
+			}`))
+		case r.Method == http.MethodPost && r.URL.Path == "/v1/invoices":
+			_ = json.NewDecoder(r.Body).Decode(&gotBody)
+			w.WriteHeader(http.StatusCreated)
+			_, _ = w.Write([]byte(`{
+				"id":"inv_sol_abc",
+				"chain":"solana",
+				"asset":"SOL",
+				"amount":"0.005000000",
+				"receiving_address":"DyCtWjBwB3rWCzDcaXiRun4o6x43n7XNqrYprd6pYs71",
+				"status":"waiting_for_payment",
+				"qr":"solana:DyCtWjBwB3rWCzDcaXiRun4o6x43n7XNqrYprd6pYs71?amount=0.005000000",
+				"usd_amount":"0.50",
+				"usd_rate":100.0
+			}`))
+		case r.Method == http.MethodGet && r.URL.Path == "/v1/invoices/inv_sol_abc":
+			_, _ = w.Write([]byte(`{
+				"id_public":"inv_sol_abc",
+				"chain":"solana",
+				"asset":"SOL",
+				"decimals":9,
+				"expected_amount":"0.005000000",
+				"expected_amount_units":5000000,
+				"received_amount_units":5000000,
+				"receiving_address":"DyCtWjBwB3rWCzDcaXiRun4o6x43n7XNqrYprd6pYs71",
+				"status":"settled",
+				"usd_amount":"0.50",
+				"usd_rate":100.0
+			}`))
+		default:
+			t.Fatalf("unexpected request %s %s", r.Method, r.URL.Path)
+		}
+	}))
+	defer srv.Close()
+
+	gw := NewCryptoGateway(&config.Config{
+		PaymentGatewayBaseURL:   srv.URL,
+		PaymentGatewayAPIKey:    "pk_test_abc",
+		PaymentGatewayAPISecret: "sk_test_xyz",
+	})
+
+	coins, err := gw.FetchCurrencies(context.Background())
+	if err != nil || len(coins) != 3 {
+		t.Fatalf("expected 3 currencies, got %+v err=%v", coins, err)
+	}
+	if !gw.IsSupportedCurrency(context.Background(), "SOL") || !gw.IsSupportedCurrency(context.Background(), "USDC") {
+		t.Fatal("expected SOL and USDC to be supported")
+	}
+
+	inv, err := gw.CreateInvoice(context.Background(), orderID, "VIP", 1000, "SOL", "u@example.com")
+	if err != nil {
+		t.Fatalf("CreateInvoice(SOL) failed: %v", err)
+	}
+	if gotBody["chain"] != "solana" || gotBody["asset"] != "SOL" || gotBody["white_label"] != true {
+		t.Fatalf("unexpected SOL invoice request body: %+v", gotBody)
+	}
+	if inv.Currency != "SOL" || inv.USDAmount != "0.50" || !strings.HasPrefix(inv.QRCode, "solana:") {
+		t.Fatalf("unexpected SOL invoice response: %+v", inv)
+	}
+
+	op, err := gw.GetOperation(context.Background(), "inv_sol_abc")
+	if err != nil {
+		t.Fatalf("GetOperation(SOL) failed: %v", err)
+	}
+	if op.Status != "settled" || op.Currency != "SOL" || op.ReceivedAmount != "0.005000000" || op.PendingAmount != "0.000000000" {
+		t.Fatalf("unexpected SOL operation: %+v", op)
+	}
+}

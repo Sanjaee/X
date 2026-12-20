@@ -67,7 +67,7 @@ func isOperationFullyPaid(op *payment.CryptoOperation, inv *payment.CryptoInvoic
 		return false
 	}
 	switch strings.ToLower(op.Status) {
-	case "confirmed", "overpaid":
+	case "confirmed", "settled", "overpaid":
 		if op.PendingAmount != "" {
 			if pend, err := strconv.ParseFloat(op.PendingAmount, 64); err == nil && pend > 0 {
 				return false
@@ -174,7 +174,7 @@ func (h *Handler) CheckoutSubscription(w http.ResponseWriter, r *http.Request) {
 				if live, err := h.gateway.GetOperation(r.Context(), activeOrder.ProviderOrderID); err == nil {
 					op = live
 					switch op.Status {
-					case "confirmed", "overpaid":
+					case "confirmed", "settled", "overpaid":
 						if isOperationFullyPaid(op, inv) {
 							h.settleOrder(r, activeOrder.ID)
 							writeError(w, http.StatusBadRequest, "Your existing order has already been paid and activated.")
@@ -341,7 +341,7 @@ func (h *Handler) GetActiveSubscriptionOrder(w http.ResponseWriter, r *http.Requ
 		if live, err := h.gateway.GetOperation(r.Context(), order.ProviderOrderID); err == nil {
 			op = live
 			switch op.Status {
-			case "confirmed", "overpaid":
+			case "confirmed", "settled", "overpaid":
 				if isOperationFullyPaid(op, inv) {
 					h.settleOrder(r, order.ID)
 					writeJSON(w, http.StatusOK, map[string]interface{}{"order": nil})
@@ -453,7 +453,7 @@ func (h *Handler) GetSubscriptionOrder(w http.ResponseWriter, r *http.Request) {
 			} else {
 				op = live
 				switch op.Status {
-				case "confirmed", "overpaid":
+				case "confirmed", "settled", "overpaid":
 					// Only settle if full invoice amount is confirmed (never settle underpayments).
 					if isOperationFullyPaid(op, inv) {
 						h.settleOrder(r, order.ID)
@@ -547,7 +547,7 @@ func (h *Handler) HandleCryptoWebhook(w http.ResponseWriter, r *http.Request) {
 	invStatus := strings.ToLower(strings.TrimSpace(evt.Data.Status))
 
 	switch {
-	case eventType == "payment.confirmed" || eventType == "payment.overpaid" || invStatus == "confirmed" || invStatus == "overpaid":
+	case eventType == "payment.confirmed" || eventType == "payment.settled" || eventType == "payment.overpaid" || invStatus == "confirmed" || invStatus == "settled" || invStatus == "overpaid":
 		inv := invoiceFromMetadata(order.Metadata)
 		settled := false
 		if h.gateway.IsConfigured() && order.ProviderOrderID != "" {
@@ -820,6 +820,7 @@ func (h *Handler) buildOrderStatus(order *domain.PaymentOrder, planName string, 
 	}
 	if inv != nil {
 		out["coin"] = inv.Currency
+		out["chain"] = inv.Chain
 		out["crypto_amount"] = inv.Amount
 		out["pending_amount"] = inv.PendingAmount
 		out["wallet_hash"] = inv.WalletHash
@@ -827,9 +828,18 @@ func (h *Handler) buildOrderStatus(order *domain.PaymentOrder, planName string, 
 		out["expire_at"] = toUnix(inv.ExpireUTC)
 		out["gateway_status"] = inv.Status
 		out["is_simulated"] = inv.IsSimulated
+		if inv.USDAmount != "" {
+			out["usd_amount"] = inv.USDAmount
+		}
+		if inv.USDRate > 0 {
+			out["usd_rate"] = inv.USDRate
+		}
 	}
 	if op != nil {
 		out["gateway_status"] = op.Status
+		if op.Chain != "" {
+			out["chain"] = op.Chain
+		}
 		if op.Amount != "" {
 			out["crypto_amount"] = op.Amount
 		}
@@ -848,6 +858,12 @@ func (h *Handler) buildOrderStatus(order *domain.PaymentOrder, planName string, 
 		}
 		if op.Currency != "" {
 			out["coin"] = op.Currency
+		}
+		if op.USDAmount != "" {
+			out["usd_amount"] = op.USDAmount
+		}
+		if op.USDRate > 0 {
+			out["usd_rate"] = op.USDRate
 		}
 	} else if out["pending_amount"] == nil || out["pending_amount"] == "" {
 		out["pending_amount"] = out["crypto_amount"]
