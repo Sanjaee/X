@@ -262,7 +262,7 @@ func TestFetchCurrenciesRequiresValidAPIKeyNoFallback(t *testing.T) {
 			t.Fatalf("must not fall back to unauthenticated /api/v1/rates/live")
 		}
 		w.WriteHeader(http.StatusUnauthorized)
-		_, _ = w.Write([]byte(`{"error":"invalid_api_credentials","message":"Invalid or revoked API credentials"}`))
+		_, _ = w.Write([]byte(`{"error":{"code":"invalid_api_credentials","message":"Invalid or revoked API credentials"}}`))
 	}))
 	defer srv.Close()
 
@@ -275,6 +275,9 @@ func TestFetchCurrenciesRequiresValidAPIKeyNoFallback(t *testing.T) {
 	coins, err := gw.FetchCurrencies(context.Background())
 	if err == nil {
 		t.Fatalf("expected error on 401 from /v1/currencies, got coins=%+v", coins)
+	}
+	if !strings.Contains(err.Error(), "Invalid or revoked API credentials") {
+		t.Fatalf("expected nested Zacrypt error message to be parsed, got: %v", err)
 	}
 	if len(coins) != 0 {
 		t.Fatalf("expected zero fallback coins on error, got %+v", coins)

@@ -103,7 +103,11 @@ func (h *Handler) GetCryptoCurrencies(w http.ResponseWriter, r *http.Request) {
 	coins, err := h.gateway.FetchCurrencies(r.Context())
 	if err != nil {
 		slog.Error("payments.fetch_currencies_failed", "error", err.Error())
-		writeError(w, http.StatusBadGateway, "failed to load currencies from payment provider: "+err.Error())
+		msg := "Payment gateway currencies unavailable: " + err.Error()
+		if strings.Contains(err.Error(), "http 401") {
+			msg = "Payment gateway API key is invalid or missing. Generate an API key in Zacrypt and update server config."
+		}
+		writeError(w, http.StatusServiceUnavailable, msg)
 		return
 	}
 

@@ -833,16 +833,34 @@ func (g *CryptoGateway) doJSON(ctx context.Context, method, path string, payload
 }
 
 func gatewayErrorMessage(body []byte) string {
-	var e struct {
+	var nested struct {
+		Error struct {
+			Code    string `json:"code"`
+			Message string `json:"message"`
+		} `json:"error"`
+		Message string `json:"message"`
+	}
+	if json.Unmarshal(body, &nested) == nil {
+		if nested.Error.Message != "" {
+			return nested.Error.Message
+		}
+		if nested.Error.Code != "" {
+			return nested.Error.Code
+		}
+		if nested.Message != "" {
+			return nested.Message
+		}
+	}
+	var flat struct {
 		Error   string `json:"error"`
 		Message string `json:"message"`
 	}
-	if json.Unmarshal(body, &e) == nil {
-		if e.Message != "" {
-			return e.Message
+	if json.Unmarshal(body, &flat) == nil {
+		if flat.Message != "" {
+			return flat.Message
 		}
-		if e.Error != "" {
-			return e.Error
+		if flat.Error != "" {
+			return flat.Error
 		}
 	}
 	return "unknown error"
