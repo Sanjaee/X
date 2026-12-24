@@ -64,8 +64,8 @@ func TestCreateWhiteLabelInvoice(t *testing.T) {
 	if gotAPIKey != "pk_test_abc" || gotAPISecret != "sk_test_xyz" || gotIdemKey != orderID.String() {
 		t.Fatalf("unexpected auth/idem headers: key=%q secret=%q idem=%q", gotAPIKey, gotAPISecret, gotIdemKey)
 	}
-	if gotBody["mode"] != "whitelabel" || gotBody["white_label"] != true {
-		t.Fatalf("expected white-label request flags, got %+v", gotBody)
+	if gotBody["code"] != "BTC" || gotBody["mode"] != "whitelabel" || gotBody["white_label"] != true {
+		t.Fatalf("expected white-label request flags + code BTC, got %+v", gotBody)
 	}
 	if gotBody["amount"] != "0.00001000" {
 		t.Fatalf("expected 0.00001000 BTC for 1000 sats, got %v", gotBody["amount"])
@@ -207,7 +207,7 @@ func TestFetchCurrenciesAndSolanaWhiteLabel(t *testing.T) {
 	if err != nil {
 		t.Fatalf("CreateInvoice(SOL) failed: %v", err)
 	}
-	if gotBody["chain"] != "solana" || gotBody["asset"] != "SOL" || gotBody["white_label"] != true {
+	if gotBody["code"] != "SOL" || gotBody["chain"] != "solana" || gotBody["asset"] != "SOL" || gotBody["white_label"] != true {
 		t.Fatalf("unexpected SOL invoice request body: %+v", gotBody)
 	}
 	if inv.Currency != "SOL" || inv.USDAmount != "0.50" || !strings.HasPrefix(inv.QRCode, "solana:") {

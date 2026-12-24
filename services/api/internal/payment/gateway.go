@@ -62,6 +62,7 @@ func (g *CryptoGateway) HasWebhookSecret() bool {
 
 // CryptoCurrency is the sanitized coin shape exposed to the frontend.
 type CryptoCurrency struct {
+	Code     string `json:"code,omitempty"`
 	CID      string `json:"cid"`
 	Currency string `json:"currency"`
 	Chain    string `json:"chain,omitempty"`
@@ -197,8 +198,15 @@ func (g *CryptoGateway) IsSupportedCurrency(ctx context.Context, code string) bo
 		return target == "BTC"
 	}
 	for _, c := range coins {
-		if strings.EqualFold(c.Currency, target) || strings.EqualFold(c.CID, target) {
+		if strings.EqualFold(c.Code, target) || strings.EqualFold(c.Currency, target) || strings.EqualFold(c.CID, target) {
 			return true
+		}
+	}
+	if target == "USDC_SOL" {
+		for _, c := range coins {
+			if strings.EqualFold(c.Currency, "USDC") || strings.EqualFold(c.Code, "USDC_SOL") {
+				return true
+			}
 		}
 	}
 	return false
@@ -243,6 +251,9 @@ func (g *CryptoGateway) CreateInvoice(ctx context.Context, orderID uuid.UUID, pl
 	if targetCoin == "" {
 		targetCoin = "BTC"
 	}
+	if targetCoin == "USDC_SOL" {
+		targetCoin = "USDC"
+	}
 
 	if targetCoin == "SOL" || targetCoin == "USDC" {
 		return g.createSolanaInvoice(ctx, orderID, planName, amountSats, targetCoin)
@@ -254,6 +265,7 @@ func (g *CryptoGateway) CreateInvoice(ctx context.Context, orderID uuid.UUID, pl
 	btcAmount := g.satsToBTCString(int64(amountSats))
 	reqPayload := map[string]any{
 		"external_id": orderID.String(),
+		"code":        "BTC",
 		"chain":       "bitcoin",
 		"asset":       "BTC",
 		"amount":      btcAmount,
@@ -379,8 +391,13 @@ func (g *CryptoGateway) createSolanaInvoice(ctx context.Context, orderID uuid.UU
 		return nil, errors.New("unsupported Solana asset: " + asset)
 	}
 
+	coinCode := asset
+	if asset == "USDC" {
+		coinCode = "USDC_SOL"
+	}
 	reqPayload := map[string]any{
 		"external_id": orderID.String(),
+		"code":        coinCode,
 		"chain":       "solana",
 		"asset":       asset,
 		"amount":      amtStr,
