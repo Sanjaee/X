@@ -107,7 +107,7 @@ func (h *Handler) GetCryptoCurrencies(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	w.Header().Set("Cache-Control", "public, max-age=60")
+	w.Header().Set("Cache-Control", "no-store")
 	writeJSON(w, http.StatusOK, map[string]interface{}{
 		"currencies": coins,
 	})
@@ -224,9 +224,6 @@ func (h *Handler) CheckoutSubscription(w http.ResponseWriter, r *http.Request) {
 	if req.PlanID == "" {
 		req.PlanID = "vip"
 	}
-	if req.CryptoCurrency == "" {
-		req.CryptoCurrency = "BTC"
-	}
 	if req.BillingCycle != "annual" {
 		req.BillingCycle = "monthly"
 	}
@@ -260,8 +257,8 @@ func (h *Handler) CheckoutSubscription(w http.ResponseWriter, r *http.Request) {
 			amountCents = plan.AnnualPriceCents
 		}
 	}
-	if planCurrency == "" || planCurrency == "USD" {
-		planCurrency = "BTC"
+	if strings.TrimSpace(planCurrency) == "" {
+		planCurrency = "USD"
 	}
 
 	order := &domain.PaymentOrder{
@@ -282,7 +279,7 @@ func (h *Handler) CheckoutSubscription(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusBadRequest, "selected coin is not supported")
 			return
 		}
-		created, err := h.gateway.CreateInvoice(r.Context(), order.ID, planName, amountCents, req.CryptoCurrency, user.Email)
+		created, err := h.gateway.CreateInvoice(r.Context(), order.ID, planName, amountCents, req.CryptoCurrency, planCurrency)
 		if err != nil {
 			slog.Error("payments.invoice_failed", "order_id", order.ID, "coin", req.CryptoCurrency, "error", err.Error())
 			writeError(w, http.StatusBadRequest, err.Error())

@@ -16,6 +16,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -33,6 +34,10 @@ type CryptoGateway struct {
 	baseURL       string
 	appURL        string
 	httpClient    *http.Client
+
+	mu                sync.Mutex
+	cachedCoins       []CryptoCurrency
+	cachedCoinsExpiry time.Time
 }
 
 // NewCryptoGateway builds the Zacrypt gateway client from config.
@@ -62,15 +67,23 @@ func (g *CryptoGateway) HasWebhookSecret() bool {
 
 // CryptoCurrency is the sanitized coin shape exposed to the frontend.
 type CryptoCurrency struct {
-	Code     string `json:"code,omitempty"`
-	CID      string `json:"cid"`
-	Currency string `json:"currency"`
-	Chain    string `json:"chain,omitempty"`
-	Network  string `json:"network,omitempty"`
-	Name     string `json:"name"`
-	Decimals int    `json:"decimals,omitempty"`
-	Icon     string `json:"icon"`
-	PriceUsd string `json:"price_usd,omitempty"`
+	Code                string  `json:"code,omitempty"`
+	CID                 string  `json:"cid"`
+	Currency            string  `json:"currency"`
+	Symbol              string  `json:"symbol,omitempty"`
+	Chain               string  `json:"chain,omitempty"`
+	Network             string  `json:"network,omitempty"`
+	Asset               string  `json:"asset,omitempty"`
+	Name                string  `json:"name"`
+	Decimals            int     `json:"decimals,omitempty"`
+	MinAmount           string  `json:"min_amount,omitempty"`
+	TokenMint           string  `json:"token_mint,omitempty"`
+	Icon                string  `json:"icon"`
+	PriceUsd            string  `json:"price_usd,omitempty"`
+	PriceUsdNumeric     float64 `json:"price_usd_numeric,omitempty"`
+	Change24hPct        float64 `json:"change_24h_pct,omitempty"`
+	Enabled             bool    `json:"enabled,omitempty"`
+	WhiteLabelSupported bool    `json:"white_label_supported,omitempty"`
 }
 
 // CryptoInvoice is the white-label payment data needed to render the
@@ -142,74 +155,150 @@ const (
 // ---------------------------------------------------------------------------
 
 // FetchCurrencies loads supported white-label currencies and live USD prices
-// from Zacrypt's GET /v1/currencies endpoint (falling back to BTC if unreachable).
+// strictly from Zacrypt's authenticated GET /v1/currencies endpoint.
+// Errors are never masked with hardcoded fallback coins.
 func (g *CryptoGateway) FetchCurrencies(ctx context.Context) ([]CryptoCurrency, error) {
 	if !g.IsConfigured() {
 		return nil, ErrGatewayUnavailable
 	}
 
+	g.mu.Lock()
+	if time.Now().Before(g.cachedCoinsExpiry) && len(g.cachedCoins) > 0 {
+		out := make([]CryptoCurrency, len(g.cachedCoins))
+		copy(out, g.cachedCoins)
+		g.mu.Unlock()
+		return out, nil
+	}
+	g.mu.Unlock()
+
 	body, err := g.doJSON(ctx, http.MethodGet, "/v1/currencies", nil, "")
-	if err == nil {
-		var resp struct {
-			Currencies []CryptoCurrency `json:"currencies"`
-		}
-		if json.Unmarshal(body, &resp) == nil && len(resp.Currencies) > 0 {
-			return resp.Currencies, nil
-		}
-	} else {
-		slog.Warn("payment gateway /v1/currencies fallback", "error", err.Error())
+	if err != nil {
+		return nil, err
 	}
 
-	// Fallback: try public live rates endpoint for BTC USD price.
-	var btcPrice string
-	if rateBody, rErr := g.doPublicGET(ctx, "/api/v1/rates/live"); rErr == nil {
-		var snap struct {
-			Assets map[string]struct {
-				USD float64 `json:"usd"`
-			} `json:"assets"`
+	var resp struct {
+		Currencies []CryptoCurrency `json:"currencies"`
+	}
+	if err := json.Unmarshal(body, &resp); err != nil {
+		return nil, errors.New("gateway currencies: malformed response")
+	}
+	if len(resp.Currencies) == 0 {
+		return nil, errors.New("gateway currencies: no currencies returned")
+	}
+
+	normalized := make([]CryptoCurrency, 0, len(resp.Currencies))
+	for _, c := range resp.Currencies {
+		if strings.TrimSpace(c.Currency) == "" {
+			c.Currency = strings.TrimSpace(c.Symbol)
 		}
-		if json.Unmarshal(rateBody, &snap) == nil {
-			if snap.Assets["BTC"].USD > 0 {
-				btcPrice = fmt.Sprintf("%.2f", snap.Assets["BTC"].USD)
+		if strings.TrimSpace(c.Currency) == "" {
+			c.Currency = strings.TrimSpace(c.CID)
+		}
+		if strings.TrimSpace(c.Currency) == "" {
+			continue
+		}
+		c.Currency = strings.ToUpper(strings.TrimSpace(c.Currency))
+		if strings.TrimSpace(c.Symbol) == "" {
+			c.Symbol = c.Currency
+		} else {
+			c.Symbol = strings.ToUpper(strings.TrimSpace(c.Symbol))
+		}
+		if strings.TrimSpace(c.Asset) == "" {
+			c.Asset = c.Currency
+		} else {
+			c.Asset = strings.ToUpper(strings.TrimSpace(c.Asset))
+		}
+		if strings.TrimSpace(c.CID) == "" {
+			c.CID = c.Currency
+		}
+		if strings.TrimSpace(c.Code) == "" {
+			if c.Currency == "USDC" && strings.EqualFold(c.Chain, "solana") {
+				c.Code = "USDC_SOL"
+			} else {
+				c.Code = c.Currency
+			}
+		} else {
+			c.Code = strings.ToUpper(strings.TrimSpace(c.Code))
+		}
+		if c.PriceUsdNumeric <= 0 && c.PriceUsd != "" {
+			if parsed, pErr := strconv.ParseFloat(c.PriceUsd, 64); pErr == nil && parsed > 0 {
+				c.PriceUsdNumeric = parsed
+			}
+		} else if c.PriceUsd == "" && c.PriceUsdNumeric > 0 {
+			c.PriceUsd = fmt.Sprintf("%.2f", c.PriceUsdNumeric)
+		}
+		normalized = append(normalized, c)
+	}
+	if len(normalized) == 0 {
+		return nil, errors.New("gateway currencies: no valid currencies returned")
+	}
+
+	g.mu.Lock()
+	g.cachedCoins = make([]CryptoCurrency, len(normalized))
+	copy(g.cachedCoins, normalized)
+	g.cachedCoinsExpiry = time.Now().Add(5 * time.Second)
+	g.mu.Unlock()
+
+	return normalized, nil
+}
+
+// ResolveCurrency matches a requested coin code/currency/cid against the live
+// gateway catalog returned by GET /v1/currencies.
+func (g *CryptoGateway) ResolveCurrency(ctx context.Context, requested string) (*CryptoCurrency, []CryptoCurrency, error) {
+	coins, err := g.FetchCurrencies(ctx)
+	if err != nil {
+		return nil, nil, err
+	}
+	target := strings.ToUpper(strings.TrimSpace(requested))
+	if target == "" {
+		selected := coins[0]
+		return &selected, coins, nil
+	}
+	for i := range coins {
+		c := coins[i]
+		if strings.EqualFold(c.Code, target) ||
+			strings.EqualFold(c.Currency, target) ||
+			strings.EqualFold(c.CID, target) ||
+			strings.EqualFold(c.Symbol, target) {
+			selected := c
+			return &selected, coins, nil
+		}
+	}
+	if target == "USDC" || target == "USDC_SOL" {
+		for i := range coins {
+			c := coins[i]
+			if strings.EqualFold(c.Currency, "USDC") || strings.EqualFold(c.Code, "USDC_SOL") {
+				selected := c
+				return &selected, coins, nil
 			}
 		}
 	}
-	return []CryptoCurrency{
-		{
-			CID:      "BTC",
-			Currency: "BTC",
-			Chain:    "bitcoin",
-			Name:     "Bitcoin",
-			Decimals: 8,
-			Icon:     "",
-			PriceUsd: btcPrice,
-		},
-	}, nil
+	return nil, coins, errors.New("unsupported white-label currency: " + target)
 }
 
 // IsSupportedCurrency checks whether the requested currency is enabled on Zacrypt.
 func (g *CryptoGateway) IsSupportedCurrency(ctx context.Context, code string) bool {
-	target := strings.ToUpper(strings.TrimSpace(code))
-	if target == "" || target == "BTC" {
-		return true
+	_, _, err := g.ResolveCurrency(ctx, code)
+	return err == nil
+}
+
+func currencyUSDPrice(c CryptoCurrency) float64 {
+	if c.PriceUsdNumeric > 0 {
+		return c.PriceUsdNumeric
 	}
-	coins, err := g.FetchCurrencies(ctx)
-	if err != nil {
-		return target == "BTC"
-	}
-	for _, c := range coins {
-		if strings.EqualFold(c.Code, target) || strings.EqualFold(c.Currency, target) || strings.EqualFold(c.CID, target) {
-			return true
+	if c.PriceUsd != "" {
+		if v, err := strconv.ParseFloat(c.PriceUsd, 64); err == nil && v > 0 {
+			return v
 		}
 	}
-	if target == "USDC_SOL" {
-		for _, c := range coins {
-			if strings.EqualFold(c.Currency, "USDC") || strings.EqualFold(c.Code, "USDC_SOL") {
-				return true
-			}
-		}
+	return 0
+}
+
+func parseMinAmount(raw string, fallback float64) float64 {
+	if v, err := strconv.ParseFloat(strings.TrimSpace(raw), 64); err == nil && v > 0 {
+		return v
 	}
-	return false
+	return fallback
 }
 
 func (g *CryptoGateway) satsToBTCString(sats int64) string {
@@ -241,31 +330,99 @@ func formatBaseUnits(units int64, decimals int) string {
 // Invoices (Zacrypt White-Label API — BTC, SOL, USDC)
 // ---------------------------------------------------------------------------
 
-// CreateInvoice creates a pure white-label invoice via POST /v1/invoices.
-func (g *CryptoGateway) CreateInvoice(ctx context.Context, orderID uuid.UUID, planName string, amountSats int, coin string, _ string) (*CryptoInvoice, error) {
+// CreateInvoice creates a pure white-label invoice via POST /v1/invoices using
+// the live currency catalog fetched from Zacrypt GET /v1/currencies.
+// planAmount is in satoshis when baseCurrency == "BTC", or USD cents otherwise.
+func (g *CryptoGateway) CreateInvoice(ctx context.Context, orderID uuid.UUID, planName string, planAmount int, coin string, baseCurrency string) (*CryptoInvoice, error) {
 	if !g.IsConfigured() {
 		return nil, ErrGatewayUnavailable
 	}
 
-	targetCoin := strings.ToUpper(strings.TrimSpace(coin))
-	if targetCoin == "" {
-		targetCoin = "BTC"
-	}
-	if targetCoin == "USDC_SOL" {
-		targetCoin = "USDC"
+	selected, coins, err := g.ResolveCurrency(ctx, coin)
+	if err != nil {
+		return nil, err
 	}
 
-	if targetCoin == "SOL" || targetCoin == "USDC" {
-		return g.createSolanaInvoice(ctx, orderID, planName, amountSats, targetCoin)
-	}
-	if targetCoin != "BTC" {
-		return nil, errors.New("unsupported white-label currency: " + targetCoin)
+	selectedChain := strings.ToLower(strings.TrimSpace(selected.Chain))
+	selectedAsset := strings.ToUpper(strings.TrimSpace(selected.Currency))
+	if selectedChain == "" {
+		if selectedAsset == "SOL" || selectedAsset == "USDC" {
+			selectedChain = "solana"
+		} else {
+			selectedChain = "bitcoin"
+		}
 	}
 
-	btcAmount := g.satsToBTCString(int64(amountSats))
+	base := strings.ToUpper(strings.TrimSpace(baseCurrency))
+	if base == "" {
+		base = "USD"
+	}
+
+	var (
+		usdVal    float64
+		btcAmount string
+	)
+	if base == "BTC" {
+		safeSats := int64(planAmount)
+		if safeSats < minInvoiceSats {
+			safeSats = minInvoiceSats
+		}
+		var btcUSD float64
+		for _, c := range coins {
+			if strings.EqualFold(c.Currency, "BTC") || strings.EqualFold(c.Code, "BTC") {
+				btcUSD = currencyUSDPrice(c)
+				break
+			}
+		}
+		if selectedChain == "bitcoin" || selectedAsset == "BTC" {
+			btcAmount = g.satsToBTCString(safeSats)
+			if btcUSD > 0 {
+				usdVal = (float64(safeSats) / float64(satsPerBitcoin)) * btcUSD
+			}
+		} else {
+			if btcUSD <= 0 {
+				return nil, errors.New("live BTC/USD price unavailable for conversion")
+			}
+			usdVal = (float64(safeSats) / float64(satsPerBitcoin)) * btcUSD
+		}
+	} else {
+		usdVal = float64(planAmount) / 100.0
+		if usdVal < 0.01 {
+			usdVal = 0.01
+		}
+	}
+
+	if selectedChain == "solana" {
+		return g.createSolanaInvoice(ctx, orderID, planName, *selected, usdVal)
+	}
+	if selectedChain != "bitcoin" && selectedAsset != "BTC" {
+		return nil, errors.New("unsupported white-label chain: " + selectedChain)
+	}
+
+	if base != "BTC" {
+		btcRate := currencyUSDPrice(*selected)
+		if btcRate <= 0 {
+			return nil, errors.New("live BTC/USD price unavailable for conversion")
+		}
+		sats := int64(math.Round((usdVal / btcRate) * float64(satsPerBitcoin)))
+		minBTC := parseMinAmount(selected.MinAmount, 0.00000546)
+		minSats := int64(math.Ceil(minBTC * float64(satsPerBitcoin)))
+		if minSats < 546 {
+			minSats = 546
+		}
+		if sats < minSats {
+			sats = minSats
+		}
+		btcAmount = fmt.Sprintf("%d.%08d", sats/satsPerBitcoin, sats%satsPerBitcoin)
+	}
+
+	coinCode := selected.Code
+	if coinCode == "" {
+		coinCode = "BTC"
+	}
 	reqPayload := map[string]any{
 		"external_id": orderID.String(),
-		"code":        "BTC",
+		"code":        coinCode,
 		"chain":       "bitcoin",
 		"asset":       "BTC",
 		"amount":      btcAmount,
@@ -331,6 +488,11 @@ func (g *CryptoGateway) CreateInvoice(ctx context.Context, orderID uuid.UUID, pl
 		expireUnix = ts.Unix()
 	}
 
+	usdAmt := resp.USDAmount
+	if usdAmt == "" && usdVal > 0 {
+		usdAmt = fmt.Sprintf("%.2f", usdVal)
+	}
+
 	return &CryptoInvoice{
 		TxnID:                 invID,
 		Chain:                 "bitcoin",
@@ -338,7 +500,7 @@ func (g *CryptoGateway) CreateInvoice(ctx context.Context, orderID uuid.UUID, pl
 		PendingAmount:         rem,
 		WalletHash:            addr,
 		Currency:              "BTC",
-		USDAmount:             resp.USDAmount,
+		USDAmount:             usdAmt,
 		USDRate:               resp.USDRate,
 		Status:                status,
 		ExpireUTC:             expireUnix,
@@ -347,53 +509,41 @@ func (g *CryptoGateway) CreateInvoice(ctx context.Context, orderID uuid.UUID, pl
 	}, nil
 }
 
-func (g *CryptoGateway) createSolanaInvoice(ctx context.Context, orderID uuid.UUID, planName string, amountSats int, asset string) (*CryptoInvoice, error) {
-	coins, err := g.FetchCurrencies(ctx)
-	if err != nil {
-		return nil, err
-	}
-	var btcUSD, solUSD float64
-	for _, c := range coins {
-		switch strings.ToUpper(c.Currency) {
-		case "BTC":
-			btcUSD, _ = strconv.ParseFloat(c.PriceUsd, 64)
-		case "SOL":
-			solUSD, _ = strconv.ParseFloat(c.PriceUsd, 64)
-		}
-	}
-	if btcUSD <= 0 {
-		return nil, errors.New("live BTC/USD price unavailable for conversion")
-	}
-	safeSats := int64(amountSats)
-	if safeSats < minInvoiceSats {
-		safeSats = minInvoiceSats
-	}
-	usdVal := (float64(safeSats) / float64(satsPerBitcoin)) * btcUSD
-
+func (g *CryptoGateway) createSolanaInvoice(ctx context.Context, orderID uuid.UUID, planName string, selected CryptoCurrency, usdVal float64) (*CryptoInvoice, error) {
+	asset := strings.ToUpper(strings.TrimSpace(selected.Currency))
 	var amtStr string
 	switch asset {
-	case "SOL":
-		if solUSD <= 0 {
-			return nil, errors.New("live SOL/USD price unavailable for conversion")
-		}
-		solAmt := usdVal / solUSD
-		if solAmt < 0.0001 {
-			solAmt = 0.0001
-		}
-		amtStr = fmt.Sprintf("%.9f", solAmt)
 	case "USDC":
+		minAmt := parseMinAmount(selected.MinAmount, 0.01)
 		usdcAmt := usdVal
-		if usdcAmt < 0.01 {
-			usdcAmt = 0.01
+		if usdcAmt < minAmt {
+			usdcAmt = minAmt
 		}
 		amtStr = fmt.Sprintf("%.2f", usdcAmt)
 	default:
-		return nil, errors.New("unsupported Solana asset: " + asset)
+		rate := currencyUSDPrice(selected)
+		if rate <= 0 {
+			return nil, errors.New("live " + asset + "/USD price unavailable for conversion")
+		}
+		minAmt := parseMinAmount(selected.MinAmount, 0.0001)
+		coinAmt := usdVal / rate
+		if coinAmt < minAmt {
+			coinAmt = minAmt
+		}
+		decimals := selected.Decimals
+		if decimals <= 0 {
+			decimals = 9
+		}
+		amtStr = fmt.Sprintf("%.*f", decimals, coinAmt)
 	}
 
-	coinCode := asset
-	if asset == "USDC" {
-		coinCode = "USDC_SOL"
+	coinCode := selected.Code
+	if coinCode == "" {
+		if asset == "USDC" {
+			coinCode = "USDC_SOL"
+		} else {
+			coinCode = asset
+		}
 	}
 	reqPayload := map[string]any{
 		"external_id": orderID.String(),
@@ -636,23 +786,6 @@ func (g *CryptoGateway) VerifyWebhookSignature(headerVal string, rawPayload []by
 // ---------------------------------------------------------------------------
 // HTTP helpers
 // ---------------------------------------------------------------------------
-
-func (g *CryptoGateway) doPublicGET(ctx context.Context, path string) ([]byte, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, g.baseURL+path, nil)
-	if err != nil {
-		return nil, err
-	}
-	req.Header.Set("Accept", "application/json")
-	resp, err := g.httpClient.Do(req)
-	if err != nil {
-		return nil, err
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode >= 400 {
-		return nil, fmt.Errorf("gateway public http %d", resp.StatusCode)
-	}
-	return io.ReadAll(io.LimitReader(resp.Body, 512<<10))
-}
 
 func (g *CryptoGateway) doJSON(ctx context.Context, method, path string, payload any, idempotencyKey string) ([]byte, error) {
 	var bodyReader io.Reader

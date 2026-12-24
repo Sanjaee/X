@@ -30,15 +30,21 @@ import { AuthModal } from '@/components/auth/AuthModal';
 import { MembershipPlan } from '@/types';
 
 interface CryptoCurrencyOption {
+  code?: string;
   cid: string;
   currency: string;
+  symbol?: string;
   chain?: string;
   network?: string;
+  asset?: string;
   decimals?: number;
+  min_amount?: string;
   name: string;
   icon: string;
   price_usd?: string;
   priceUsd?: string;
+  price_usd_numeric?: number;
+  enabled?: boolean;
 }
 
 interface PaymentOrderStatus {
@@ -69,6 +75,7 @@ interface ParsedRolePlan {
   key: string;
   name: string;
   badgeText: string;
+  baseCurrency: string;
   monthlyPriceCents: number;
   annualPriceCents: number;
   popular?: boolean;
@@ -130,9 +137,145 @@ const ROLE_METADATA: Record<
 
 const num = (s?: string) => parseFloat(s ?? '') || 0;
 
-const formatSatsAsBTC = (sats: number): string => {
-  const safeSats = Math.max(0, Math.round(Number.isFinite(sats) ? sats : 0));
-  return `${(safeSats / 100_000_000).toFixed(8)} BTC`;
+const getCoinCode = (c: CryptoCurrencyOption): string =>
+  (c.code || c.cid || c.currency || '').toUpperCase();
+
+const getCoinSymbol = (c: CryptoCurrencyOption): string =>
+  (c.symbol || c.currency || c.cid || '').toUpperCase();
+
+const getCoinPriceUSD = (c?: CryptoCurrencyOption | null): number => {
+  if (!c) return 0;
+  if (typeof c.price_usd_numeric === 'number' && c.price_usd_numeric > 0) {
+    return c.price_usd_numeric;
+  }
+  const parsed = parseFloat(c.price_usd || c.priceUsd || '0');
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+};
+
+const formatUSD = (usd: number): string =>
+  `$${usd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD`;
+
+const getCoinAccent = (
+  symbol: string
+): { text: string; pillActive: string; glyph: string; badgeTone: string } => {
+  const s = symbol.toUpperCase();
+  if (s === 'BTC') {
+    return {
+      text: 'text-[#f7931a]',
+      pillActive: 'bg-[#f7931a]/15 border-[#f7931a] text-white shadow-[0_0_12px_rgba(247,147,26,0.25)]',
+      glyph: '₿',
+      badgeTone: 'bg-[#f7931a]/20 border-[#f7931a]/40 text-[#f7931a]',
+    };
+  }
+  if (s === 'SOL') {
+    return {
+      text: 'text-violet-400',
+      pillActive: 'bg-violet-500/15 border-violet-400 text-white shadow-[0_0_12px_rgba(167,139,250,0.25)]',
+      glyph: '◎',
+      badgeTone: 'bg-violet-500/20 border-violet-500/40 text-violet-300',
+    };
+  }
+  if (s === 'USDC') {
+    return {
+      text: 'text-sky-400',
+      pillActive: 'bg-sky-500/15 border-sky-400 text-white shadow-[0_0_12px_rgba(56,189,248,0.25)]',
+      glyph: '$',
+      badgeTone: 'bg-sky-500/20 border-sky-500/40 text-sky-300',
+    };
+  }
+  return {
+    text: 'text-[#1d9bf0]',
+    pillActive: 'bg-[#1d9bf0]/15 border-[#1d9bf0] text-white shadow-[0_0_12px_rgba(29,155,240,0.25)]',
+    glyph: s.slice(0, 1) || '•',
+    badgeTone: 'bg-[#1d9bf0]/20 border-[#1d9bf0]/40 text-[#1d9bf0]',
+  };
+};
+
+const computePlanQuote = (
+  amountRaw: number,
+  baseCurrency: string,
+  coin: CryptoCurrencyOption | null,
+  allCoins: CryptoCurrencyOption[]
+): {
+  usdValue: number;
+  usdDisplay: string;
+  cryptoDisplay: string;
+  cryptoNumeric: number;
+  accentClass: string;
+} => {
+  const safeRaw = Math.max(0, Number.isFinite(amountRaw) ? amountRaw : 0);
+  const base = (baseCurrency || 'USD').toUpperCase();
+  const btcCoin = allCoins.find((c) => getCoinSymbol(c) === 'BTC' || getCoinCode(c) === 'BTC');
+  const btcRate = getCoinPriceUSD(btcCoin);
+
+  let usdValue = 0;
+  if (base === 'BTC') {
+    const safeSats = Math.max(1000, Math.round(safeRaw));
+    usdValue = btcRate > 0 ? (safeSats / 100_000_000) * btcRate : 0;
+  } else {
+    usdValue = safeRaw / 100;
+  }
+
+  const usdDisplay = usdValue > 0 ? formatUSD(usdValue) : '$0.00 USD';
+
+  if (!coin) {
+    return {
+      usdValue,
+      usdDisplay,
+      cryptoNumeric: 0,
+      cryptoDisplay: usdDisplay,
+      accentClass: 'text-white',
+    };
+  }
+
+  const symbol = getCoinSymbol(coin);
+  const accentClass = getCoinAccent(symbol).text;
+
+  if (base === 'BTC' && symbol === 'BTC') {
+    const safeSats = Math.max(1000, Math.round(safeRaw));
+    const btcVal = safeSats / 100_000_000;
+    return {
+      usdValue,
+      usdDisplay,
+      cryptoNumeric: btcVal,
+      cryptoDisplay: `${btcVal.toFixed(8)} ${symbol}`,
+      accentClass,
+    };
+  }
+
+  const rate = getCoinPriceUSD(coin);
+  if (symbol === 'USDC') {
+    const minAmt = parseFloat(coin.min_amount || '0.01') || 0.01;
+    const val = Math.max(minAmt, usdValue);
+    return {
+      usdValue,
+      usdDisplay,
+      cryptoNumeric: val,
+      cryptoDisplay: `${val.toFixed(2)} ${symbol}`,
+      accentClass,
+    };
+  }
+
+  if (rate <= 0 || usdValue <= 0) {
+    return {
+      usdValue,
+      usdDisplay,
+      cryptoNumeric: 0,
+      cryptoDisplay: usdDisplay,
+      accentClass,
+    };
+  }
+
+  const minAmt = parseFloat(coin.min_amount || '0') || 0;
+  const rawCoinVal = Math.max(minAmt, usdValue / rate);
+  const displayDecimals = symbol === 'BTC' ? 8 : Math.min(6, coin.decimals || 6);
+  return {
+    usdValue,
+    usdDisplay,
+    cryptoNumeric: rawCoinVal,
+    cryptoDisplay: `${rawCoinVal.toFixed(displayDecimals)} ${symbol}`,
+    accentClass,
+  };
 };
 
 export function UpgradeModal() {
@@ -153,9 +296,9 @@ export function UpgradeModal() {
   // Auth Modal trigger if guest tries to subscribe
   const [authModalOpen, setAuthModalOpen] = useState(false);
 
-  // Currencies state (fetched from real Go API)
+  // Currencies state (fetched dynamically from payment gateway API via Go backend)
   const [currencies, setCurrencies] = useState<CryptoCurrencyOption[]>([]);
-  const [selectedCoin, setSelectedCoin] = useState<string>('BTC');
+  const [selectedCoin, setSelectedCoin] = useState<string>('');
   const [coinSearch, setCoinSearch] = useState('');
   const [loadingCoins, setLoadingCoins] = useState(false);
 
@@ -262,6 +405,7 @@ export function UpgradeModal() {
                   name: displayName,
                   badgeText: meta.badgeText,
                   popular: meta.popular,
+                  baseCurrency: (p.currency || 'USD').toUpperCase(),
                   monthlyPriceCents: p.price_amount_cents,
                   annualPriceCents: Math.round(p.price_amount_cents * 0.8), // 20% discount on annual
                   packageHeading: meta.packageHeading,
@@ -365,9 +509,9 @@ export function UpgradeModal() {
         plan_name: updatedProof.plan_name || updatedProof.plan_id,
         billing_cycle: updatedProof.billing_cycle || 'monthly',
         amount_cents: updatedProof.amount_cents || 0,
-        fiat_currency: 'BTC',
-        coin: updatedProof.coin || 'BTC',
-        crypto_amount: formatSatsAsBTC(updatedProof.amount_cents || 0).replace(/ BTC$/, ''),
+        fiat_currency: 'USD',
+        coin: updatedProof.coin || '',
+        crypto_amount: formatUSD((updatedProof.amount_cents || 0) / 100),
       });
       setStep('payment');
     };
@@ -417,28 +561,42 @@ export function UpgradeModal() {
     };
   }, [isOpen, step, activeManualProof, updateUser]);
 
-  // Fetch real supported cryptocurrencies from Go backend
+  // Fetch live supported cryptocurrencies from payment gateway on every modal open
   useEffect(() => {
-    if (isOpen && currencies.length === 0) {
-      setLoadingCoins(true);
-      apiRequest<{ currencies: CryptoCurrencyOption[] }>('/payments/currencies')
-        .then((res) => {
-          if (res?.currencies && res.currencies.length > 0) {
-            setCurrencies(res.currencies);
-            if (!selectedCoin || !res.currencies.some((c) => c.currency === selectedCoin || c.cid === selectedCoin)) {
-              setSelectedCoin(res.currencies[0].currency || res.currencies[0].cid);
+    if (!isOpen) return;
+    let cancelled = false;
+    setLoadingCoins(true);
+    apiRequest<{ currencies: CryptoCurrencyOption[] }>('/payments/currencies')
+      .then((res) => {
+        if (cancelled) return;
+        const list = res?.currencies || [];
+        setCurrencies(list);
+        if (list.length > 0) {
+          setSelectedCoin((prev) => {
+            const p = prev.toUpperCase();
+            if (p && list.some((c) => getCoinCode(c) === p || getCoinSymbol(c) === p)) {
+              return prev;
             }
-          }
-        })
-        .catch((err: any) => {
-          console.warn('Could not load currencies:', err);
-          setPaymentError(err?.message || 'Failed to load cryptocurrencies from payment provider');
-        })
-        .finally(() => {
-          setLoadingCoins(false);
-        });
-    }
-  }, [isOpen, currencies.length, selectedCoin]);
+            return getCoinCode(list[0]);
+          });
+        } else {
+          setSelectedCoin('');
+        }
+      })
+      .catch((err: any) => {
+        if (cancelled) return;
+        console.warn('Could not load currencies:', err);
+        setCurrencies([]);
+        setSelectedCoin('');
+        setPaymentError(err?.message || 'Failed to load cryptocurrencies from payment provider');
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingCoins(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen]);
 
   // Real-time polling for payment status while in 'payment' step
   useEffect(() => {
@@ -690,6 +848,15 @@ export function UpgradeModal() {
   const activeManualWallet =
     manualWallets.find((w) => w.coin === selectedManualCoin) || manualWallets[0];
 
+  const activeCoin =
+    currencies.find(
+      (c) =>
+        getCoinCode(c) === selectedCoin.toUpperCase() ||
+        getCoinSymbol(c) === selectedCoin.toUpperCase()
+    ) ||
+    currencies[0] ||
+    null;
+
   const previewUserName = currentUser?.display_name || currentUser?.username || 'Username';
 
   // Determine payment screen sub-state
@@ -797,7 +964,7 @@ export function UpgradeModal() {
               </div>
 
               {/* Subheading */}
-              <div className="text-center space-y-1 py-1">
+              <div className="text-center space-y-2 py-1">
                 <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
                   Upgrade Your Role
                 </h2>
@@ -805,6 +972,61 @@ export function UpgradeModal() {
                   Unlock exclusive role badges, styled display names, higher daily post quotas, and
                   enhanced media uploads.
                 </p>
+
+                {/* Dynamic Payment-Gateway Currency Selector */}
+                <div className="pt-2 flex flex-wrap items-center justify-center gap-2">
+                  {loadingCoins && currencies.length === 0 ? (
+                    <span className="inline-flex items-center gap-1.5 text-[11px] text-gray-400 bg-[#16181c] border border-[#2f3336] px-3 py-1.5 rounded-full">
+                      <Loader2 className="w-3.5 h-3.5 animate-spin text-[#1d9bf0]" />
+                      Loading currencies from payment gateway...
+                    </span>
+                  ) : currencies.length === 0 ? (
+                    <span className="inline-flex items-center gap-1.5 text-[11px] text-red-400 bg-red-500/10 border border-red-500/30 px-3 py-1.5 rounded-full">
+                      {paymentError || 'Payment gateway currencies unavailable'}
+                    </span>
+                  ) : (
+                    currencies.map((coin) => {
+                      const code = getCoinCode(coin);
+                      const symbol = getCoinSymbol(coin);
+                      const isCoinActive = activeCoin ? getCoinCode(activeCoin) === code : false;
+                      const accent = getCoinAccent(symbol);
+                      const priceUsd = getCoinPriceUSD(coin);
+
+                      return (
+                        <button
+                          key={code}
+                          type="button"
+                          onClick={() => setSelectedCoin(code)}
+                          className={cn(
+                            'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-bold transition-all',
+                            isCoinActive
+                              ? accent.pillActive
+                              : 'bg-[#16181c] border-[#2f3336] text-gray-300 hover:border-[#444a50] hover:text-white'
+                          )}
+                        >
+                          {coin.icon ? (
+                            <img src={coin.icon} alt={coin.name} className="w-4 h-4 object-contain rounded-full" />
+                          ) : (
+                            <span
+                              className={cn(
+                                'w-4 h-4 rounded-full border flex items-center justify-center text-[10px] font-extrabold',
+                                accent.badgeTone
+                              )}
+                            >
+                              {accent.glyph}
+                            </span>
+                          )}
+                          <span>{symbol}</span>
+                          {priceUsd > 0 && (
+                            <span className="text-[10px] font-normal text-gray-400 tabular-nums">
+                              ${priceUsd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })
+                  )}
+                </div>
               </div>
 
               {/* Dynamic Role Plans Grid (Real Database Plans) */}
@@ -822,9 +1044,9 @@ export function UpgradeModal() {
                   )}
                 >
                   {plans.map((tier) => {
-                    const priceSats =
+                    const priceRaw =
                       billingCycle === 'annual' ? tier.annualPriceCents : tier.monthlyPriceCents;
-                    const formattedPrice = formatSatsAsBTC(priceSats);
+                    const quote = computePlanQuote(priceRaw, tier.baseCurrency, activeCoin, currencies);
                     const isSelected = selectedPlan?.id === tier.id;
 
                     return (
@@ -866,13 +1088,20 @@ export function UpgradeModal() {
                           {/* Price */}
                           <div className="my-3">
                             <div className="flex items-baseline gap-1 whitespace-nowrap">
-                              <span className="text-base sm:text-lg font-extrabold tracking-tight tabular-nums whitespace-nowrap text-[#f7931a]">
-                                {formattedPrice}
+                              <span
+                                className={cn(
+                                  'text-base sm:text-lg font-extrabold tracking-tight tabular-nums whitespace-nowrap',
+                                  quote.accentClass
+                                )}
+                              >
+                                {quote.cryptoDisplay}
                               </span>
                               <span className="text-[11px] text-[#71767b] font-medium shrink-0">/month</span>
                             </div>
-                            <p className="text-[11px] text-[#71767b] mt-0.5">
-                              Billed {billingCycle} via crypto
+                            <p className="text-[11px] text-[#71767b] mt-0.5 tabular-nums">
+                              {activeCoin
+                                ? `${quote.usdValue > 0 ? `≈ ${quote.usdDisplay} · ` : ''}Billed ${billingCycle} via ${getCoinSymbol(activeCoin)}`
+                                : `Billed ${billingCycle} via crypto`}
                             </p>
                           </div>
 
@@ -1130,32 +1359,33 @@ export function UpgradeModal() {
                         )}
                       >
                         {currencies
-                          .filter(
-                            (c) =>
-                              c.name.toLowerCase().includes(coinSearch.toLowerCase()) ||
-                              c.currency.toLowerCase().includes(coinSearch.toLowerCase()) ||
-                              c.cid.toLowerCase().includes(coinSearch.toLowerCase())
-                          )
+                          .filter((c) => {
+                            const q = coinSearch.toLowerCase();
+                            return (
+                              c.name.toLowerCase().includes(q) ||
+                              c.currency.toLowerCase().includes(q) ||
+                              c.cid.toLowerCase().includes(q) ||
+                              getCoinCode(c).toLowerCase().includes(q)
+                            );
+                          })
                           .map((coin) => {
-                            const isCoinSelected =
-                              selectedCoin === coin.currency || selectedCoin === coin.cid;
-                            const rate = coin.price_usd || coin.priceUsd;
-                            const rateNum = parseFloat(rate || '0');
+                            const coinCode = getCoinCode(coin);
+                            const coinSymbol = getCoinSymbol(coin);
+                            const isCoinSelected = activeCoin ? getCoinCode(activeCoin) === coinCode : false;
+                            const rateNum = getCoinPriceUSD(coin);
                             const isSingle = currencies.length === 1;
-                            const code = (coin.currency || coin.cid || '').toUpperCase();
-                            const badgeGlyph = code === 'SOL' ? '◎' : code === 'USDC' ? '$' : '₿';
-                            const badgeTone =
-                              code === 'SOL'
-                                ? 'bg-violet-500/20 border-violet-500/40 text-violet-300'
-                                : code === 'USDC'
-                                  ? 'bg-sky-500/20 border-sky-500/40 text-sky-300'
-                                  : 'bg-[#f7931a]/20 border-[#f7931a]/40 text-[#f7931a]';
+                            const accent = getCoinAccent(coinSymbol);
+                            const dueRaw =
+                              billingCycle === 'annual'
+                                ? selectedPlan.annualPriceCents * 12
+                                : selectedPlan.monthlyPriceCents;
+                            const coinQuote = computePlanQuote(dueRaw, selectedPlan.baseCurrency, coin, currencies);
 
                             return (
                               <button
-                                key={coin.cid || coin.currency}
+                                key={coinCode}
                                 type="button"
-                                onClick={() => setSelectedCoin(coin.currency || coin.cid)}
+                                onClick={() => setSelectedCoin(coinCode)}
                                 className={cn(
                                   'rounded-xl border transition-all',
                                   isSingle
@@ -1177,20 +1407,23 @@ export function UpgradeModal() {
                                     <div
                                       className={cn(
                                         'rounded-full border font-extrabold flex items-center justify-center shrink-0',
-                                        badgeTone,
+                                        accent.badgeTone,
                                         isSingle ? 'w-10 h-10 text-lg' : 'w-8 h-8 text-sm mb-1.5'
                                       )}
                                     >
-                                      {badgeGlyph}
+                                      {accent.glyph}
                                     </div>
                                   )}
                                   <div>
                                     <span className="text-sm font-bold text-white block">
-                                      {isSingle ? `${coin.name} (${coin.currency})` : coin.currency}
+                                      {isSingle ? `${coin.name} (${coinSymbol})` : coinSymbol}
+                                    </span>
+                                    <span className={cn('text-[11px] font-semibold block tabular-nums', accent.text)}>
+                                      {coinQuote.cryptoDisplay}
                                     </span>
                                     {rateNum > 0 ? (
-                                      <span className="text-[11px] text-gray-400 block tabular-nums">
-                                        ${rateNum.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD
+                                      <span className="text-[10px] text-gray-400 block tabular-nums">
+                                        1 {coinSymbol} = ${rateNum.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                       </span>
                                     ) : isSingle ? (
                                       <span className="text-[11px] text-gray-400 block">
@@ -1225,103 +1458,113 @@ export function UpgradeModal() {
                 </div>
 
                 {/* Right Column: Pricing Breakdown & Checkout Action */}
-                <div className="md:col-span-5 bg-[#16181c] border border-[#2f3336] rounded-2xl p-5 flex flex-col justify-between space-y-5">
-                  <div className="space-y-4">
-                    <div className="border-b border-[#2f3336] pb-3">
-                      <span className="text-xs text-[#71767b] font-medium uppercase tracking-wider">
-                        Selected Role Plan
-                      </span>
-                      <h3 className="text-xl font-extrabold text-white mt-0.5">
-                        {selectedPlan.name}
-                      </h3>
-                      <div className="flex items-baseline gap-1 mt-1 whitespace-nowrap">
-                        <span className="text-lg sm:text-xl font-extrabold tracking-tight tabular-nums whitespace-nowrap text-[#f7931a]">
-                          {formatSatsAsBTC(
-                            billingCycle === 'annual'
-                              ? selectedPlan.annualPriceCents
-                              : selectedPlan.monthlyPriceCents
-                          )}
-                        </span>
-                        <span className="text-xs text-[#71767b] shrink-0">/{billingCycle}</span>
-                      </div>
-                    </div>
-
-                    {/* Breakdown */}
-                    <div className="space-y-2 text-xs">
-                      <div className="flex justify-between text-gray-400">
-                        <span>Plan price</span>
-                        <span className="tabular-nums whitespace-nowrap">
-                          {formatSatsAsBTC(
-                            billingCycle === 'annual'
-                              ? selectedPlan.annualPriceCents * 12
-                              : selectedPlan.monthlyPriceCents
-                          )}
-                        </span>
-                      </div>
-                      <div className="flex justify-between font-bold text-white text-sm pt-2 border-t border-[#2f3336]">
-                        <span>Due today</span>
-                        <div className="text-right">
-                          <span className="text-[#f7931a] tabular-nums whitespace-nowrap block">
-                            {formatSatsAsBTC(
-                              billingCycle === 'annual'
-                                ? selectedPlan.annualPriceCents * 12
-                                : selectedPlan.monthlyPriceCents
-                            )}
+                {(() => {
+                  const monthlyQuote = computePlanQuote(
+                    billingCycle === 'annual'
+                      ? selectedPlan.annualPriceCents
+                      : selectedPlan.monthlyPriceCents,
+                    selectedPlan.baseCurrency,
+                    activeCoin,
+                    currencies
+                  );
+                  const dueQuote = computePlanQuote(
+                    billingCycle === 'annual'
+                      ? selectedPlan.annualPriceCents * 12
+                      : selectedPlan.monthlyPriceCents,
+                    selectedPlan.baseCurrency,
+                    activeCoin,
+                    currencies
+                  );
+                  return (
+                    <div className="md:col-span-5 bg-[#16181c] border border-[#2f3336] rounded-2xl p-5 flex flex-col justify-between space-y-5">
+                      <div className="space-y-4">
+                        <div className="border-b border-[#2f3336] pb-3">
+                          <span className="text-xs text-[#71767b] font-medium uppercase tracking-wider">
+                            Selected Role Plan
                           </span>
-                          {(() => {
-                            const btcCoin = currencies.find((c) => c.currency === 'BTC' || c.cid === 'BTC');
-                            const btcRate = parseFloat(btcCoin?.price_usd || btcCoin?.priceUsd || '0');
-                            const dueSats =
-                              billingCycle === 'annual'
-                                ? selectedPlan.annualPriceCents * 12
-                                : selectedPlan.monthlyPriceCents;
-                            if (btcRate <= 0 || dueSats <= 0) return null;
-                            const usd = (dueSats / 100_000_000) * btcRate;
-                            return (
-                              <span className="text-[11px] font-medium text-gray-400 tabular-nums block">
-                                ≈ ${usd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD
-                              </span>
-                            );
-                          })()}
+                          <h3 className="text-xl font-extrabold text-white mt-0.5">
+                            {selectedPlan.name}
+                          </h3>
+                          <div className="flex items-baseline gap-1 mt-1 whitespace-nowrap">
+                            <span
+                              className={cn(
+                                'text-lg sm:text-xl font-extrabold tracking-tight tabular-nums whitespace-nowrap',
+                                monthlyQuote.accentClass
+                              )}
+                            >
+                              {monthlyQuote.cryptoDisplay}
+                            </span>
+                            <span className="text-xs text-[#71767b] shrink-0">/month</span>
+                          </div>
                         </div>
+
+                        {/* Breakdown */}
+                        <div className="space-y-2 text-xs">
+                          <div className="flex justify-between text-gray-400">
+                            <span>Plan price</span>
+                            <span className="tabular-nums whitespace-nowrap">
+                              {dueQuote.cryptoDisplay}
+                            </span>
+                          </div>
+                          <div className="flex justify-between font-bold text-white text-sm pt-2 border-t border-[#2f3336]">
+                            <span>Due today</span>
+                            <div className="text-right">
+                              <span
+                                className={cn(
+                                  'tabular-nums whitespace-nowrap block',
+                                  dueQuote.accentClass
+                                )}
+                              >
+                                {dueQuote.cryptoDisplay}
+                              </span>
+                              {activeCoin && dueQuote.usdValue > 0 && (
+                                <span className="text-[11px] font-medium text-gray-400 tabular-nums block">
+                                  ≈ {dueQuote.usdDisplay}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                          <div className="text-[10px] text-[#71767b]">
+                            {activeCoin
+                              ? `Pay with ${getCoinSymbol(activeCoin)}${activeCoin.network ? ` (${activeCoin.network})` : ''} · On-chain white-label settlement`
+                              : 'Select an available currency from payment gateway'}
+                          </div>
+                        </div>
+
+                        {/* Error display */}
+                        {paymentError && (
+                          <div className="p-3 bg-red-950/40 border border-red-800 rounded-xl text-xs text-red-300">
+                            {paymentError}
+                          </div>
+                        )}
                       </div>
-                      <div className="text-[10px] text-[#71767b]">
-                        Pay with {selectedCoin} · On-chain white-label settlement
+
+                      {/* Submit Button */}
+                      <div className="space-y-3 pt-2">
+                        <button
+                          type="button"
+                          onClick={handleInitiatePayment}
+                          disabled={isSubmitting || !activeCoin || currencies.length === 0}
+                          className="w-full bg-white hover:bg-gray-200 text-black font-bold py-3.5 px-6 rounded-full text-sm transition-all disabled:opacity-60 flex items-center justify-center gap-2 shadow"
+                        >
+                          {isSubmitting ? (
+                            <>
+                              <Loader2 className="w-4 h-4 animate-spin" />
+                              <span>Generating Payment...</span>
+                            </>
+                          ) : (
+                            <span>Agree, Subscribe & Pay</span>
+                          )}
+                        </button>
+
+                        <p className="text-[10px] text-[#71767b] text-center leading-snug">
+                          By clicking Agree, Subscribe & Pay, you agree to our Terms. A direct
+                          cryptographic payment session will be generated.
+                        </p>
                       </div>
                     </div>
-
-                    {/* Error display */}
-                    {paymentError && (
-                      <div className="p-3 bg-red-950/40 border border-red-800 rounded-xl text-xs text-red-300">
-                        {paymentError}
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Submit Button */}
-                  <div className="space-y-3 pt-2">
-                    <button
-                      type="button"
-                      onClick={handleInitiatePayment}
-                      disabled={isSubmitting}
-                      className="w-full bg-white hover:bg-gray-200 text-black font-bold py-3.5 px-6 rounded-full text-sm transition-all disabled:opacity-60 flex items-center justify-center gap-2 shadow"
-                    >
-                      {isSubmitting ? (
-                        <>
-                          <Loader2 className="w-4 h-4 animate-spin" />
-                          <span>Generating Payment...</span>
-                        </>
-                      ) : (
-                        <span>Agree, Subscribe & Pay</span>
-                      )}
-                    </button>
-
-                    <p className="text-[10px] text-[#71767b] text-center leading-snug">
-                      By clicking Agree, Subscribe & Pay, you agree to our Terms. A direct
-                      cryptographic payment session will be generated.
-                    </p>
-                  </div>
-                </div>
+                  );
+                })()}
               </div>
               ) : (
                 /* ========================================================== */
@@ -1377,11 +1620,14 @@ export function UpgradeModal() {
                         <div className="text-xs text-gray-300">
                           Send equivalent of{' '}
                           <span className="font-bold text-cyan-400">
-                            {formatSatsAsBTC(
+                            {computePlanQuote(
                               billingCycle === 'annual'
                                 ? selectedPlan.annualPriceCents * 12
-                                : selectedPlan.monthlyPriceCents
-                            )}
+                                : selectedPlan.monthlyPriceCents,
+                              selectedPlan.baseCurrency,
+                              null,
+                              currencies
+                            ).usdDisplay}
                           </span>{' '}
                           in {activeManualWallet.coin}
                         </div>
@@ -1425,7 +1671,16 @@ export function UpgradeModal() {
                             Upload Payment Proof
                           </span>
                           <h3 className="text-base font-extrabold text-white">
-                            {selectedPlan.name} ({formatSatsAsBTC(billingCycle === 'annual' ? selectedPlan.annualPriceCents * 12 : selectedPlan.monthlyPriceCents)}/{billingCycle})
+                            {selectedPlan.name} (
+                            {computePlanQuote(
+                              billingCycle === 'annual'
+                                ? selectedPlan.annualPriceCents * 12
+                                : selectedPlan.monthlyPriceCents,
+                              selectedPlan.baseCurrency,
+                              null,
+                              currencies
+                            ).usdDisplay}
+                            /{billingCycle})
                           </h3>
                         </div>
                         <span
@@ -1680,7 +1935,7 @@ export function UpgradeModal() {
                       <span className="text-gray-400">Amount</span>
                       <div className="text-right tabular-nums">
                         <span className="font-bold text-white block">
-                          {paymentData?.crypto_amount} {paymentData?.coin || 'BTC'}
+                          {paymentData?.crypto_amount} {paymentData?.coin || ''}
                         </span>
                         {paymentData?.usd_amount && (
                           <span className="text-[11px] text-gray-400 block">
@@ -1699,7 +1954,7 @@ export function UpgradeModal() {
                       <div className="flex items-center justify-between">
                         <span className="text-gray-400">Overpaid</span>
                         <span className="font-semibold text-emerald-400 tabular-nums">
-                          +{paymentData?.overpaid_amount} {paymentData?.coin || 'BTC'}
+                          +{paymentData?.overpaid_amount} {paymentData?.coin || ''}
                         </span>
                       </div>
                     )}
@@ -1730,7 +1985,7 @@ export function UpgradeModal() {
                   <XCircle className="w-12 h-12 text-red-500 mx-auto" />
                   <h3 className="text-lg font-bold text-red-400">Payment Failed Verification</h3>
                   <p className="text-xs text-gray-400 max-w-sm mx-auto leading-relaxed">
-                    The unconfirmed mempool transaction failed to confirm on the Bitcoin blockchain
+                    The unconfirmed transaction failed to confirm on the blockchain
                     (dropped or replaced). Your provisional role access has been revoked.
                   </p>
                   <button
@@ -1911,99 +2166,103 @@ export function UpgradeModal() {
               )}
 
               {/* 7. Partial Payment Received (Amount kurang!) */}
-              {paymentScreen === 'partial' && paymentData && (
-                <div className="text-center space-y-5 max-w-md mx-auto">
-                  <div className="w-16 h-16 rounded-full bg-amber-500/20 border border-amber-500/40 flex items-center justify-center mx-auto">
-                    <Clock className="w-8 h-8 text-amber-400" />
-                  </div>
+              {paymentScreen === 'partial' &&
+                paymentData &&
+                (() => {
+                  const partialDecimals =
+                    paymentData.coin === 'USDC' ? 2 : paymentData.coin === 'SOL' ? 6 : 8;
+                  const remStr = (pendingRemaining || Math.max(0, required - received)).toFixed(
+                    partialDecimals
+                  );
+                  return (
+                    <div className="text-center space-y-5 max-w-md mx-auto">
+                      <div className="w-16 h-16 rounded-full bg-amber-500/20 border border-amber-500/40 flex items-center justify-center mx-auto">
+                        <Clock className="w-8 h-8 text-amber-400" />
+                      </div>
 
-                  <div>
-                    <h3 className="text-lg font-bold text-amber-400">Partial Payment Received</h3>
-                    <p className="text-xs text-gray-400 mt-1">
-                      We received {received.toFixed(8)} {paymentData.coin}. To complete your
-                      activation, please send the remaining amount:
-                    </p>
-                  </div>
+                      <div>
+                        <h3 className="text-lg font-bold text-amber-400">Partial Payment Received</h3>
+                        <p className="text-xs text-gray-400 mt-1">
+                          We received {received.toFixed(partialDecimals)} {paymentData.coin}. To
+                          complete your activation, please send the remaining amount:
+                        </p>
+                      </div>
 
-                  {/* Red highlight for remaining amount */}
-                  <div className="bg-[#16181c] border border-red-500/40 rounded-2xl p-4">
-                    <span className="text-[11px] text-red-400 font-semibold uppercase tracking-wider block mb-1">
-                      Remaining Amount Due
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        copyToClipboard(
-                          (pendingRemaining || required - received).toFixed(8),
-                          'amount'
-                        )
-                      }
-                      className="flex items-center justify-center gap-2 text-3xl font-extrabold text-red-400 hover:text-red-300 transition-colors mx-auto"
-                      title="Click to copy remaining amount"
-                    >
-                      <span>{(pendingRemaining || required - received).toFixed(8)}</span>
-                      <span className="text-lg text-white">{paymentData.coin}</span>
-                      {copiedAmount ? (
-                        <Check className="w-5 h-5 text-emerald-400" />
-                      ) : (
-                        <Copy className="w-4 h-4 opacity-60 hover:opacity-100" />
-                      )}
-                    </button>
-                    <span className="text-[10px] text-gray-500 mt-1 block">
-                      {copiedAmount ? 'Copied to clipboard!' : 'Click to copy remaining amount'}
-                    </span>
-                  </div>
-
-                  {/* Scannable QR for remainder */}
-                  {paymentData.wallet_hash && (
-                    <div className="mx-auto w-44 h-44 bg-white p-2.5 rounded-2xl shadow flex items-center justify-center">
-                      <QRCodeSVG
-                        value={
-                          paymentData.coin && paymentData.coin !== 'BTC'
-                            ? paymentData.qr_code || paymentData.wallet_hash
-                            : `bitcoin:${paymentData.wallet_hash}?amount=${(pendingRemaining || Math.max(0, required - received)).toFixed(8)}`
-                        }
-                        size={156}
-                      />
-                    </div>
-                  )}
-
-                  {/* Wallet Hash Address */}
-                  {paymentData.wallet_hash && (
-                    <div className="bg-[#16181c] border border-[#2f3336] rounded-xl p-3.5 text-left">
-                      <div className="flex items-center justify-between mb-1.5">
-                        <span className="flex items-center gap-1.5 text-xs text-gray-400">
-                          <Wallet className="w-4 h-4 text-[#1d9bf0]" /> Send remainder to this
-                          address
+                      {/* Red highlight for remaining amount */}
+                      <div className="bg-[#16181c] border border-red-500/40 rounded-2xl p-4">
+                        <span className="text-[11px] text-red-400 font-semibold uppercase tracking-wider block mb-1">
+                          Remaining Amount Due
                         </span>
                         <button
                           type="button"
-                          onClick={() => copyToClipboard(paymentData.wallet_hash || '', 'address')}
-                          className="text-xs bg-white/10 hover:bg-white/20 text-white px-2.5 py-1 rounded-md flex items-center gap-1 font-semibold transition-colors"
+                          onClick={() => copyToClipboard(remStr, 'amount')}
+                          className="flex items-center justify-center gap-2 text-3xl font-extrabold text-red-400 hover:text-red-300 transition-colors mx-auto"
+                          title="Click to copy remaining amount"
                         >
-                          {copiedAddress ? (
-                            <>
-                              <Check className="w-3.5 h-3.5 text-emerald-400" /> Copied
-                            </>
+                          <span>{remStr}</span>
+                          <span className="text-lg text-white">{paymentData.coin}</span>
+                          {copiedAmount ? (
+                            <Check className="w-5 h-5 text-emerald-400" />
                           ) : (
-                            <>
-                              <Copy className="w-3.5 h-3.5" /> Copy
-                            </>
+                            <Copy className="w-4 h-4 opacity-60 hover:opacity-100" />
                           )}
                         </button>
+                        <span className="text-[10px] text-gray-500 mt-1 block">
+                          {copiedAmount ? 'Copied to clipboard!' : 'Click to copy remaining amount'}
+                        </span>
                       </div>
-                      <code className="block text-xs font-mono break-all text-gray-200 select-all">
-                        {paymentData.wallet_hash}
-                      </code>
-                    </div>
-                  )}
 
-                  <div className="flex items-center justify-center gap-2 text-xs text-amber-400">
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Waiting for remaining payment...</span>
-                  </div>
-                </div>
-              )}
+                      {/* Scannable QR for remainder */}
+                      {paymentData.wallet_hash && (
+                        <div className="mx-auto w-44 h-44 bg-white p-2.5 rounded-2xl shadow flex items-center justify-center">
+                          <QRCodeSVG
+                            value={
+                              paymentData.coin && paymentData.coin !== 'BTC'
+                                ? paymentData.qr_code || paymentData.wallet_hash
+                                : `bitcoin:${paymentData.wallet_hash}?amount=${remStr}`
+                            }
+                            size={156}
+                          />
+                        </div>
+                      )}
+
+                      {/* Wallet Hash Address */}
+                      {paymentData.wallet_hash && (
+                        <div className="bg-[#16181c] border border-[#2f3336] rounded-xl p-3.5 text-left">
+                          <div className="flex items-center justify-between mb-1.5">
+                            <span className="flex items-center gap-1.5 text-xs text-gray-400">
+                              <Wallet className="w-4 h-4 text-[#1d9bf0]" /> Send remainder to this
+                              address
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => copyToClipboard(paymentData.wallet_hash || '', 'address')}
+                              className="text-xs bg-white/10 hover:bg-white/20 text-white px-2.5 py-1 rounded-md flex items-center gap-1 font-semibold transition-colors"
+                            >
+                              {copiedAddress ? (
+                                <>
+                                  <Check className="w-3.5 h-3.5 text-emerald-400" /> Copied
+                                </>
+                              ) : (
+                                <>
+                                  <Copy className="w-3.5 h-3.5" /> Copy
+                                </>
+                              )}
+                            </button>
+                          </div>
+                          <code className="block text-xs font-mono break-all text-gray-200 select-all">
+                            {paymentData.wallet_hash}
+                          </code>
+                        </div>
+                      )}
+
+                      <div className="flex items-center justify-center gap-2 text-xs text-amber-400">
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        <span>Waiting for remaining payment...</span>
+                      </div>
+                    </div>
+                  );
+                })()}
             </div>
           )}
 
@@ -2083,7 +2342,7 @@ export function UpgradeModal() {
                     <div className="flex justify-between">
                       <span className="text-gray-400">Amount & Coin</span>
                       <span className="font-bold text-cyan-400">
-                        {formatSatsAsBTC(activeManualProof.amount_cents || 0)} ·{' '}
+                        {formatUSD((activeManualProof.amount_cents || 0) / 100)} ·{' '}
                         {activeManualProof.coin}
                       </span>
                     </div>

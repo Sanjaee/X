@@ -125,11 +125,11 @@ func (r *PostgresRepository) ensureRBACSchema(ctx context.Context) {
 			('owner', 'Owner', 'Platform Owner with full governance and security oversight', TRUE, TRUE)
 		ON CONFLICT (key) DO NOTHING;`,
 		`INSERT INTO membership_plans (id, key, name, description, price_amount_cents, currency, billing_interval, is_active) VALUES
-			('free', 'free', 'Member', 'Free tier for standard community use', 0, 'BTC', 'monthly', TRUE),
-			('vip', 'vip', 'VIP Member', 'Enhanced posting limit, video uploads, and verified VIP badge', 1000, 'BTC', 'monthly', TRUE),
-			('mvp', 'mvp', 'MVP', 'Maximum limits, highest upload quota, and top tier benefits', 1000, 'BTC', 'monthly', TRUE),
-			('mod', 'mod', 'Moderator', 'Everything in MVP plus Moderator tools access and content management', 1000, 'BTC', 'monthly', TRUE),
-			('god', 'god', 'God', 'Everything in Moderator plus God Mode privileges and maximum platform limits', 1000, 'BTC', 'monthly', TRUE)
+			('free', 'free', 'Member', 'Free tier for standard community use', 0, 'USD', 'monthly', TRUE),
+			('vip', 'vip', 'VIP Member', 'Enhanced posting limit, video uploads, and verified VIP badge', 100, 'USD', 'monthly', TRUE),
+			('mvp', 'mvp', 'MVP', 'Maximum limits, highest upload quota, and top tier benefits', 100, 'USD', 'monthly', TRUE),
+			('mod', 'mod', 'Moderator', 'Everything in MVP plus Moderator tools access and content management', 100, 'USD', 'monthly', TRUE),
+			('god', 'god', 'God', 'Everything in Moderator plus God Mode privileges and maximum platform limits', 100, 'USD', 'monthly', TRUE)
 		ON CONFLICT (id) DO NOTHING;`,
 		`INSERT INTO membership_entitlements (plan_id, entitlement_key, limit_value, unit) VALUES
 			('free', 'posts_per_day', 2, 'count'),

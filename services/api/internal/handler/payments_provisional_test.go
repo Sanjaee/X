@@ -29,6 +29,17 @@ func setupProvisionalTestEnv(t *testing.T, webhookSecret string, invStatus *atom
 	t.Helper()
 	zacSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch {
+		case r.Method == http.MethodGet && r.URL.Path == "/v1/currencies":
+			if r.Header.Get("X-API-Key") == "" || r.Header.Get("X-API-Secret") == "" {
+				w.WriteHeader(http.StatusUnauthorized)
+				return
+			}
+			_, _ = w.Write([]byte(`{
+				"currencies": [
+					{"code":"BTC","cid":"BTC","currency":"BTC","chain":"bitcoin","name":"Bitcoin","decimals":8,"min_amount":"0.00000546","price_usd":"50000.00"}
+				],
+				"quote_currency":"USD"
+			}`))
 		case r.Method == http.MethodPost && r.URL.Path == "/v1/invoices":
 			var body map[string]any
 			_ = json.NewDecoder(r.Body).Decode(&body)
