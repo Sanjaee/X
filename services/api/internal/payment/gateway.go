@@ -27,6 +27,11 @@ import (
 // white-label multi-chain (BTC, SOL, USDC) payment gateway. API credentials
 // and webhook secrets are loaded from environment variables only and are never
 // returned to clients, logged, or surfaced in error messages.
+type cachedCurrencyEntry struct {
+	coins  []CryptoCurrency
+	expiry time.Time
+}
+
 type CryptoGateway struct {
 	apiKey        string
 	apiSecret     string
@@ -38,6 +43,7 @@ type CryptoGateway struct {
 	mu                sync.Mutex
 	cachedCoins       []CryptoCurrency
 	cachedCoinsExpiry time.Time
+	usdCache          map[string]cachedCurrencyEntry
 }
 
 // NewCryptoGateway builds the Zacrypt gateway client from config.
@@ -198,6 +204,7 @@ func (g *CryptoGateway) FetchCurrencies(ctx context.Context) ([]CryptoCurrency, 
 
 // FetchCurrenciesForUSD fetches live supported currencies calculated server-side
 // by Zacrypt for the requested USD amount (via GET /v1/currencies?amount_usd=...).
+// Successful responses are cached in a bounded map (max 128 keys) for 5 seconds.
 // When amountUSD is empty, it delegates to the cached FetchCurrencies call.
 func (g *CryptoGateway) FetchCurrenciesForUSD(ctx context.Context, amountUSD string) ([]CryptoCurrency, error) {
 	trimmed := strings.TrimSpace(amountUSD)
@@ -207,11 +214,48 @@ func (g *CryptoGateway) FetchCurrenciesForUSD(ctx context.Context, amountUSD str
 	if !g.IsConfigured() {
 		return nil, ErrGatewayUnavailable
 	}
+
+	now := time.Now()
+	g.mu.Lock()
+	if entry, ok := g.usdCache[trimmed]; ok && now.Before(entry.expiry) && len(entry.coins) > 0 {
+		out := make([]CryptoCurrency, len(entry.coins))
+		copy(out, entry.coins)
+		g.mu.Unlock()
+		return out, nil
+	}
+	g.mu.Unlock()
+
 	body, err := g.doJSON(ctx, http.MethodGet, "/v1/currencies?amount_usd="+url.QueryEscape(trimmed), nil, "")
 	if err != nil {
 		return nil, err
 	}
-	return g.parseCurrenciesResponse(body)
+	normalized, err := g.parseCurrenciesResponse(body)
+	if err != nil {
+		return nil, err
+	}
+
+	g.mu.Lock()
+	if g.usdCache == nil {
+		g.usdCache = make(map[string]cachedCurrencyEntry)
+	} else if len(g.usdCache) >= 128 {
+		for k, v := range g.usdCache {
+			if !now.Before(v.expiry) {
+				delete(g.usdCache, k)
+			}
+		}
+		if len(g.usdCache) >= 128 {
+			g.usdCache = make(map[string]cachedCurrencyEntry)
+		}
+	}
+	cp := make([]CryptoCurrency, len(normalized))
+	copy(cp, normalized)
+	g.usdCache[trimmed] = cachedCurrencyEntry{
+		coins:  cp,
+		expiry: time.Now().Add(5 * time.Second),
+	}
+	g.mu.Unlock()
+
+	return normalized, nil
 }
 
 func (g *CryptoGateway) parseCurrenciesResponse(body []byte) ([]CryptoCurrency, error) {

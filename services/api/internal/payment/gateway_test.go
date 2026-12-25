@@ -315,3 +315,41 @@ func TestFetchCurrenciesRequiresValidAPIKeyNoFallback(t *testing.T) {
 		t.Fatal("expected IsSupportedCurrency(BTC) to be false when /v1/currencies rejects API key")
 	}
 }
+
+func TestFetchCurrenciesForUSDCache(t *testing.T) {
+	calls := make(map[string]int)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		key := r.URL.Query().Get("amount_usd")
+		calls[key]++
+		_, _ = w.Write([]byte(`{
+			"quote_currency":"USD",
+			"quote_amount_usd":"` + key + `",
+			"currencies": [
+				{"code":"BTC","cid":"BTC","currency":"BTC","chain":"bitcoin","name":"Bitcoin","decimals":8,"price_usd":"50000.00","estimated_amount":"0.00002000","meets_minimum":true}
+			]
+		}`))
+	}))
+	defer srv.Close()
+
+	gw := NewCryptoGateway(&config.Config{
+		PaymentGatewayBaseURL:   srv.URL,
+		PaymentGatewayAPIKey:    "pk_test_abc",
+		PaymentGatewayAPISecret: "sk_test_xyz",
+	})
+
+	if _, err := gw.FetchCurrenciesForUSD(context.Background(), "1.00"); err != nil {
+		t.Fatalf("first fetch failed: %v", err)
+	}
+	if _, err := gw.FetchCurrenciesForUSD(context.Background(), "1.00"); err != nil {
+		t.Fatalf("second cached fetch failed: %v", err)
+	}
+	if calls["1.00"] != 1 {
+		t.Fatalf("expected 1 upstream call for cached amount_usd=1.00, got %d", calls["1.00"])
+	}
+	if _, err := gw.FetchCurrenciesForUSD(context.Background(), "9.60"); err != nil {
+		t.Fatalf("distinct amount fetch failed: %v", err)
+	}
+	if calls["9.60"] != 1 {
+		t.Fatalf("expected 1 upstream call for amount_usd=9.60, got %d", calls["9.60"])
+	}
+}

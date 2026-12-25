@@ -37,7 +37,7 @@ services:
       RATE_LIMIT_PER_MIN: 120
       DATABASE_URL: ${DATABASE_URL:?DATABASE_URL is required}
       REDIS_URL: ${REDIS_URL:?REDIS_URL is required}
-      RABBITMQ_URL: ${RABBITMQ_URL:?RABBITMQ_URL is required}
+      RABBITMQ_URL: ${RABBITMQ_URL:-}
       STORAGE_DIR: /app/data/uploads
       APP_URL: ${NEXT_PUBLIC_APP_URL:-http://localhost}
       NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:?NEXTAUTH_SECRET is required}
@@ -60,8 +60,12 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-      rabbitmq:
-        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/health/live >/dev/null || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
     security_opt:
       - no-new-privileges:true
     deploy:
@@ -100,6 +104,12 @@ services:
       INTERNAL_API_URL: http://api:8080/api/v1
     depends_on:
       - api
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/ >/dev/null || exit 1"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
     security_opt:
       - no-new-privileges:true
     deploy:
@@ -115,7 +125,7 @@ services:
   postgres:
     image: postgres:16-alpine
     container_name: x-postgres
-    command: postgres -c shared_buffers=192MB -c work_mem=4MB -c max_connections=80 -c effective_cache_size=512MB
+    command: postgres -c shared_buffers=256MB -c work_mem=4MB -c max_connections=100 -c effective_cache_size=768MB -c checkpoint_completion_target=0.9 -c random_page_cost=1.1
     environment:
       POSTGRES_USER: ${DB_USER:?DB_USER is required}
       POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
@@ -164,27 +174,6 @@ services:
           memory: 150M
         reservations:
           memory: 64M
-    restart: unless-stopped
-    networks:
-      - data_net
-
-  rabbitmq:
-    image: rabbitmq:3-alpine
-    container_name: x-rabbitmq
-    volumes:
-      - ./rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
-    healthcheck:
-      test: ["CMD-SHELL", "rabbitmq-diagnostics -q ping"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-      start_period: 25s
-    deploy:
-      resources:
-        limits:
-          memory: 250M
-        reservations:
-          memory: 96M
     restart: unless-stopped
     networks:
       - data_net
