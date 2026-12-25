@@ -295,8 +295,8 @@ func (g *CryptoGateway) parseCurrenciesResponse(body []byte) ([]CryptoCurrency, 
 			c.CID = c.Currency
 		}
 		if strings.TrimSpace(c.Code) == "" {
-			if c.Currency == "USDC" && strings.EqualFold(c.Chain, "solana") {
-				c.Code = "USDC_SOL"
+			if (c.Currency == "USDC" || c.Currency == "USDT") && strings.EqualFold(c.Chain, "solana") {
+				c.Code = c.Currency + "_SOL"
 			} else {
 				c.Code = c.Currency
 			}
@@ -344,6 +344,15 @@ func (g *CryptoGateway) ResolveCurrency(ctx context.Context, requested string) (
 		for i := range coins {
 			c := coins[i]
 			if strings.EqualFold(c.Currency, "USDC") || strings.EqualFold(c.Code, "USDC_SOL") {
+				selected := c
+				return &selected, coins, nil
+			}
+		}
+	}
+	if target == "USDT" || target == "USDT_SOL" {
+		for i := range coins {
+			c := coins[i]
+			if strings.EqualFold(c.Currency, "USDT") || strings.EqualFold(c.Code, "USDT_SOL") {
 				selected := c
 				return &selected, coins, nil
 			}
@@ -422,8 +431,10 @@ func (g *CryptoGateway) CreateInvoice(ctx context.Context, orderID uuid.UUID, pl
 	selectedChain := strings.ToLower(strings.TrimSpace(selected.Chain))
 	selectedAsset := strings.ToUpper(strings.TrimSpace(selected.Currency))
 	if selectedChain == "" {
-		if selectedAsset == "SOL" || selectedAsset == "USDC" {
+		if selectedAsset == "SOL" || selectedAsset == "USDC" || selectedAsset == "USDT" {
 			selectedChain = "solana"
+		} else if selectedAsset == "HYPE" {
+			selectedChain = "hyperevm"
 		} else {
 			selectedChain = "bitcoin"
 		}
@@ -472,8 +483,8 @@ func (g *CryptoGateway) CreateInvoice(ctx context.Context, orderID uuid.UUID, pl
 		usdVal = float64(cents) / 100.0
 	}
 
-	if selectedChain == "solana" {
-		return g.createSolanaInvoice(ctx, orderID, planName, *selected, usdStr, usdVal)
+	if selectedChain == "solana" || selectedChain == "hyperevm" {
+		return g.createSolanaInvoice(ctx, orderID, planName, selectedChain, *selected, usdStr, usdVal)
 	}
 	if selectedChain != "bitcoin" && selectedAsset != "BTC" {
 		return nil, errors.New("unsupported white-label chain: " + selectedChain)
@@ -579,7 +590,7 @@ func (g *CryptoGateway) CreateInvoice(ctx context.Context, orderID uuid.UUID, pl
 	}, nil
 }
 
-func (g *CryptoGateway) createSolanaInvoice(ctx context.Context, orderID uuid.UUID, planName string, selected CryptoCurrency, usdStr string, usdVal float64) (*CryptoInvoice, error) {
+func (g *CryptoGateway) createSolanaInvoice(ctx context.Context, orderID uuid.UUID, planName string, chain string, selected CryptoCurrency, usdStr string, usdVal float64) (*CryptoInvoice, error) {
 	asset := strings.ToUpper(strings.TrimSpace(selected.Currency))
 	if usdStr == "" {
 		usdStr = fmt.Sprintf("%.2f", math.Max(0.01, usdVal))
@@ -587,8 +598,8 @@ func (g *CryptoGateway) createSolanaInvoice(ctx context.Context, orderID uuid.UU
 
 	coinCode := selected.Code
 	if coinCode == "" {
-		if asset == "USDC" {
-			coinCode = "USDC_SOL"
+		if asset == "USDC" || asset == "USDT" {
+			coinCode = asset + "_SOL"
 		} else {
 			coinCode = asset
 		}
@@ -596,7 +607,7 @@ func (g *CryptoGateway) createSolanaInvoice(ctx context.Context, orderID uuid.UU
 	reqPayload := map[string]any{
 		"external_id": orderID.String(),
 		"code":        coinCode,
-		"chain":       "solana",
+		"chain":       chain,
 		"asset":       asset,
 		"amount_usd":  usdStr,
 		"mode":        "whitelabel",
@@ -636,9 +647,17 @@ func (g *CryptoGateway) createSolanaInvoice(ctx context.Context, orderID uuid.UU
 	if amt == "" {
 		return nil, errors.New("gateway solana invoice: calculated amount missing")
 	}
+	resChain := strings.ToLower(strings.TrimSpace(resp.Chain))
+	if resChain == "" {
+		resChain = chain
+	}
 	qr := resp.QR
 	if qr == "" {
-		qr = fmt.Sprintf("solana:%s?amount=%s", resp.ReceivingAddress, amt)
+		if resChain == "hyperevm" {
+			qr = fmt.Sprintf("ethereum:%s", resp.ReceivingAddress)
+		} else {
+			qr = fmt.Sprintf("solana:%s?amount=%s", resp.ReceivingAddress, amt)
+		}
 	}
 	status := strings.ToLower(resp.Status)
 	if status == "" {
@@ -655,7 +674,7 @@ func (g *CryptoGateway) createSolanaInvoice(ctx context.Context, orderID uuid.UU
 
 	return &CryptoInvoice{
 		TxnID:                 invID,
-		Chain:                 "solana",
+		Chain:                 resChain,
 		Amount:                amt,
 		PendingAmount:         amt,
 		WalletHash:            resp.ReceivingAddress,
@@ -729,10 +748,10 @@ func (g *CryptoGateway) GetOperation(ctx context.Context, invoiceID string) (*Cr
 		return nil, errors.New("gateway operation: missing status")
 	}
 
-	if strings.EqualFold(rec.Chain, "solana") || rec.ReceivingAddress != "" {
+	if strings.EqualFold(rec.Chain, "solana") || strings.EqualFold(rec.Chain, "hyperevm") || rec.ReceivingAddress != "" {
 		dec := rec.Decimals
 		if dec <= 0 {
-			if strings.EqualFold(rec.Asset, "USDC") {
+			if strings.EqualFold(rec.Asset, "USDC") || strings.EqualFold(rec.Asset, "USDT") {
 				dec = 6
 			} else {
 				dec = 9
@@ -754,8 +773,16 @@ func (g *CryptoGateway) GetOperation(ctx context.Context, invoiceID string) (*Cr
 		if asset == "" {
 			asset = "SOL"
 		}
+		opChain := strings.ToLower(strings.TrimSpace(rec.Chain))
+		if opChain == "" {
+			if asset == "HYPE" {
+				opChain = "hyperevm"
+			} else {
+				opChain = "solana"
+			}
+		}
 		return &CryptoOperation{
-			Chain:           "solana",
+			Chain:           opChain,
 			Status:          strings.ToLower(rec.Status),
 			Amount:          amt,
 			PendingAmount:   formatBaseUnits(remUnits, dec),

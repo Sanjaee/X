@@ -189,6 +189,22 @@ const getCoinAccent = (
       badgeTone: 'bg-sky-500/20 border-sky-500/40 text-sky-300',
     };
   }
+  if (s === 'USDT') {
+    return {
+      text: 'text-emerald-400',
+      pillActive: 'bg-emerald-500/15 border-emerald-400 text-white shadow-[0_0_12px_rgba(16,185,129,0.25)]',
+      glyph: '₮',
+      badgeTone: 'bg-emerald-500/20 border-emerald-500/40 text-emerald-300',
+    };
+  }
+  if (s === 'HYPE') {
+    return {
+      text: 'text-[#97FCE4]',
+      pillActive: 'bg-[#97FCE4]/15 border-[#97FCE4] text-white shadow-[0_0_12px_rgba(151,252,228,0.25)]',
+      glyph: 'H',
+      badgeTone: 'bg-[#97FCE4]/20 border-[#97FCE4]/40 text-[#97FCE4]',
+    };
+  }
   return {
     text: 'text-[#1d9bf0]',
     pillActive: 'bg-[#1d9bf0]/15 border-[#1d9bf0] text-white shadow-[0_0_12px_rgba(29,155,240,0.25)]',
@@ -250,7 +266,7 @@ const computePlanQuote = (
   }
 
   const rate = getCoinPriceUSD(coin);
-  if (symbol === 'USDC') {
+  if (symbol === 'USDC' || symbol === 'USDT') {
     const minAmt = parseFloat(coin.min_amount || '0.01') || 0.01;
     const val = Math.max(minAmt, usdValue);
     return {
@@ -1302,7 +1318,7 @@ export function UpgradeModal() {
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
                         <input
                           type="text"
-                          placeholder="Search cryptocurrency (BTC, SOL, USDC)..."
+                          placeholder="Search cryptocurrency (BTC, SOL, USDC, USDT, HYPE)..."
                           value={coinSearch}
                           onChange={(e) => setCoinSearch(e.target.value)}
                           className="w-full pl-9 pr-3 py-2 bg-[#16181c] border border-[#2f3336] rounded-xl text-xs text-white placeholder-gray-500 outline-none focus:border-[#1d9bf0]"
@@ -2159,7 +2175,7 @@ export function UpgradeModal() {
                 paymentData &&
                 (() => {
                   const partialDecimals =
-                    paymentData.coin === 'USDC' ? 2 : paymentData.coin === 'SOL' ? 6 : 8;
+                    paymentData.coin === 'USDC' || paymentData.coin === 'USDT' ? 2 : paymentData.coin === 'SOL' ? 6 : 8;
                   const remStr = (pendingRemaining || Math.max(0, required - received)).toFixed(
                     partialDecimals
                   );
