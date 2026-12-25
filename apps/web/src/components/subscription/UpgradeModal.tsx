@@ -45,6 +45,12 @@ interface CryptoCurrencyOption {
   priceUsd?: string;
   price_usd_numeric?: number;
   enabled?: boolean;
+  estimated_amount?: string;
+  estimated_units?: number;
+  quote_amount_usd?: string;
+  min_amount_usd?: string;
+  meets_minimum?: boolean;
+  quote_available?: boolean;
 }
 
 interface PaymentOrderStatus {
@@ -561,12 +567,26 @@ export function UpgradeModal() {
     };
   }, [isOpen, step, activeManualProof, updateUser]);
 
-  // Fetch live supported cryptocurrencies from payment gateway on every modal open
+  // Fetch live server-calculated crypto amounts from Zacrypt whenever configuring a plan
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || step !== 'configure' || !selectedPlan) return;
     let cancelled = false;
     setLoadingCoins(true);
-    apiRequest<{ currencies: CryptoCurrencyOption[] }>('/payments/currencies')
+    setPaymentError(null);
+
+    const dueRaw =
+      billingCycle === 'annual'
+        ? selectedPlan.annualPriceCents * 12
+        : selectedPlan.monthlyPriceCents;
+    const queryUSD =
+      selectedPlan.baseCurrency.toUpperCase() === 'USD' && dueRaw > 0
+        ? (dueRaw / 100).toFixed(2)
+        : '';
+    const endpoint = queryUSD
+      ? `/payments/currencies?amount_usd=${encodeURIComponent(queryUSD)}`
+      : '/payments/currencies';
+
+    apiRequest<{ currencies: CryptoCurrencyOption[] }>(endpoint)
       .then((res) => {
         if (cancelled) return;
         const list = res?.currencies || [];
@@ -574,10 +594,14 @@ export function UpgradeModal() {
         if (list.length > 0) {
           setSelectedCoin((prev) => {
             const p = prev.toUpperCase();
-            if (p && list.some((c) => getCoinCode(c) === p || getCoinSymbol(c) === p)) {
-              return prev;
+            const existing = p
+              ? list.find((c) => getCoinCode(c) === p || getCoinSymbol(c) === p)
+              : undefined;
+            if (existing && existing.meets_minimum !== false) {
+              return getCoinCode(existing);
             }
-            return getCoinCode(list[0]);
+            const firstEligible = list.find((c) => c.meets_minimum !== false) || list[0];
+            return getCoinCode(firstEligible);
           });
         } else {
           setSelectedCoin('');
@@ -596,7 +620,7 @@ export function UpgradeModal() {
     return () => {
       cancelled = true;
     };
-  }, [isOpen]);
+  }, [isOpen, step, selectedPlan, billingCycle]);
 
   // Real-time polling for payment status while in 'payment' step
   useEffect(() => {
@@ -972,61 +996,6 @@ export function UpgradeModal() {
                   Unlock exclusive role badges, styled display names, higher daily post quotas, and
                   enhanced media uploads.
                 </p>
-
-                {/* Dynamic Payment-Gateway Currency Selector */}
-                <div className="pt-2 flex flex-wrap items-center justify-center gap-2">
-                  {loadingCoins && currencies.length === 0 ? (
-                    <span className="inline-flex items-center gap-1.5 text-[11px] text-gray-400 bg-[#16181c] border border-[#2f3336] px-3 py-1.5 rounded-full">
-                      <Loader2 className="w-3.5 h-3.5 animate-spin text-[#1d9bf0]" />
-                      Loading currencies from payment gateway...
-                    </span>
-                  ) : currencies.length === 0 ? (
-                    <span className="inline-flex items-center gap-1.5 text-[11px] text-red-400 bg-red-500/10 border border-red-500/30 px-3 py-1.5 rounded-full">
-                      {paymentError || 'Payment gateway currencies unavailable'}
-                    </span>
-                  ) : (
-                    currencies.map((coin) => {
-                      const code = getCoinCode(coin);
-                      const symbol = getCoinSymbol(coin);
-                      const isCoinActive = activeCoin ? getCoinCode(activeCoin) === code : false;
-                      const accent = getCoinAccent(symbol);
-                      const priceUsd = getCoinPriceUSD(coin);
-
-                      return (
-                        <button
-                          key={code}
-                          type="button"
-                          onClick={() => setSelectedCoin(code)}
-                          className={cn(
-                            'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-bold transition-all',
-                            isCoinActive
-                              ? accent.pillActive
-                              : 'bg-[#16181c] border-[#2f3336] text-gray-300 hover:border-[#444a50] hover:text-white'
-                          )}
-                        >
-                          {coin.icon ? (
-                            <img src={coin.icon} alt={coin.name} className="w-4 h-4 object-contain rounded-full" />
-                          ) : (
-                            <span
-                              className={cn(
-                                'w-4 h-4 rounded-full border flex items-center justify-center text-[10px] font-extrabold',
-                                accent.badgeTone
-                              )}
-                            >
-                              {accent.glyph}
-                            </span>
-                          )}
-                          <span>{symbol}</span>
-                          {priceUsd > 0 && (
-                            <span className="text-[10px] font-normal text-gray-400 tabular-nums">
-                              ${priceUsd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                            </span>
-                          )}
-                        </button>
-                      );
-                    })
-                  )}
-                </div>
               </div>
 
               {/* Dynamic Role Plans Grid (Real Database Plans) */}
@@ -1085,22 +1054,21 @@ export function UpgradeModal() {
                             />
                           </div>
 
-                          {/* Price */}
+                          {/* Price (Pure USD on Tier Cards; converted to crypto at checkout) */}
                           <div className="my-3">
                             <div className="flex items-baseline gap-1 whitespace-nowrap">
-                              <span
-                                className={cn(
-                                  'text-base sm:text-lg font-extrabold tracking-tight tabular-nums whitespace-nowrap',
-                                  quote.accentClass
-                                )}
-                              >
-                                {quote.cryptoDisplay}
+                              <span className="text-2xl sm:text-3xl font-extrabold tracking-tight tabular-nums whitespace-nowrap text-white">
+                                {tier.baseCurrency === 'USD'
+                                  ? `$${((billingCycle === 'annual' ? tier.annualPriceCents : tier.monthlyPriceCents) / 100).toFixed(2)}`
+                                  : quote.cryptoDisplay}
                               </span>
-                              <span className="text-[11px] text-[#71767b] font-medium shrink-0">/month</span>
+                              <span className="text-[11px] text-[#71767b] font-medium shrink-0">
+                                {tier.baseCurrency === 'USD' ? 'USD /month' : '/month'}
+                              </span>
                             </div>
                             <p className="text-[11px] text-[#71767b] mt-0.5 tabular-nums">
-                              {activeCoin
-                                ? `${quote.usdValue > 0 ? `≈ ${quote.usdDisplay} · ` : ''}Billed ${billingCycle} via ${getCoinSymbol(activeCoin)}`
+                              {billingCycle === 'annual' && tier.baseCurrency === 'USD'
+                                ? `Billed annually ($${((tier.annualPriceCents * 12) / 100).toFixed(2)} USD/yr) via crypto`
                                 : `Billed ${billingCycle} via crypto`}
                             </p>
                           </div>
@@ -1380,18 +1348,23 @@ export function UpgradeModal() {
                                 ? selectedPlan.annualPriceCents * 12
                                 : selectedPlan.monthlyPriceCents;
                             const coinQuote = computePlanQuote(dueRaw, selectedPlan.baseCurrency, coin, currencies);
+                            const displayCrypto = coin.estimated_amount
+                              ? `${coin.estimated_amount} ${coinSymbol}`
+                              : coinQuote.cryptoDisplay;
+                            const belowMin = coin.meets_minimum === false;
 
                             return (
                               <button
                                 key={coinCode}
                                 type="button"
+                                disabled={belowMin}
                                 onClick={() => setSelectedCoin(coinCode)}
                                 className={cn(
-                                  'rounded-xl border transition-all',
+                                  'rounded-xl border transition-all disabled:opacity-50 disabled:cursor-not-allowed',
                                   isSingle
                                     ? 'flex items-center justify-between p-4 text-left'
                                     : 'flex flex-col items-center justify-center p-3 text-center',
-                                  isCoinSelected
+                                  isCoinSelected && !belowMin
                                     ? 'bg-[#1d9bf0]/15 border-[#1d9bf0] shadow-[0_0_12px_rgba(29,155,240,0.3)]'
                                     : 'bg-[#16181c] border-[#2f3336] hover:border-[#444a50]'
                                 )}
@@ -1419,9 +1392,13 @@ export function UpgradeModal() {
                                       {isSingle ? `${coin.name} (${coinSymbol})` : coinSymbol}
                                     </span>
                                     <span className={cn('text-[11px] font-semibold block tabular-nums', accent.text)}>
-                                      {coinQuote.cryptoDisplay}
+                                      {displayCrypto}
                                     </span>
-                                    {rateNum > 0 ? (
+                                    {belowMin && coin.min_amount_usd ? (
+                                      <span className="text-[10px] text-amber-400 block tabular-nums">
+                                        Min ${coin.min_amount_usd} USD
+                                      </span>
+                                    ) : rateNum > 0 ? (
                                       <span className="text-[10px] text-gray-400 block tabular-nums">
                                         1 {coinSymbol} = ${rateNum.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                       </span>
@@ -1475,6 +1452,13 @@ export function UpgradeModal() {
                     activeCoin,
                     currencies
                   );
+                  const estimatedCoinDisplay = activeCoin
+                    ? activeCoin.estimated_amount
+                      ? `${activeCoin.estimated_amount} ${getCoinSymbol(activeCoin)}`
+                      : dueQuote.cryptoDisplay
+                    : null;
+                  const coinBelowMin = activeCoin?.meets_minimum === false;
+
                   return (
                     <div className="md:col-span-5 bg-[#16181c] border border-[#2f3336] rounded-2xl p-5 flex flex-col justify-between space-y-5">
                       <div className="space-y-4">
@@ -1486,15 +1470,14 @@ export function UpgradeModal() {
                             {selectedPlan.name}
                           </h3>
                           <div className="flex items-baseline gap-1 mt-1 whitespace-nowrap">
-                            <span
-                              className={cn(
-                                'text-lg sm:text-xl font-extrabold tracking-tight tabular-nums whitespace-nowrap',
-                                monthlyQuote.accentClass
-                              )}
-                            >
-                              {monthlyQuote.cryptoDisplay}
+                            <span className="text-2xl font-extrabold tracking-tight tabular-nums whitespace-nowrap text-white">
+                              {selectedPlan.baseCurrency === 'USD'
+                                ? `$${((billingCycle === 'annual' ? selectedPlan.annualPriceCents : selectedPlan.monthlyPriceCents) / 100).toFixed(2)}`
+                                : monthlyQuote.cryptoDisplay}
                             </span>
-                            <span className="text-xs text-[#71767b] shrink-0">/month</span>
+                            <span className="text-xs text-[#71767b] shrink-0">
+                              {selectedPlan.baseCurrency === 'USD' ? 'USD /month' : '/month'}
+                            </span>
                           </div>
                         </div>
 
@@ -1503,30 +1486,30 @@ export function UpgradeModal() {
                           <div className="flex justify-between text-gray-400">
                             <span>Plan price</span>
                             <span className="tabular-nums whitespace-nowrap">
-                              {dueQuote.cryptoDisplay}
+                              {dueQuote.usdDisplay}
                             </span>
                           </div>
                           <div className="flex justify-between font-bold text-white text-sm pt-2 border-t border-[#2f3336]">
                             <span>Due today</span>
                             <div className="text-right">
-                              <span
-                                className={cn(
-                                  'tabular-nums whitespace-nowrap block',
-                                  dueQuote.accentClass
-                                )}
-                              >
-                                {dueQuote.cryptoDisplay}
+                              <span className="text-white tabular-nums whitespace-nowrap block">
+                                {dueQuote.usdDisplay}
                               </span>
-                              {activeCoin && dueQuote.usdValue > 0 && (
-                                <span className="text-[11px] font-medium text-gray-400 tabular-nums block">
-                                  ≈ {dueQuote.usdDisplay}
+                              {activeCoin && estimatedCoinDisplay && (
+                                <span
+                                  className={cn(
+                                    'text-[12px] font-bold tabular-nums block',
+                                    dueQuote.accentClass
+                                  )}
+                                >
+                                  ≈ {estimatedCoinDisplay}
                                 </span>
                               )}
                             </div>
                           </div>
                           <div className="text-[10px] text-[#71767b]">
                             {activeCoin
-                              ? `Pay with ${getCoinSymbol(activeCoin)}${activeCoin.network ? ` (${activeCoin.network})` : ''} · On-chain white-label settlement`
+                              ? `Pay with ${getCoinSymbol(activeCoin)}${activeCoin.network ? ` (${activeCoin.network})` : ''} · Calculated live by Zacrypt`
                               : 'Select an available currency from payment gateway'}
                           </div>
                         </div>
@@ -1544,7 +1527,13 @@ export function UpgradeModal() {
                         <button
                           type="button"
                           onClick={handleInitiatePayment}
-                          disabled={isSubmitting || !activeCoin || currencies.length === 0}
+                          disabled={
+                            isSubmitting ||
+                            loadingCoins ||
+                            !activeCoin ||
+                            coinBelowMin ||
+                            currencies.length === 0
+                          }
                           className="w-full bg-white hover:bg-gray-200 text-black font-bold py-3.5 px-6 rounded-full text-sm transition-all disabled:opacity-60 flex items-center justify-center gap-2 shadow"
                         >
                           {isSubmitting ? (
@@ -1558,8 +1547,8 @@ export function UpgradeModal() {
                         </button>
 
                         <p className="text-[10px] text-[#71767b] text-center leading-snug">
-                          By clicking Agree, Subscribe & Pay, you agree to our Terms. A direct
-                          cryptographic payment session will be generated.
+                          By clicking Agree, Subscribe & Pay, you agree to our Terms. Final crypto
+                          amount is locked on invoice creation.
                         </p>
                       </div>
                     </div>

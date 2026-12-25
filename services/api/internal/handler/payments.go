@@ -92,15 +92,25 @@ type CheckoutRequest struct {
 	CryptoCurrency string `json:"currency"`      // coin id from GET /payments/currencies
 }
 
-// GetCryptoCurrencies GET /payments/currencies — supported white-label currencies,
-// returned server-side from Zacrypt gateway config so secrets never reach the browser.
+// GetCryptoCurrencies GET /payments/currencies — supported white-label currencies
+// (and optional server-side USD -> crypto calculation via ?amount_usd=1.00),
+// returned from Zacrypt gateway so secrets never reach the browser.
 func (h *Handler) GetCryptoCurrencies(w http.ResponseWriter, r *http.Request) {
 	if h.gateway == nil || !h.gateway.IsConfigured() {
 		writeError(w, http.StatusServiceUnavailable, "payment gateway is not configured")
 		return
 	}
 
-	coins, err := h.gateway.FetchCurrencies(r.Context())
+	amountUSD := strings.TrimSpace(r.URL.Query().Get("amount_usd"))
+	if amountUSD != "" {
+		parsed, err := strconv.ParseFloat(amountUSD, 64)
+		if err != nil || math.IsNaN(parsed) || math.IsInf(parsed, 0) || parsed <= 0 {
+			writeError(w, http.StatusBadRequest, "amount_usd must be a positive decimal number")
+			return
+		}
+	}
+
+	coins, err := h.gateway.FetchCurrenciesForUSD(r.Context(), amountUSD)
 	if err != nil {
 		slog.Error("payments.fetch_currencies_failed", "error", err.Error())
 		msg := "Payment gateway currencies unavailable: " + err.Error()
@@ -111,10 +121,14 @@ func (h *Handler) GetCryptoCurrencies(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	w.Header().Set("Cache-Control", "no-store")
-	writeJSON(w, http.StatusOK, map[string]interface{}{
+	out := map[string]interface{}{
 		"currencies": coins,
-	})
+	}
+	if amountUSD != "" {
+		out["quote_amount_usd"] = amountUSD
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	writeJSON(w, http.StatusOK, out)
 }
 
 // CheckoutSubscription POST /subscriptions/checkout — creates a pending order

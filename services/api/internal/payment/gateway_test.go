@@ -29,6 +29,18 @@ func TestCreateWhiteLabelInvoice(t *testing.T) {
 			t.Fatalf("missing API key headers on %s %s", r.Method, r.URL.Path)
 		}
 		if r.Method == http.MethodGet && r.URL.Path == "/v1/currencies" {
+			if r.URL.Query().Get("amount_usd") == "1.00" {
+				_, _ = w.Write([]byte(`{
+					"quote_currency":"USD",
+					"quote_amount_usd":"1.00",
+					"currencies": [
+						{"code":"BTC","cid":"BTC","currency":"BTC","chain":"bitcoin","name":"Bitcoin","decimals":8,"min_amount":"0.00000546","price_usd":"49261.18","estimated_amount":"0.00002030","estimated_units":2030,"meets_minimum":true,"min_amount_usd":"0.27"},
+						{"code":"SOL","cid":"SOL","currency":"SOL","chain":"solana","name":"Solana","decimals":9,"min_amount":"0.000100000","price_usd":"61.28","estimated_amount":"0.016318538","estimated_units":16318538,"meets_minimum":true,"min_amount_usd":"0.01"},
+						{"code":"USDC_SOL","cid":"USDC","currency":"USDC","chain":"solana","name":"USD Coin (Solana)","decimals":6,"min_amount":"0.01","price_usd":"1.00","estimated_amount":"1.00","estimated_units":1000000,"meets_minimum":true,"min_amount_usd":"0.01"}
+					]
+				}`))
+				return
+			}
 			_, _ = w.Write([]byte(`{
 				"currencies": [
 					{"code":"BTC","cid":"BTC","currency":"BTC","chain":"bitcoin","name":"Bitcoin","decimals":8,"min_amount":"0.00000546","price_usd":"50000.00"},
@@ -43,6 +55,7 @@ func TestCreateWhiteLabelInvoice(t *testing.T) {
 			t.Fatalf("unexpected request %s %s", r.Method, r.URL.Path)
 		}
 		gotIdemKey = r.Header.Get("Idempotency-Key")
+		gotBody = nil
 		if err := json.NewDecoder(r.Body).Decode(&gotBody); err != nil {
 			t.Fatalf("decode body: %v", err)
 		}
@@ -92,12 +105,24 @@ func TestCreateWhiteLabelInvoice(t *testing.T) {
 		t.Fatalf("expected raw BIP21 URI in QRCode (without base64 prefix), got %q", inv.QRCode)
 	}
 
-	// 2. USD cents plan ($1.00 = 100 cents @ $50,000/BTC -> 0.00002000 BTC)
+	// 2. USD cents plan ($1.00 = 100 cents) sends amount_usd="1.00" (no manual amount) so gateway computes authoritatively
 	if _, err := gw.CreateInvoice(context.Background(), orderID, "VIP", 100, "BTC", "USD"); err != nil {
 		t.Fatalf("CreateInvoice(USD->BTC) failed: %v", err)
 	}
-	if gotBody["amount"] != "0.00002000" {
-		t.Fatalf("expected 0.00002000 BTC for $1.00 at $50,000/BTC, got %v", gotBody["amount"])
+	if gotBody["amount_usd"] != "1.00" {
+		t.Fatalf("expected amount_usd=1.00 for $1.00 plan, got %+v", gotBody)
+	}
+	if _, hasAmount := gotBody["amount"]; hasAmount {
+		t.Fatalf("expected no manual crypto amount field when sending amount_usd, got %+v", gotBody)
+	}
+
+	// 3. Calculate endpoint proxy: FetchCurrenciesForUSD("1.00")
+	calcCoins, err := gw.FetchCurrenciesForUSD(context.Background(), "1.00")
+	if err != nil || len(calcCoins) != 3 {
+		t.Fatalf("expected 3 calculated coins, got %+v err=%v", calcCoins, err)
+	}
+	if calcCoins[0].EstimatedAmount != "0.00002030" || calcCoins[0].MeetsMinimum == nil || !*calcCoins[0].MeetsMinimum {
+		t.Fatalf("unexpected BTC calculated coin: %+v", calcCoins[0])
 	}
 }
 
@@ -179,6 +204,7 @@ func TestFetchCurrenciesAndSolanaWhiteLabel(t *testing.T) {
 				"quote_currency":"USD"
 			}`))
 		case r.Method == http.MethodPost && r.URL.Path == "/v1/invoices":
+			gotBody = nil
 			_ = json.NewDecoder(r.Body).Decode(&gotBody)
 			w.WriteHeader(http.StatusCreated)
 			_, _ = w.Write([]byte(`{
@@ -233,8 +259,11 @@ func TestFetchCurrenciesAndSolanaWhiteLabel(t *testing.T) {
 	if gotBody["code"] != "SOL" || gotBody["chain"] != "solana" || gotBody["asset"] != "SOL" || gotBody["white_label"] != true {
 		t.Fatalf("unexpected SOL invoice request body: %+v", gotBody)
 	}
-	if gotBody["amount"] != "0.010000000" {
-		t.Fatalf("expected 0.010000000 SOL for $1.00 at $100/SOL, got %v", gotBody["amount"])
+	if gotBody["amount_usd"] != "1.00" {
+		t.Fatalf("expected amount_usd=1.00 for SOL invoice, got %+v", gotBody)
+	}
+	if _, hasAmt := gotBody["amount"]; hasAmt {
+		t.Fatalf("expected no manual SOL amount field when sending amount_usd, got %+v", gotBody)
 	}
 	if inv.Currency != "SOL" || inv.USDAmount != "0.50" || !strings.HasPrefix(inv.QRCode, "solana:") {
 		t.Fatalf("unexpected SOL invoice response: %+v", inv)
@@ -243,7 +272,7 @@ func TestFetchCurrenciesAndSolanaWhiteLabel(t *testing.T) {
 	if _, err := gw.CreateInvoice(context.Background(), orderID, "VIP", 100, "USDC_SOL", "USD"); err != nil {
 		t.Fatalf("CreateInvoice(USDC_SOL) failed: %v", err)
 	}
-	if gotBody["code"] != "USDC_SOL" || gotBody["asset"] != "USDC" || gotBody["amount"] != "1.00" {
+	if gotBody["code"] != "USDC_SOL" || gotBody["asset"] != "USDC" || gotBody["amount_usd"] != "1.00" {
 		t.Fatalf("unexpected USDC_SOL invoice request body: %+v", gotBody)
 	}
 
