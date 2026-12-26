@@ -3,8 +3,9 @@
 import React, { useRef, useEffect, useState, useCallback } from "react";
 import { useWindowVirtualizer } from "@tanstack/react-virtual";
 import { PostCard } from "@/components/feed/PostCard";
+import { PostCardSkeleton } from "@/components/skeletons/FeedSkeleton";
 import { Post } from "@/types";
-import { Loader2, RefreshCw, AlertCircle } from "lucide-react";
+import { RefreshCw, AlertCircle } from "lucide-react";
 
 interface VirtualizedFeedProps {
   posts: Post[];
@@ -165,7 +166,7 @@ export function VirtualizedFeed({
         {refetch && (
           <button
             onClick={() => refetch()}
-            className="flex items-center gap-2 bg-brand hover:bg-brand-hover text-white font-bold py-2 px-5 rounded-full text-[14px] transition-colors"
+            className="flex items-center gap-2 bg-[#eff3f4] hover:bg-[#d7dbdc] text-[#0f1419] font-bold py-2 px-5 rounded-full text-[14px] transition-colors"
           >
             <RefreshCw className="w-4 h-4" />
             <span>Retry</span>
@@ -231,15 +232,15 @@ export function VirtualizedFeed({
       </div>
 
       {/* Sentinel Trigger & Loading More Indicator */}
-      <div ref={sentinelRef} className="w-full py-4 flex justify-center items-center">
+      <div ref={sentinelRef} className="w-full">
         {isFetchingNextPage && (
-          <div className="flex items-center gap-2 text-brand text-[14px] font-medium">
-            <Loader2 className="w-5 h-5 animate-spin" />
-            <span>Loading more posts...</span>
+          <div className="flex flex-col">
+            <PostCardSkeleton />
+            <PostCardSkeleton />
           </div>
         )}
         {!hasNextPage && posts.length > 0 && !isFetchingNextPage && (
-          <p className="text-muted text-[13px] py-4 text-center">
+          <p className="text-muted text-[13px] py-6 text-center">
             You're all caught up!
           </p>
         )}

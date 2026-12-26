@@ -30,6 +30,8 @@ import { LeftNavRail } from "@/components/layout/LeftNavRail";
 import { RightSidebar } from "@/components/layout/RightSidebar";
 import { PostModal } from "@/components/composer/PostModal";
 import { PostCard } from "@/components/feed/PostCard";
+import { ComposerAvatar } from "@/components/composer/ComposerEditor";
+import { PostDetailBodySkeleton, PostListSkeleton } from "@/components/skeletons/OtherSkeletons";
 import { AuthModal } from "@/components/auth/AuthModal";
 import { User, Post, MediaObject } from "@/types";
 import { apiRequest } from "@/lib/api";
@@ -402,9 +404,7 @@ export default function PostDetailPage() {
           </header>
 
           {loading ? (
-            <div className="flex justify-center items-center p-16 text-brand">
-              <Loader2 className="w-8 h-8 animate-spin" />
-            </div>
+            <PostDetailBodySkeleton />
           ) : !post ? (
             <div className="text-center py-20 px-6">
               <h2 className="text-2xl font-bold mb-2">Post not found</h2>
@@ -420,13 +420,10 @@ export default function PostDetailPage() {
                     href={`/${post.author?.username || "user"}`}
                     className="flex items-center gap-3 group"
                   >
-                    <img
-                      src={
-                        post.author?.avatar_url ||
-                        "https://abs.twimg.com/sticky/default_profile_images/default_profile_400x400.png"
-                      }
-                      alt={post.author?.display_name || "User"}
-                      className="w-10 h-10 rounded-full object-cover border border-border"
+                    <ComposerAvatar
+                      src={post.author?.avatar_url}
+                      name={post.author?.display_name || post.author?.username}
+                      className="w-10 h-10 text-sm"
                     />
                     <div className="flex flex-col">
                       <div className="flex items-center gap-1 font-bold text-[15px] leading-5 group-hover:underline">
@@ -596,8 +593,8 @@ export default function PostDetailPage() {
                   </div>
                 )}
 
-                {/* Full Timestamp & Views */}
-                <div className="flex items-center gap-1 text-[15px] text-muted py-3 border-y border-border">
+                {/* Full Timestamp & Views (borderless like X) */}
+                <div className="flex items-center gap-1 text-[15px] text-muted pt-3 pb-1.5">
                   <span>{formatFullTimestamp(post.created_at)}</span>
                   <span>·</span>
                   <span className="font-bold text-foreground">
@@ -606,8 +603,8 @@ export default function PostDetailPage() {
                   <span>Views</span>
                 </div>
 
-                {/* Primary Action Bar with Icon & Counter Side-by-Side */}
-                <div className="flex items-center justify-between py-3 border-b border-border text-muted text-[13px] font-medium px-2">
+                {/* Primary Action Bar with Icon & Counter Side-by-Side (borderless like X) */}
+                <div className="flex items-center justify-between py-2 text-muted text-[13px] font-medium">
                   {/* Reply */}
                   <button
                     onClick={() => {
@@ -724,7 +721,7 @@ export default function PostDetailPage() {
                 </div>
 
                 {/* Sub-bar: Sort dropdown (Left) and Quotes link (Right) */}
-                <div className="flex items-center justify-between pt-3 text-[14px]">
+                <div className="flex items-center justify-between pt-1.5 text-[14px]">
                   {/* Left: Sort dropdown */}
                   <div className="relative">
                     <button
@@ -785,13 +782,10 @@ export default function PostDetailPage() {
                   {!isComposerActive ? (
                     /* Inactive State: Avatar + Placeholder + Reply button on right (No action icons) */
                     <div className="flex items-center gap-3">
-                      <img
-                        src={
-                          currentUser?.avatar_url ||
-                          "https://abs.twimg.com/sticky/default_profile_images/default_profile_400x400.png"
-                        }
-                        alt={currentUser?.display_name || "User"}
-                        className="w-10 h-10 rounded-full object-cover shrink-0 border border-border"
+                      <ComposerAvatar
+                        src={currentUser?.avatar_url}
+                        name={currentUser?.display_name || currentUser?.username}
+                        className="w-10 h-10 text-sm"
                       />
                       <div
                         onClick={() => setComposerFocused(true)}
@@ -801,7 +795,7 @@ export default function PostDetailPage() {
                       </div>
                       <button
                         disabled
-                        className="bg-brand/50 text-white/60 px-4 py-1.5 rounded-full font-bold text-[14px] cursor-not-allowed"
+                        className="bg-[#787a7a]/65 text-[#0f1419] px-4 py-1.5 rounded-full font-bold text-[14px] cursor-not-allowed"
                       >
                         Reply
                       </button>
@@ -812,17 +806,14 @@ export default function PostDetailPage() {
                       {/* Replying context banner */}
                       <div className="text-xs text-muted mb-2 ml-13">
                         <span>Replying to </span>
-                        <span className="text-brand font-medium">@{post.author?.username || "user"}</span>
+                        <span className="text-foreground font-medium">@{post.author?.username || "user"}</span>
                       </div>
 
                       <div className="flex gap-3 items-start">
-                        <img
-                          src={
-                            currentUser?.avatar_url ||
-                            "https://abs.twimg.com/sticky/default_profile_images/default_profile_400x400.png"
-                          }
-                          alt={currentUser?.display_name || "User"}
-                          className="w-10 h-10 rounded-full object-cover shrink-0 border border-border mt-1"
+                        <ComposerAvatar
+                          src={currentUser?.avatar_url}
+                          name={currentUser?.display_name || currentUser?.username}
+                          className="w-10 h-10 text-sm mt-1"
                         />
 
                         <div className="flex-1 min-w-0 flex flex-col">
@@ -869,7 +860,7 @@ export default function PostDetailPage() {
 
                           {/* Action Icons Toolbar & Reply Button Row */}
                           <div className="flex items-center justify-between pt-2 mt-1">
-                            <div className="flex items-center gap-0.5 text-brand">
+                            <div className="flex items-center gap-0.5 text-foreground/90">
                               {/* Validated file input */}
                               <input
                                 ref={fileInputRef}
@@ -882,7 +873,7 @@ export default function PostDetailPage() {
                               />
                               <label
                                 htmlFor="inline-reply-media"
-                                className="p-2 hover:bg-brand/10 rounded-full cursor-pointer transition-colors"
+                                className="p-2 hover:bg-subtle rounded-full cursor-pointer transition-colors"
                                 title="Media"
                               >
                                 <ImageIcon className="w-4 h-4" />
@@ -890,37 +881,37 @@ export default function PostDetailPage() {
 
                               <button
                                 type="button"
-                                className="p-2 hover:bg-brand/10 rounded-full transition-colors opacity-70 hover:opacity-100"
+                                className="p-2 hover:bg-subtle rounded-full transition-colors opacity-80 hover:opacity-100"
                                 title="GIF"
                               >
-                                <span className="text-[11px] font-black border border-brand rounded px-1 py-0.5 leading-none">
+                                <span className="text-[11px] font-black border border-current rounded px-1 py-0.5 leading-none">
                                   GIF
                                 </span>
                               </button>
                               <button
                                 type="button"
-                                className="p-2 hover:bg-brand/10 rounded-full transition-colors opacity-70 hover:opacity-100"
+                                className="p-2 hover:bg-subtle rounded-full transition-colors opacity-80 hover:opacity-100"
                                 title="Poll"
                               >
                                 <BarChart2 className="w-4 h-4" />
                               </button>
                               <button
                                 type="button"
-                                className="p-2 hover:bg-brand/10 rounded-full transition-colors opacity-70 hover:opacity-100"
+                                className="p-2 hover:bg-subtle rounded-full transition-colors opacity-80 hover:opacity-100"
                                 title="Emoji"
                               >
                                 <Smile className="w-4 h-4" />
                               </button>
                               <button
                                 type="button"
-                                className="p-2 hover:bg-brand/10 rounded-full transition-colors opacity-70 hover:opacity-100"
+                                className="p-2 hover:bg-subtle rounded-full transition-colors opacity-80 hover:opacity-100"
                                 title="Schedule"
                               >
                                 <Calendar className="w-4 h-4" />
                               </button>
                               <button
                                 type="button"
-                                className="p-2 hover:bg-brand/10 rounded-full transition-colors opacity-70 hover:opacity-100"
+                                className="p-2 hover:bg-subtle rounded-full transition-colors opacity-80 hover:opacity-100"
                                 title="Location"
                               >
                                 <MapPin className="w-4 h-4" />
@@ -933,8 +924,8 @@ export default function PostDetailPage() {
                               className={cn(
                                 "px-4 py-1.5 rounded-full font-bold text-[14px] transition-colors flex items-center gap-1.5",
                                 replyContent.trim() || stagedFiles.length > 0
-                                  ? "bg-brand text-white hover:bg-brand/90"
-                                  : "bg-brand/50 text-white/60 cursor-not-allowed"
+                                  ? "bg-[#eff3f4] text-[#0f1419] hover:bg-[#d7dbdc]"
+                                  : "bg-[#787a7a]/65 text-[#0f1419] cursor-not-allowed"
                               )}
                             >
                               {isSubmittingReply && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
@@ -951,9 +942,7 @@ export default function PostDetailPage() {
               {/* Descendant Replies Thread */}
               <div className="flex flex-col">
                 {loadingReplies ? (
-                  <div className="flex justify-center p-8 text-brand">
-                    <Loader2 className="w-6 h-6 animate-spin" />
-                  </div>
+                  <PostListSkeleton count={3} />
                 ) : replies.length === 0 ? (
                   currentUser ? (
                     <div className="p-8 text-center text-muted text-sm">
@@ -1071,9 +1060,7 @@ export default function PostDetailPage() {
 
               <div className="flex-1 overflow-y-auto">
                 {loadingQuotes ? (
-                  <div className="flex justify-center p-12 text-brand">
-                    <Loader2 className="w-6 h-6 animate-spin" />
-                  </div>
+                  <PostListSkeleton count={3} />
                 ) : quotePosts.length === 0 ? (
                   <div className="p-12 text-center text-muted">
                     No quote posts yet for this post.

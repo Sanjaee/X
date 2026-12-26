@@ -17,6 +17,7 @@ import { Post, User } from "@/types";
 import { UserNameWithRole } from "@/components/ui/UserNameWithRole";
 import { formatRelativeTime, formatNumber, cn } from "@/lib/utils";
 import { PostCard } from "@/components/feed/PostCard";
+import { PostListSkeleton } from "@/components/skeletons/OtherSkeletons";
 import { apiRequest } from "@/lib/api";
 
 interface MediaDetailSidebarProps {
@@ -296,7 +297,7 @@ export function MediaDetailSidebar({
             <button
               onClick={handleSendReply}
               disabled={!replyContent.trim() || isSubmittingReply}
-              className="bg-brand hover:bg-brand-hover text-white text-sm font-bold py-1.5 px-4 rounded-full disabled:opacity-50 transition-colors flex items-center gap-1.5"
+              className="bg-[#eff3f4] hover:bg-[#d7dbdc] text-[#0f1419] text-sm font-bold py-1.5 px-4 rounded-full disabled:opacity-50 transition-colors flex items-center gap-1.5"
             >
               {isSubmittingReply && <Loader2 className="w-4 h-4 animate-spin" />}
               <span>Reply</span>
@@ -308,9 +309,7 @@ export function MediaDetailSidebar({
       {/* 7. Conversation Thread / Replies List */}
       <div className="flex-1 divide-y divide-border">
         {isLoadingReplies ? (
-          <div className="p-8 flex items-center justify-center text-muted">
-            <Loader2 className="w-6 h-6 animate-spin text-brand" />
-          </div>
+          <PostListSkeleton count={3} />
         ) : replies.length === 0 ? (
           <div className="p-8 text-center text-muted text-sm">
             No replies yet. Be the first to reply!

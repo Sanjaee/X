@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net"
 	"os"
 	"regexp"
@@ -67,6 +68,7 @@ func NewPostgresRepository(dbURL string) (*PostgresRepository, error) {
 	repo.ensureSearchSchema(ctx)
 	repo.ensureRBACSchema(ctx)
 	repo.ensureOutboxSchema(ctx)
+	repo.ensureScheduledPostsSchema(ctx)
 
 	return repo, nil
 }
@@ -4302,6 +4304,321 @@ func (r *PostgresRepository) ReconcileCounters(ctx context.Context, dryRun bool,
 	}
 
 	return result, nil
+}
+
+// ==========================================
+// SCHEDULED POSTS
+// ==========================================
+
+func (r *PostgresRepository) ensureScheduledPostsSchema(ctx context.Context) {
+	stmts := []string{
+		`CREATE TABLE IF NOT EXISTS scheduled_posts (
+			id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+			author_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+			content TEXT NOT NULL DEFAULT '',
+			media_ids JSONB NOT NULL DEFAULT '[]'::jsonb,
+			inline_media JSONB NOT NULL DEFAULT '[]'::jsonb,
+			reply_to_id UUID NULL REFERENCES posts(id) ON DELETE SET NULL,
+			quote_post_id UUID NULL REFERENCES posts(id) ON DELETE SET NULL,
+			community_id UUID NULL,
+			community_slug TEXT NOT NULL DEFAULT '',
+			scheduled_at TIMESTAMPTZ NOT NULL,
+			status VARCHAR(20) NOT NULL DEFAULT 'pending',
+			published_post_id UUID NULL REFERENCES posts(id) ON DELETE SET NULL,
+			error_message TEXT NOT NULL DEFAULT '',
+			created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+			updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+		);`,
+		`CREATE INDEX IF NOT EXISTS idx_scheduled_posts_due ON scheduled_posts (scheduled_at ASC) WHERE status = 'pending';`,
+		`CREATE INDEX IF NOT EXISTS idx_scheduled_posts_author_status ON scheduled_posts (author_id, status, scheduled_at ASC);`,
+	}
+	for _, stmt := range stmts {
+		if _, err := r.db.ExecContext(ctx, stmt); err != nil {
+			slog.Warn("ensure_scheduled_posts_schema_error", "error", err.Error())
+		}
+	}
+}
+
+func scanScheduledPost(scanner interface {
+	Scan(dest ...interface{}) error
+}) (domain.ScheduledPost, error) {
+	var sp domain.ScheduledPost
+	var mediaIDsRaw, inlineMediaRaw []byte
+	var replyToID, quotePostID, communityID, publishedPostID uuid.NullUUID
+
+	err := scanner.Scan(
+		&sp.ID,
+		&sp.AuthorID,
+		&sp.Content,
+		&mediaIDsRaw,
+		&inlineMediaRaw,
+		&replyToID,
+		&quotePostID,
+		&communityID,
+		&sp.CommunitySlug,
+		&sp.ScheduledAt,
+		&sp.Status,
+		&publishedPostID,
+		&sp.ErrorMessage,
+		&sp.CreatedAt,
+		&sp.UpdatedAt,
+	)
+	if err != nil {
+		return sp, err
+	}
+
+	if replyToID.Valid {
+		v := replyToID.UUID
+		sp.ReplyToID = &v
+	}
+	if quotePostID.Valid {
+		v := quotePostID.UUID
+		sp.QuotePostID = &v
+	}
+	if communityID.Valid {
+		v := communityID.UUID
+		sp.CommunityID = &v
+	}
+	if publishedPostID.Valid {
+		v := publishedPostID.UUID
+		sp.PublishedPostID = &v
+	}
+
+	sp.MediaIDs = []uuid.UUID{}
+	if len(mediaIDsRaw) > 0 {
+		if err := json.Unmarshal(mediaIDsRaw, &sp.MediaIDs); err != nil {
+			sp.MediaIDs = []uuid.UUID{}
+		}
+	}
+	if sp.MediaIDs == nil {
+		sp.MediaIDs = []uuid.UUID{}
+	}
+
+	sp.InlineMedia = []domain.MediaObject{}
+	if len(inlineMediaRaw) > 0 {
+		if err := json.Unmarshal(inlineMediaRaw, &sp.InlineMedia); err != nil {
+			sp.InlineMedia = []domain.MediaObject{}
+		}
+	}
+	if sp.InlineMedia == nil {
+		sp.InlineMedia = []domain.MediaObject{}
+	}
+
+	sp.Media = []domain.MediaObject{}
+	return sp, nil
+}
+
+func (r *PostgresRepository) CreateScheduledPost(ctx context.Context, sp *domain.ScheduledPost) error {
+	if sp.ID == uuid.Nil {
+		sp.ID = uuid.New()
+	}
+	if sp.Status == "" {
+		sp.Status = "pending"
+	}
+	if sp.MediaIDs == nil {
+		sp.MediaIDs = []uuid.UUID{}
+	}
+	if sp.InlineMedia == nil {
+		sp.InlineMedia = []domain.MediaObject{}
+	}
+
+	mediaIDsJSON, err := json.Marshal(sp.MediaIDs)
+	if err != nil {
+		return err
+	}
+	inlineMediaJSON, err := json.Marshal(sp.InlineMedia)
+	if err != nil {
+		return err
+	}
+
+	query := `
+		INSERT INTO scheduled_posts (
+			id, author_id, content, media_ids, inline_media,
+			reply_to_id, quote_post_id, community_id, community_slug,
+			scheduled_at, status, error_message, created_at, updated_at
+		) VALUES (
+			$1, $2, $3, $4::jsonb, $5::jsonb,
+			$6, $7, $8, $9,
+			$10, $11, $12, NOW(), NOW()
+		)
+		RETURNING created_at, updated_at;
+	`
+	return r.db.QueryRowContext(
+		ctx,
+		query,
+		sp.ID,
+		sp.AuthorID,
+		sp.Content,
+		string(mediaIDsJSON),
+		string(inlineMediaJSON),
+		sp.ReplyToID,
+		sp.QuotePostID,
+		sp.CommunityID,
+		sp.CommunitySlug,
+		sp.ScheduledAt.UTC(),
+		sp.Status,
+		sp.ErrorMessage,
+	).Scan(&sp.CreatedAt, &sp.UpdatedAt)
+}
+
+func (r *PostgresRepository) GetScheduledPostByID(ctx context.Context, id, authorID uuid.UUID) (*domain.ScheduledPost, error) {
+	query := `
+		SELECT id, author_id, content, media_ids, inline_media,
+		       reply_to_id, quote_post_id, community_id, community_slug,
+		       scheduled_at, status, published_post_id, error_message, created_at, updated_at
+		FROM scheduled_posts
+		WHERE id = $1 AND author_id = $2;
+	`
+	sp, err := scanScheduledPost(r.db.QueryRowContext(ctx, query, id, authorID))
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, ErrNotFound
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &sp, nil
+}
+
+func (r *PostgresRepository) ListScheduledPostsByUser(ctx context.Context, authorID uuid.UUID, status string, limit int) ([]domain.ScheduledPost, error) {
+	if limit <= 0 || limit > 100 {
+		limit = 50
+	}
+	var (
+		rows *sql.Rows
+		err  error
+	)
+	if status != "" {
+		rows, err = r.db.QueryContext(ctx, `
+			SELECT id, author_id, content, media_ids, inline_media,
+			       reply_to_id, quote_post_id, community_id, community_slug,
+			       scheduled_at, status, published_post_id, error_message, created_at, updated_at
+			FROM scheduled_posts
+			WHERE author_id = $1 AND status = $2
+			ORDER BY scheduled_at ASC
+			LIMIT $3;
+		`, authorID, status, limit)
+	} else {
+		rows, err = r.db.QueryContext(ctx, `
+			SELECT id, author_id, content, media_ids, inline_media,
+			       reply_to_id, quote_post_id, community_id, community_slug,
+			       scheduled_at, status, published_post_id, error_message, created_at, updated_at
+			FROM scheduled_posts
+			WHERE author_id = $1
+			ORDER BY scheduled_at ASC
+			LIMIT $2;
+		`, authorID, limit)
+	}
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	out := make([]domain.ScheduledPost, 0)
+	for rows.Next() {
+		sp, err := scanScheduledPost(rows)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, sp)
+	}
+	return out, rows.Err()
+}
+
+func (r *PostgresRepository) UpdateScheduledPost(ctx context.Context, sp *domain.ScheduledPost) error {
+	query := `
+		UPDATE scheduled_posts
+		SET content = $3,
+		    scheduled_at = $4,
+		    updated_at = NOW()
+		WHERE id = $1 AND author_id = $2 AND status = 'pending'
+		RETURNING updated_at;
+	`
+	err := r.db.QueryRowContext(ctx, query, sp.ID, sp.AuthorID, sp.Content, sp.ScheduledAt.UTC()).Scan(&sp.UpdatedAt)
+	if errors.Is(err, sql.ErrNoRows) {
+		return ErrNotFound
+	}
+	return err
+}
+
+func (r *PostgresRepository) DeleteScheduledPost(ctx context.Context, id, authorID uuid.UUID) error {
+	res, err := r.db.ExecContext(ctx, `
+		DELETE FROM scheduled_posts
+		WHERE id = $1 AND author_id = $2 AND status IN ('pending', 'failed', 'canceled');
+	`, id, authorID)
+	if err != nil {
+		return err
+	}
+	affected, _ := res.RowsAffected()
+	if affected == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
+func (r *PostgresRepository) ClaimDueScheduledPosts(ctx context.Context, limit int) ([]domain.ScheduledPost, error) {
+	if limit <= 0 || limit > 100 {
+		limit = 20
+	}
+	query := `
+		WITH due AS (
+			SELECT id
+			FROM scheduled_posts
+			WHERE (status = 'pending' AND scheduled_at <= NOW())
+			   OR (status = 'publishing' AND updated_at <= NOW() - INTERVAL '5 minutes')
+			ORDER BY scheduled_at ASC
+			LIMIT $1
+			FOR UPDATE SKIP LOCKED
+		)
+		UPDATE scheduled_posts sp
+		SET status = 'publishing',
+		    updated_at = NOW()
+		FROM due
+		WHERE sp.id = due.id
+		RETURNING sp.id, sp.author_id, sp.content, sp.media_ids, sp.inline_media,
+		          sp.reply_to_id, sp.quote_post_id, sp.community_id, sp.community_slug,
+		          sp.scheduled_at, sp.status, sp.published_post_id, sp.error_message, sp.created_at, sp.updated_at;
+	`
+	rows, err := r.db.QueryContext(ctx, query, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	out := make([]domain.ScheduledPost, 0)
+	for rows.Next() {
+		sp, err := scanScheduledPost(rows)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, sp)
+	}
+	return out, rows.Err()
+}
+
+func (r *PostgresRepository) MarkScheduledPostPublished(ctx context.Context, id, publishedPostID uuid.UUID) error {
+	_, err := r.db.ExecContext(ctx, `
+		UPDATE scheduled_posts
+		SET status = 'published',
+		    published_post_id = $2,
+		    error_message = '',
+		    updated_at = NOW()
+		WHERE id = $1;
+	`, id, publishedPostID)
+	return err
+}
+
+func (r *PostgresRepository) MarkScheduledPostFailed(ctx context.Context, id uuid.UUID, errMsg string) error {
+	if len(errMsg) > 500 {
+		errMsg = errMsg[:500]
+	}
+	_, err := r.db.ExecContext(ctx, `
+		UPDATE scheduled_posts
+		SET status = 'failed',
+		    error_message = $2,
+		    updated_at = NOW()
+		WHERE id = $1;
+	`, id, errMsg)
+	return err
 }
 
 

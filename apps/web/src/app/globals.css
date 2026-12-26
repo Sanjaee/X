@@ -62,10 +62,12 @@ body {
   text-shadow: 2px 2px 5px #ff4500;
   font-weight: 900;
   background-image: url("/god.gif");
-  background-color: #0a0a0a;
-  line-height: 1.25;
-  padding: 0 3px;
-  border-radius: 3px;
+  background-color: transparent;
+  background-position: center;
+  background-size: auto 100%;
+  background-repeat: repeat-x;
+  line-height: 1;
+  padding: 0;
   display: inline-block;
 }
 
@@ -75,7 +77,7 @@ body {
   font-weight: 800;
   font-family: Roboto, Arial, sans-serif;
   font-size: 0.92em;
-  line-height: 1.25;
+  line-height: 1;
 }
 
 .admin_name {
@@ -83,11 +85,13 @@ body {
   font-weight: 800;
   font-family: Roboto, Arial, sans-serif;
   background-image: url("/admin.gif");
+  background-position: center;
+  background-size: auto 100%;
+  background-repeat: repeat-x;
   text-shadow: 2px 2px 6px #d035c9;
-  background-color: #0a0a0a;
-  line-height: 1.25;
-  padding: 0 3px;
-  border-radius: 3px;
+  background-color: transparent;
+  line-height: 1;
+  padding: 0;
   display: inline-block;
 }
 .admin_badge::before {
@@ -96,7 +100,7 @@ body {
   font-weight: 800;
   font-family: Roboto, Arial, sans-serif;
   font-size: 0.92em;
-  line-height: 1.25;
+  line-height: 1;
 }
 
 .mod_name {
@@ -104,10 +108,12 @@ body {
   font-weight: 900;
   text-shadow: 0px 0px 5px #c61aff;
   background-image: url("/god.gif");
-  background-color: #0a0a0a;
-  line-height: 1.25;
-  padding: 0 3px;
-  border-radius: 3px;
+  background-position: center;
+  background-size: auto 100%;
+  background-repeat: repeat-x;
+  background-color: transparent;
+  line-height: 1;
+  padding: 0;
   display: inline-block;
 }
 
@@ -117,7 +123,7 @@ body {
   font-weight: 800;
   font-family: Roboto, Arial, sans-serif;
   font-size: 0.92em;
-  line-height: 1.25;
+  line-height: 1;
 }
 
 .mvp_name {
@@ -125,10 +131,12 @@ body {
   text-shadow: 2px 2px 6px #ffffff;
   font-weight: 900;
   background-image: url("/mvp.gif");
-  background-color: #0a0a0a;
-  line-height: 1.25;
-  padding: 0 3px;
-  border-radius: 3px;
+  background-position: center;
+  background-size: auto 100%;
+  background-repeat: repeat-x;
+  background-color: transparent;
+  line-height: 1;
+  padding: 0;
   display: inline-block;
 }
 .mvp_badge::before {
@@ -140,7 +148,7 @@ body {
   -webkit-font-smoothing: antialiased;
   display: inline-block;
   font-size: 0.9em;
-  line-height: 1.25;
+  line-height: 1;
   margin-right: 2px;
 }
 
@@ -149,10 +157,12 @@ body {
   text-shadow: 2px 2px 6px #b30000;
   font-weight: 900;
   background-image: url("/god.gif");
-  background-color: #0a0a0a;
-  line-height: 1.25;
-  padding: 0 3px;
-  border-radius: 3px;
+  background-position: center;
+  background-size: auto 100%;
+  background-repeat: repeat-x;
+  background-color: transparent;
+  line-height: 1;
+  padding: 0;
   display: inline-block;
 }
 .god_badge::before {
@@ -164,7 +174,7 @@ body {
   -webkit-font-smoothing: antialiased;
   display: inline-block;
   font-size: 0.9em;
-  line-height: 1.25;
+  line-height: 1;
   margin-right: 2px;
 }
 
@@ -172,10 +182,12 @@ body {
   color: #0c0;
   font-weight: 900;
   background-image: url("/cze5wHs.png");
-  background-color: #0a0a0a;
-  line-height: 1.25;
-  padding: 0 3px;
-  border-radius: 3px;
+  background-position: center;
+  background-size: auto 100%;
+  background-repeat: repeat-x;
+  background-color: transparent;
+  line-height: 1;
+  padding: 0;
   display: inline-block;
 }
 .vip_badge::before {
@@ -186,7 +198,8 @@ body {
 .member_name {
   color: white;
   font-weight: 900;
-  line-height: 1.25;
+  line-height: 1;
+  padding: 0;
   display: inline-block;
 }
 .member_badge::before {
@@ -237,4 +250,93 @@ body {
 }
 ::-webkit-scrollbar-thumb:hover {
   background: #1d9bf0;
+}
+
+/* Safe area helper for notched mobile devices */
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Mobile X-style scroll-reactive top bar & floating new-posts pill */
+@media (max-width: 639px) {
+  main > header.sticky {
+    transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease;
+    will-change: transform;
+  }
+
+  html[data-mobile-chrome="hidden"] main > header.sticky {
+    transform: translateY(-105%);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  html[data-mobile-chrome="visible"] main > header.sticky {
+    transform: translateY(0);
+    opacity: 1;
+  }
+
+  .x-new-posts-pill {
+    transition: top 280ms cubic-bezier(0.22, 1, 0.36, 1), transform 150ms ease, opacity 200ms ease;
+  }
+
+  html[data-mobile-chrome="hidden"] .x-new-posts-pill {
+    top: 14px;
+  }
+
+  html[data-mobile-chat-open="true"] .x-mobile-bottom-chrome {
+    display: none !important;
+  }
+
+  html[data-mobile-chat-open="true"] body {
+    overflow: hidden;
+  }
+}
+
+@keyframes xSheetSlideUp {
+  from {
+    transform: translateY(36px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.x-sheet-slide-up {
+  animation: xSheetSlideUp 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+button, a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (hover: none) {
+  .hover\:bg-subtle:hover,
+  .hover\:bg-subtle\/50:hover,
+  .hover\:bg-subtle\/30:hover {
+    background-color: transparent !important;
+  }
+}
+
+/* Strictly scoped to /admin/* console — matches Zacrypt (payment-gateway) dark slate dashboard */
+.admin-theme {
+  --background: #090b10;
+  --foreground: #f8fafc;
+  --card: #11151d;
+  --border: #232a36;
+  --muted: #94a3b8;
+  --hover-subtle: #171c26;
+
+  --adm-bg: #090b10;
+  --adm-surface: #11151d;
+  --adm-surface-muted: #171c26;
+  --adm-border: #232a36;
+  --adm-fg: #f8fafc;
+  --adm-fg-muted: #94a3b8;
+  --adm-accent: #f7931a;
+
+  background-color: #090b10;
+  color: #f8fafc;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
 }

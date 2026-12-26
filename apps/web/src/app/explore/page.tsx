@@ -79,9 +79,10 @@ export default function ExplorePage() {
             <div className="flex w-full h-[53px]">
               {(["for_you", "trending", "news", "sports"] as const).map((tab) => (
                 <button
+                  type="button"
                   key={tab}
                   onClick={() => setActiveTab(tab)}
-                  className="flex-1 flex justify-center items-center hover:bg-subtle transition-colors relative capitalize text-[15px]"
+                  className="flex-1 flex justify-center items-center sm:hover:bg-subtle focus:outline-none transition-colors relative capitalize text-[15px]"
                 >
                   <span
                     className={cn(
@@ -91,7 +92,7 @@ export default function ExplorePage() {
                   >
                     {tab.replace("_", " ")}
                     {activeTab === tab && (
-                      <div className="absolute bottom-0 left-0 right-0 h-1 bg-brand rounded-full" />
+                      <div className="absolute bottom-0 left-0 right-0 h-[3px] bg-foreground rounded-full" />
                     )}
                   </span>
                 </button>

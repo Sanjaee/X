@@ -7,10 +7,9 @@ export interface AdminContextType {
   currentUser: User | null;
   isOwner: boolean;
   showStatus: (type: "success" | "error", text: string) => void;
-  refreshTrigger: number;
-  triggerRefresh: () => void;
+  refreshAll: () => void;
+  isRefreshing: boolean;
   pendingManualCount: number;
-  refreshPendingCount: () => Promise<void>;
 }
 
 const AdminContext = createContext<AdminContextType | null>(null);

@@ -32,11 +32,34 @@ export function getStoredToken(): string | null {
   return null;
 }
 
+const R2_DEV_MEDIA_RE = /^https?:\/\/[^/]+\.r2\.dev\/media\/([^/?#]+)$/i;
+
+export function normalizeMediaUrl(url: string): string {
+  const m = url.match(R2_DEV_MEDIA_RE);
+  return m ? `/uploads/${m[1]}` : url;
+}
+
+function normalizePayloadMedia<T>(value: T): T {
+  if (typeof value === "string") {
+    return normalizeMediaUrl(value) as unknown as T;
+  }
+  if (Array.isArray(value)) {
+    return value.map((item) => normalizePayloadMedia(item)) as unknown as T;
+  }
+  if (value && typeof value === "object") {
+    const obj = value as Record<string, unknown>;
+    for (const k of Object.keys(obj)) {
+      obj[k] = normalizePayloadMedia(obj[k]);
+    }
+  }
+  return value;
+}
+
 export function getStoredUser(): any | null {
   if (typeof window !== "undefined") {
     try {
       const data = localStorage.getItem("x_session_user");
-      return data ? JSON.parse(data) : null;
+      return data ? normalizePayloadMedia(JSON.parse(data)) : null;
     } catch {
       return null;
     }
@@ -47,7 +70,7 @@ export function getStoredUser(): any | null {
 export function setStoredUser(user: any | null) {
   if (typeof window !== "undefined") {
     if (user) {
-      localStorage.setItem("x_session_user", JSON.stringify(user));
+      localStorage.setItem("x_session_user", JSON.stringify(normalizePayloadMedia(user)));
     } else {
       localStorage.removeItem("x_session_user");
     }
@@ -114,7 +137,7 @@ export async function apiRequest<T = any>(
     throw new Error(data.error || `HTTP ${res.status}`);
   }
 
-  return data as T;
+  return normalizePayloadMedia(data) as T;
 }
 
 let inFlightSessionRefresh: Promise<{ session_token?: string; user?: any } | null> | null = null;

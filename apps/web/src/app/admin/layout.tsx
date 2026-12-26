@@ -3,147 +3,136 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, CheckCircle2, Loader2, Lock, X } from "lucide-react";
-import { User } from "@/types";
+import { useIsFetching, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Lock } from "lucide-react";
 import { apiRequest } from "@/lib/api";
-import { cn } from "@/lib/utils";
-import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
-import { AdminSidebar } from "@/components/admin/AdminSidebar";
-import { AdminSiteHeader } from "@/components/admin/AdminSiteHeader";
+import {
+  adminKeys,
+  fetchAdminManualPayments,
+  isOwnerAccount,
+} from "@/lib/admin-queries";
+import type { User } from "@/types";
 import { AdminContextProvider } from "@/components/admin/AdminContext";
+import { AdminShell } from "@/components/admin/AdminShell";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { AdminCardsSkeleton, Skeleton } from "@/components/ui/skeleton";
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
-  const [currentUser, setCurrentUser] = useState<User | null>(null);
-  const [authStatus, setAuthStatus] = useState<"checking" | "authorized" | "denied">("checking");
-  const [denialReason, setDenialReason] = useState("");
-  const [statusMsg, setStatusMsg] = useState<{ type: "success" | "error"; text: string } | null>(null);
-  const [pendingManualCount, setPendingManualCount] = useState(0);
-  const [refreshTrigger, setRefreshTrigger] = useState(0);
-  const [isRefreshing, setIsRefreshing] = useState(false);
+  const queryClient = useQueryClient();
+  const isFetchingAdmin = useIsFetching({ queryKey: adminKeys.all });
+  const [statusMsg, setStatusMsg] = useState<{ type: "success" | "error"; text: string } | null>(
+    null
+  );
 
   const showStatus = useCallback((type: "success" | "error", text: string) => {
     setStatusMsg({ type, text });
-    setTimeout(() => setStatusMsg(null), 5000);
+    window.setTimeout(() => setStatusMsg(null), 5000);
   }, []);
 
-  const refreshPendingCount = useCallback(async () => {
-    try {
-      const res = await apiRequest<{ manual_payments: any[] }>(
-        "/admin/manual-payments?status=pending&limit=50"
-      );
-      setPendingManualCount((res.manual_payments || []).length);
-    } catch {}
-  }, []);
+  const {
+    data: currentUser = null,
+    isLoading: checkingAuth,
+    isError: authError,
+  } = useQuery({
+    queryKey: adminKeys.me(),
+    queryFn: () => apiRequest<User>("/me"),
+    retry: false,
+    staleTime: 60_000,
+  });
 
+  const isOwner = isOwnerAccount(currentUser);
+
+  const { data: pendingPayments = [] } = useQuery({
+    queryKey: adminKeys.manualPayments("pending"),
+    queryFn: () => fetchAdminManualPayments("pending"),
+    enabled: isOwner,
+    staleTime: 15_000,
+    refetchInterval: 30_000,
+    refetchIntervalInBackground: false,
+  });
+
+  // Redirect unauthorized visitors cleanly
   useEffect(() => {
-    let active = true;
-    (async () => {
-      try {
-        const me = await apiRequest<User>("/me");
-        if (!active) return;
-        setCurrentUser(me);
+    if (!checkingAuth && (authError || !isOwner)) {
+      const timer = window.setTimeout(() => router.replace("/"), 1500);
+      return () => window.clearTimeout(timer);
+    }
+  }, [checkingAuth, authError, isOwner, router]);
 
-        const isVerifiedOwner =
-          me?.is_owner ||
-          me?.role === "owner" ||
-          me?.email?.toLowerCase() === "afrizaahmad18@gmail.com";
-
-        if (!isVerifiedOwner) {
-          setAuthStatus("denied");
-          setDenialReason(
-            "Access Denied: Only verified Platform Owners are authorized to access this panel."
-          );
-          setTimeout(() => router.replace("/"), 1500);
-          return;
-        }
-
-        setAuthStatus("authorized");
-        refreshPendingCount();
-      } catch {
-        if (!active) return;
-        setAuthStatus("denied");
-        setDenialReason("Authentication Required: Please sign in with an authorized Platform Owner account.");
-        setTimeout(() => router.replace("/"), 1500);
-      }
-    })();
-    return () => {
-      active = false;
-    };
-  }, [router, refreshPendingCount]);
-
-  // Keep sidebar pending badge synced via WebSocket + light background polling
+  // Event-driven cache invalidation from WebSocket (no aggressive setInterval)
   useEffect(() => {
-    if (authStatus !== "authorized") return;
-
-    const onSync = () => {
-      refreshPendingCount();
+    if (!isOwner) return;
+    const onQueueSync = () => {
+      void queryClient.invalidateQueries({ queryKey: ["admin", "manual-payments"] });
     };
     const onNotif = (e: Event) => {
       const detail = (e as CustomEvent).detail;
       if (!detail || detail.type === "manual_payment_submitted") {
-        refreshPendingCount();
+        void queryClient.invalidateQueries({ queryKey: ["admin", "manual-payments"] });
       }
     };
-
-    window.addEventListener("x_manual_payment_queue_updated", onSync);
+    window.addEventListener("x_manual_payment_queue_updated", onQueueSync);
     window.addEventListener("x_new_notification", onNotif);
-    const timer = setInterval(refreshPendingCount, 6000);
-
     return () => {
-      window.removeEventListener("x_manual_payment_queue_updated", onSync);
+      window.removeEventListener("x_manual_payment_queue_updated", onQueueSync);
       window.removeEventListener("x_new_notification", onNotif);
-      clearInterval(timer);
     };
-  }, [authStatus, refreshPendingCount]);
+  }, [isOwner, queryClient]);
 
-  const triggerRefresh = useCallback(() => {
-    setIsRefreshing(true);
-    setRefreshTrigger((n) => n + 1);
-    refreshPendingCount().finally(() => {
-      setTimeout(() => setIsRefreshing(false), 300);
-    });
-  }, [refreshPendingCount]);
+  const refreshAll = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: adminKeys.all });
+  }, [queryClient]);
 
-  if (authStatus === "checking") {
+  if (checkingAuth) {
     return (
-      <div className="min-h-screen bg-background flex flex-col items-center justify-center text-muted gap-3">
-        <Loader2 className="w-8 h-8 animate-spin text-brand" />
-        <p className="text-sm font-medium">Verifying Platform Owner Permissions...</p>
+      <div className="admin-theme min-h-screen flex bg-[#090b10] text-[#f8fafc]">
+        <aside className="hidden lg:block w-64 shrink-0 border-r border-border bg-card p-4 space-y-3">
+          <Skeleton className="h-8 w-36" />
+          <div className="pt-4 space-y-2">
+            {Array.from({ length: 8 }).map((_, i) => (
+              <Skeleton key={i} className="h-8 w-full rounded-lg" />
+            ))}
+          </div>
+        </aside>
+        <div className="flex-1 flex flex-col">
+          <div className="h-14 border-b border-border bg-card px-6 flex items-center justify-between">
+            <Skeleton className="h-5 w-32" />
+            <Skeleton className="h-8 w-24 rounded-lg" />
+          </div>
+          <div className="p-6 max-w-7xl w-full mx-auto space-y-6">
+            <Skeleton className="h-36 w-full rounded-xl" />
+            <AdminCardsSkeleton count={3} />
+          </div>
+        </div>
       </div>
     );
   }
 
-  const isOwner =
-    currentUser?.is_owner ||
-    currentUser?.role === "owner" ||
-    currentUser?.email?.toLowerCase() === "afrizaahmad18@gmail.com";
-
-  if (authStatus === "denied" || !isOwner) {
+  if (authError || !isOwner) {
     return (
-      <div className="min-h-screen bg-background text-foreground flex flex-col items-center justify-center p-4">
-        <div className="w-full max-w-md bg-subtle/40 border border-rose-500/30 rounded-2xl p-6 sm:p-8 text-center space-y-4 shadow-2xl">
-          <div className="w-14 h-14 mx-auto rounded-2xl bg-rose-500/10 border border-rose-500/30 flex items-center justify-center text-rose-500">
-            <Lock className="w-7 h-7" />
-          </div>
-          <div>
-            <span className="px-2.5 py-1 rounded-full bg-rose-500/15 text-rose-400 text-[11px] font-bold uppercase tracking-wider border border-rose-500/30 inline-block mb-2">
-              403 Forbidden
-            </span>
-            <h1 className="text-xl font-black">Restricted Area</h1>
-            <p className="text-xs text-muted mt-2">
-              {denialReason || "Access to this panel is strictly restricted to verified Platform Owners."}
-            </p>
-          </div>
-          <div className="pt-2">
-            <Link
-              href="/"
-              className="inline-flex items-center justify-center px-5 py-2.5 rounded-full bg-foreground text-background font-bold text-xs hover:opacity-90 transition-opacity"
-            >
-              Return to Home
+      <div className="admin-theme min-h-screen bg-[#090b10] text-[#f8fafc] flex items-center justify-center p-4">
+        <Card className="w-full max-w-md border-red-500/30">
+          <CardContent className="pt-8 pb-8 text-center space-y-4">
+            <div className="w-12 h-12 mx-auto rounded-xl bg-red-500/10 border border-red-500/30 flex items-center justify-center text-red-400">
+              <Lock className="w-6 h-6" />
+            </div>
+            <div className="space-y-2">
+              <Badge variant="destructive">403 Forbidden</Badge>
+              <h1 className="text-lg font-semibold text-foreground">Restricted Area</h1>
+              <p className="text-xs text-muted">
+                Access to this console is strictly restricted to verified Platform Owners.
+              </p>
+            </div>
+            <Link href="/" className="inline-block pt-1">
+              <Button variant="primary" size="sm">
+                Return to Home
+              </Button>
             </Link>
-          </div>
-        </div>
+          </CardContent>
+        </Card>
       </div>
     );
   }
@@ -152,54 +141,23 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     <AdminContextProvider
       value={{
         currentUser,
-        isOwner: !!isOwner,
+        isOwner,
         showStatus,
-        refreshTrigger,
-        triggerRefresh,
-        pendingManualCount,
-        refreshPendingCount,
+        refreshAll,
+        isRefreshing: isFetchingAdmin > 0,
+        pendingManualCount: pendingPayments.length,
       }}
     >
-      <SidebarProvider>
-        <AdminSidebar
-          pendingManualCount={pendingManualCount}
-          currentUser={currentUser}
-          onRefresh={triggerRefresh}
-          isRefreshing={isRefreshing}
-        />
-        <SidebarInset>
-          <AdminSiteHeader
-            ownerEmail={currentUser?.email || "afrizaahmad18@gmail.com"}
-            onRefresh={triggerRefresh}
-            isRefreshing={isRefreshing}
-          />
-          <div className="flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
-            {statusMsg && (
-              <div
-                className={cn(
-                  "mb-4 p-3 rounded-xl border text-sm flex items-center justify-between transition-all animate-in fade-in",
-                  statusMsg.type === "success"
-                    ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400"
-                    : "bg-rose-500/10 border-rose-500/30 text-rose-400"
-                )}
-              >
-                <div className="flex items-center gap-2 font-medium">
-                  {statusMsg.type === "success" ? (
-                    <CheckCircle2 className="w-4 h-4" />
-                  ) : (
-                    <AlertTriangle className="w-4 h-4" />
-                  )}
-                  <span>{statusMsg.text}</span>
-                </div>
-                <button onClick={() => setStatusMsg(null)} className="p-1 hover:opacity-70">
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            )}
-            {children}
-          </div>
-        </SidebarInset>
-      </SidebarProvider>
+      <AdminShell
+        currentUser={currentUser}
+        pendingManualCount={pendingPayments.length}
+        isRefreshing={isFetchingAdmin > 0}
+        onRefreshAll={refreshAll}
+        statusMsg={statusMsg}
+        onDismissStatus={() => setStatusMsg(null)}
+      >
+        {children}
+      </AdminShell>
     </AdminContextProvider>
   );
 }

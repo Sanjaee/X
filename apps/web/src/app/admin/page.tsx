@@ -1,14 +1,35 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronRight, Cpu, Database, HardDrive, Loader2, Radio, ShieldAlert } from "lucide-react";
-import { AdminOverview } from "@/types";
-import { apiRequest } from "@/lib/api";
-import { cn } from "@/lib/utils";
+import { useQuery } from "@tanstack/react-query";
+import {
+  Activity,
+  ArrowUpRight,
+  Cpu,
+  Database,
+  HardDrive,
+  Radio,
+  RefreshCw,
+} from "lucide-react";
+import {
+  adminKeys,
+  fetchAdminOverview,
+  formatBytes,
+} from "@/lib/admin-queries";
 import { useAdminContext } from "@/components/admin/AdminContext";
-import { AdminSectionCards, AdminAreaChart } from "@/components/admin/AdminOverviewWidgets";
+import { Badge, StatusBadge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { AdminCardsSkeleton, Skeleton } from "@/components/ui/skeleton";
+import { formatNumber } from "@/lib/utils";
 
 const TAB_REDIRECT_MAP: Record<string, string> = {
   users: "/admin/users",
@@ -23,197 +44,302 @@ const TAB_REDIRECT_MAP: Record<string, string> = {
 
 export default function AdminOverviewPage() {
   const router = useRouter();
-  const { refreshTrigger } = useAdminContext();
-  const [overview, setOverview] = useState<AdminOverview | null>(null);
-  const [loading, setLoading] = useState(true);
+  const { pendingManualCount } = useAdminContext();
 
-  // Support legacy ?tab=... query links seamlessly
+  // Preserve legacy ?tab=... query links
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const params = new URLSearchParams(window.location.search);
-    const tab = params.get("tab");
+    const tab = new URLSearchParams(window.location.search).get("tab");
     if (tab && TAB_REDIRECT_MAP[tab]) {
       router.replace(TAB_REDIRECT_MAP[tab]);
     }
   }, [router]);
 
-  useEffect(() => {
-    let active = true;
-    setLoading(true);
-    apiRequest<AdminOverview>("/admin/overview")
-      .then((data) => {
-        if (active) setOverview(data);
-      })
-      .catch((err) => console.error("Failed to load overview", err))
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [refreshTrigger]);
+  const {
+    data: overview,
+    isLoading,
+    isFetching,
+    refetch,
+  } = useQuery({
+    queryKey: adminKeys.overview(),
+    queryFn: fetchAdminOverview,
+    staleTime: 10_000,
+    refetchInterval: 15_000,
+    refetchIntervalInBackground: false,
+  });
 
-  if (loading && !overview) {
+  if (isLoading && !overview) {
     return (
-      <div className="flex justify-center py-16 text-brand">
-        <Loader2 className="w-7 h-7 animate-spin" />
+      <div className="space-y-6">
+        <div className="flex items-center justify-between">
+          <div className="space-y-2">
+            <Skeleton className="h-7 w-36" />
+            <Skeleton className="h-4 w-72" />
+          </div>
+          <Skeleton className="h-8 w-24 rounded-md" />
+        </div>
+        <Skeleton className="h-44 w-full rounded-xl" />
+        <AdminCardsSkeleton count={3} />
       </div>
     );
   }
 
+  const dbStatus = overview?.system_health.database.status || "healthy";
+  const redisStatus = overview?.system_health.redis.status || "healthy";
+  const mqStatus = overview?.system_health.rabbitmq?.status || "healthy";
+  const flaggedCount = overview?.flagged_posts_count || 0;
+
   return (
-    <div className="space-y-6 animate-in fade-in">
-      <AdminSectionCards overview={overview} />
-      <AdminAreaChart overview={overview} />
-
-      <div>
-        <h3 className="text-sm font-bold uppercase tracking-wider text-muted mb-3">
-          Live Infrastructure Status
-        </h3>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="p-4 rounded-2xl bg-card border border-border">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Database className="w-4 h-4 text-brand" />
-                <span className="font-bold text-sm">PostgreSQL</span>
-              </div>
-              <span
-                className={cn(
-                  "px-2 py-0.5 rounded-full text-[11px] font-bold uppercase",
-                  overview?.system_health.database.status === "healthy"
-                    ? "bg-emerald-500/10 text-emerald-400"
-                    : "bg-rose-500/10 text-rose-400"
-                )}
-              >
-                {overview?.system_health.database.status || "Active"}
-              </span>
-            </div>
-            <div className="mt-3 text-xs text-muted space-y-1">
-              <div className="flex justify-between">
-                <span>Query Latency:</span>
-                <span className="font-mono text-foreground font-semibold">
-                  {overview?.system_health.database.ping_ms.toFixed(2)} ms
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span>Connection Pool:</span>
-                <span className="font-mono text-foreground">
-                  {overview?.system_health.database.in_use_connections}/
-                  {overview?.system_health.database.open_connections} in-use
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <div className="p-4 rounded-2xl bg-card border border-border">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <HardDrive className="w-4 h-4 text-rose-400" />
-                <span className="font-bold text-sm">Redis 7</span>
-              </div>
-              <span className="px-2 py-0.5 rounded-full text-[11px] font-bold uppercase bg-emerald-500/10 text-emerald-400">
-                {overview?.system_health.redis.status || "Active"}
-              </span>
-            </div>
-            <div className="mt-3 text-xs text-muted space-y-1">
-              <div className="flex justify-between">
-                <span>Ping Latency:</span>
-                <span className="font-mono text-foreground font-semibold">
-                  {overview?.system_health.redis.ping_ms.toFixed(2)} ms
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span>Memory Used:</span>
-                <span className="font-mono text-foreground">
-                  {overview?.system_health.redis.used_memory_human || "Active"}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <div className="p-4 rounded-2xl bg-card border border-border">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Radio className="w-4 h-4 text-amber-400" />
-                <span className="font-bold text-sm">RabbitMQ</span>
-              </div>
-              <span className="px-2 py-0.5 rounded-full text-[11px] font-bold uppercase bg-emerald-500/10 text-emerald-400">
-                Healthy
-              </span>
-            </div>
-            <div className="mt-3 text-xs text-muted space-y-1">
-              <div className="flex justify-between">
-                <span>Event Bus:</span>
-                <span className="font-mono text-foreground font-semibold">Active</span>
-              </div>
-              <div className="flex justify-between">
-                <span>Queue Status:</span>
-                <span className="font-mono text-foreground">Operational</span>
-              </div>
-            </div>
-          </div>
-
-          <div className="p-4 rounded-2xl bg-card border border-border">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Cpu className="w-4 h-4 text-cyan-400" />
-                <span className="font-bold text-sm">Go Runtime</span>
-              </div>
-              <span className="px-2 py-0.5 rounded-full text-[11px] font-bold uppercase bg-emerald-500/10 text-emerald-400">
-                v1.24
-              </span>
-            </div>
-            <div className="mt-3 text-xs text-muted space-y-1">
-              <div className="flex justify-between">
-                <span>Goroutines:</span>
-                <span className="font-mono text-foreground font-semibold">
-                  {overview?.system_health.runtime.goroutines || 0}
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span>Heap Alloc:</span>
-                <span className="font-mono text-foreground">
-                  {overview ? (overview.system_health.runtime.alloc_bytes / 1024 / 1024).toFixed(1) + " MB" : "—"}
-                </span>
-              </div>
-            </div>
-          </div>
+    <div className="space-y-6">
+      {/* Page Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">Overview</h1>
+          <p className="text-xs text-muted mt-0.5">
+            Platform telemetry, moderation queue, and live infrastructure health.
+          </p>
         </div>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => void refetch()}
+          disabled={isFetching}
+        >
+          <RefreshCw className={`h-3.5 w-3.5 ${isFetching ? "animate-spin" : ""}`} />
+          <span>Refresh</span>
+        </Button>
       </div>
 
-      <div className="p-5 rounded-2xl bg-card border border-border">
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-2">
-            <ShieldAlert className="w-5 h-5 text-amber-400" />
-            <h3 className="font-bold text-base">Recent Critical Operations</h3>
+      {/* Hero Summary Card (matches Zacrypt balance card) */}
+      <Card>
+        <CardContent className="p-5 sm:p-6 space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <Badge variant="accent">
+                <Activity className="h-3 w-3" /> Platform Pulse
+              </Badge>
+              <StatusBadge status={dbStatus === "healthy" ? "operational" : "degraded"} />
+            </div>
+            <div className="flex items-center gap-2">
+              <Link href="/admin/manual-payments">
+                <Button variant="secondary" size="sm">
+                  Role Queue ({pendingManualCount})
+                </Button>
+              </Link>
+              <Link href="/admin/users">
+                <Button variant="primary" size="sm">
+                  Manage Users
+                </Button>
+              </Link>
+            </div>
           </div>
-          <Link
-            href="/admin/audit"
-            className="text-xs text-brand hover:underline font-semibold flex items-center gap-1"
-          >
-            View All Audit Logs <ChevronRight className="w-3.5 h-3.5" />
-          </Link>
-        </div>
 
-        <div className="divide-y divide-border">
-          {overview?.recent_audit_logs && overview.recent_audit_logs.length > 0 ? (
-            overview.recent_audit_logs.slice(0, 5).map((log) => (
-              <div key={log.id} className="py-2.5 flex items-center justify-between text-xs gap-3">
-                <div className="flex items-center gap-3 min-w-0">
-                  <span className="px-2 py-0.5 rounded bg-subtle font-mono text-[11px] font-bold text-foreground shrink-0">
-                    {log.action}
-                  </span>
-                  <span className="text-muted truncate">{log.reason}</span>
-                </div>
-                <span className="text-muted shrink-0 font-mono">
-                  {new Date(log.created_at).toLocaleTimeString()}
-                </span>
+          <div>
+            <div className="text-3xl sm:text-4xl font-bold tracking-tight text-foreground tabular-nums">
+              {formatNumber(overview?.total_users || 0)}{" "}
+              <span className="text-lg sm:text-xl font-medium text-muted">Registered Users</span>
+            </div>
+            <p className="text-xs text-muted mt-1">
+              {formatNumber(overview?.total_posts || 0)} total posts ·{" "}
+              {formatNumber(overview?.total_media_count || 0)} media objects (
+              {formatBytes(overview?.estimated_storage_bytes)})
+            </p>
+          </div>
+
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 pt-4 border-t border-border">
+            <div>
+              <div className="text-xs text-muted">Active Users (24h)</div>
+              <div className="text-sm font-semibold text-emerald-400 tabular-nums mt-0.5">
+                {formatNumber(overview?.active_users_24h || 0)} online
               </div>
-            ))
-          ) : (
-            <div className="py-6 text-center text-muted text-xs">No recent audit activity</div>
-          )}
-        </div>
+            </div>
+            <div>
+              <div className="text-xs text-muted">Total Posts</div>
+              <div className="text-sm font-semibold text-[#F7931A] tabular-nums mt-0.5">
+                {formatNumber(overview?.total_posts || 0)} posts
+              </div>
+            </div>
+            <div>
+              <div className="text-xs text-muted">Pending Role Queue</div>
+              <div className="text-sm font-semibold text-foreground tabular-nums mt-0.5">
+                {pendingManualCount} requests
+              </div>
+            </div>
+            <div>
+              <div className="text-xs text-muted">Estimated Storage</div>
+              <div className="text-sm font-semibold text-foreground tabular-nums mt-0.5">
+                {formatBytes(overview?.estimated_storage_bytes)}
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* 3-Column KPI Row */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <Card>
+          <CardContent className="p-5 flex items-center justify-between gap-3">
+            <div>
+              <div className="text-xs text-muted">New Users Today</div>
+              <div className="text-2xl font-bold tabular-nums text-foreground mt-1">
+                {formatNumber(overview?.new_users_today || 0)}
+              </div>
+            </div>
+            <Badge variant="info">Signups</Badge>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent className="p-5 flex items-center justify-between gap-3">
+            <div>
+              <div className="text-xs text-muted">Posts Today</div>
+              <div className="text-2xl font-bold tabular-nums text-emerald-400 mt-1">
+                {formatNumber(overview?.posts_today || 0)}
+              </div>
+            </div>
+            <Badge variant="success">Published</Badge>
+          </CardContent>
+        </Card>
+
+        <Link href="/admin/posts" className="block group">
+          <Card className="transition-colors group-hover:border-border/80 group-hover:bg-subtle/30">
+            <CardContent className="p-5 flex items-center justify-between gap-3">
+              <div>
+                <div className="text-xs text-muted">Flagged Content</div>
+                <div
+                  className={`text-2xl font-bold tabular-nums mt-1 ${
+                    flaggedCount > 0 ? "text-amber-400" : "text-foreground"
+                  }`}
+                >
+                  {formatNumber(flaggedCount)}
+                </div>
+              </div>
+              <Badge variant={flaggedCount > 0 ? "destructive" : "success"}>
+                {flaggedCount > 0 ? "Needs Review" : "Clean"}
+              </Badge>
+            </CardContent>
+          </Card>
+        </Link>
+      </div>
+
+      {/* Bottom 2-Column Activity + Infrastructure */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <Card>
+          <CardHeader className="flex-row items-center justify-between space-y-0 pb-3">
+            <div>
+              <CardTitle>Recent Audit Activity</CardTitle>
+              <CardDescription>Latest administrative & security operations</CardDescription>
+            </div>
+            <Link
+              href="/admin/audit"
+              className="text-xs font-medium text-[#F7931A] hover:underline shrink-0"
+            >
+              View all
+            </Link>
+          </CardHeader>
+          <CardContent>
+            {overview?.recent_audit_logs && overview.recent_audit_logs.length > 0 ? (
+              <div className="space-y-2.5">
+                {overview.recent_audit_logs.slice(0, 5).map((log) => (
+                  <div
+                    key={log.id}
+                    className="flex items-center justify-between gap-3 rounded-lg border border-border/80 bg-background/60 px-3 py-2.5"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2">
+                        <Badge variant="outline" className="font-mono text-[10px]">
+                          {log.action}
+                        </Badge>
+                        <span className="text-[11px] text-muted truncate">
+                          {log.actor_username || "system"}
+                        </span>
+                      </div>
+                      <p className="text-xs text-muted truncate mt-1">{log.reason || "—"}</p>
+                    </div>
+                    <span className="text-[11px] font-mono text-muted shrink-0">
+                      {new Date(log.created_at).toLocaleTimeString()}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="py-10 text-center text-xs text-muted">
+                No recent audit operations recorded yet.
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex-row items-center justify-between space-y-0 pb-3">
+            <div>
+              <CardTitle>Live Infrastructure Status</CardTitle>
+              <CardDescription>PostgreSQL, Redis 7, RabbitMQ & Go runtime</CardDescription>
+            </div>
+            <Link
+              href="/admin/infrastructure"
+              className="text-xs font-medium text-[#F7931A] hover:underline inline-flex items-center gap-1 shrink-0"
+            >
+              Details <ArrowUpRight className="h-3 w-3" />
+            </Link>
+          </CardHeader>
+          <CardContent className="space-y-2.5">
+            <div className="flex items-center justify-between rounded-lg border border-border/80 bg-background/60 px-3.5 py-2.5">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <Database className="h-4 w-4 text-sky-400 shrink-0" />
+                <div>
+                  <div className="text-xs font-semibold text-foreground">PostgreSQL</div>
+                  <div className="text-[11px] text-muted font-mono">
+                    {overview?.system_health.database.ping_ms.toFixed(2)} ms ·{" "}
+                    {overview?.system_health.database.in_use_connections}/
+                    {overview?.system_health.database.open_connections} pool
+                  </div>
+                </div>
+              </div>
+              <StatusBadge status={dbStatus} />
+            </div>
+
+            <div className="flex items-center justify-between rounded-lg border border-border/80 bg-background/60 px-3.5 py-2.5">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <HardDrive className="h-4 w-4 text-rose-400 shrink-0" />
+                <div>
+                  <div className="text-xs font-semibold text-foreground">Redis 7</div>
+                  <div className="text-[11px] text-muted font-mono">
+                    {overview?.system_health.redis.ping_ms.toFixed(2)} ms ·{" "}
+                    {overview?.system_health.redis.used_memory_human || "Active"}
+                  </div>
+                </div>
+              </div>
+              <StatusBadge status={redisStatus} />
+            </div>
+
+            <div className="flex items-center justify-between rounded-lg border border-border/80 bg-background/60 px-3.5 py-2.5">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <Radio className="h-4 w-4 text-amber-400 shrink-0" />
+                <div>
+                  <div className="text-xs font-semibold text-foreground">RabbitMQ</div>
+                  <div className="text-[11px] text-muted font-mono">Event Bus Operational</div>
+                </div>
+              </div>
+              <StatusBadge status={mqStatus} />
+            </div>
+
+            <div className="flex items-center justify-between rounded-lg border border-border/80 bg-background/60 px-3.5 py-2.5">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <Cpu className="h-4 w-4 text-emerald-400 shrink-0" />
+                <div>
+                  <div className="text-xs font-semibold text-foreground">Go Runtime</div>
+                  <div className="text-[11px] text-muted font-mono">
+                    {overview?.system_health.runtime.goroutines || 0} goroutines ·{" "}
+                    {formatBytes(overview?.system_health.runtime.alloc_bytes)}
+                  </div>
+                </div>
+              </div>
+              <Badge variant="success">v1.24</Badge>
+            </div>
+          </CardContent>
+        </Card>
       </div>
     </div>
   );

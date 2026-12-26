@@ -77,6 +77,7 @@ type MemoryRepository struct {
 	communityJoinReqs  map[uuid.UUID]*domain.CommunityJoinRequest
 	communityPosts     map[uuid.UUID]uuid.UUID                // postID -> commID
 	pinnedPosts        map[string]bool                        // "commID:postID" -> bool
+	scheduledPosts     map[uuid.UUID]*domain.ScheduledPost
 }
 
 func NewMemoryRepository() *MemoryRepository {
@@ -127,6 +128,7 @@ func NewMemoryRepository() *MemoryRepository {
 		communityJoinReqs: make(map[uuid.UUID]*domain.CommunityJoinRequest),
 		communityPosts:   make(map[uuid.UUID]uuid.UUID),
 		pinnedPosts:      make(map[string]bool),
+		scheduledPosts:   make(map[uuid.UUID]*domain.ScheduledPost),
 	}
 	repo.seedInitialData()
 	return repo
@@ -3500,6 +3502,170 @@ func (r *MemoryRepository) ReconcileCounters(ctx context.Context, dryRun bool, b
 	}
 
 	return result, nil
+}
+
+// ==========================================
+// SCHEDULED POSTS
+// ==========================================
+
+func cloneScheduledPost(sp *domain.ScheduledPost) domain.ScheduledPost {
+	cp := *sp
+	if sp.MediaIDs != nil {
+		cp.MediaIDs = append([]uuid.UUID(nil), sp.MediaIDs...)
+	} else {
+		cp.MediaIDs = []uuid.UUID{}
+	}
+	if sp.InlineMedia != nil {
+		cp.InlineMedia = append([]domain.MediaObject(nil), sp.InlineMedia...)
+	} else {
+		cp.InlineMedia = []domain.MediaObject{}
+	}
+	if sp.Media != nil {
+		cp.Media = append([]domain.MediaObject(nil), sp.Media...)
+	} else {
+		cp.Media = []domain.MediaObject{}
+	}
+	return cp
+}
+
+func (r *MemoryRepository) CreateScheduledPost(ctx context.Context, sp *domain.ScheduledPost) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if sp.ID == uuid.Nil {
+		sp.ID = uuid.New()
+	}
+	if sp.Status == "" {
+		sp.Status = "pending"
+	}
+	now := time.Now().UTC()
+	sp.ScheduledAt = sp.ScheduledAt.UTC()
+	sp.CreatedAt = now
+	sp.UpdatedAt = now
+	cp := cloneScheduledPost(sp)
+	r.scheduledPosts[sp.ID] = &cp
+	return nil
+}
+
+func (r *MemoryRepository) GetScheduledPostByID(ctx context.Context, id, authorID uuid.UUID) (*domain.ScheduledPost, error) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	sp, ok := r.scheduledPosts[id]
+	if !ok || sp.AuthorID != authorID {
+		return nil, ErrNotFound
+	}
+	cp := cloneScheduledPost(sp)
+	return &cp, nil
+}
+
+func (r *MemoryRepository) ListScheduledPostsByUser(ctx context.Context, authorID uuid.UUID, status string, limit int) ([]domain.ScheduledPost, error) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	if limit <= 0 || limit > 100 {
+		limit = 50
+	}
+	out := make([]domain.ScheduledPost, 0)
+	for _, sp := range r.scheduledPosts {
+		if sp.AuthorID != authorID {
+			continue
+		}
+		if status != "" && sp.Status != status {
+			continue
+		}
+		out = append(out, cloneScheduledPost(sp))
+	}
+	sort.Slice(out, func(i, j int) bool {
+		return out[i].ScheduledAt.Before(out[j].ScheduledAt)
+	})
+	if len(out) > limit {
+		out = out[:limit]
+	}
+	return out, nil
+}
+
+func (r *MemoryRepository) UpdateScheduledPost(ctx context.Context, sp *domain.ScheduledPost) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	existing, ok := r.scheduledPosts[sp.ID]
+	if !ok || existing.AuthorID != sp.AuthorID || existing.Status != "pending" {
+		return ErrNotFound
+	}
+	existing.Content = sp.Content
+	existing.ScheduledAt = sp.ScheduledAt.UTC()
+	existing.UpdatedAt = time.Now().UTC()
+	sp.UpdatedAt = existing.UpdatedAt
+	return nil
+}
+
+func (r *MemoryRepository) DeleteScheduledPost(ctx context.Context, id, authorID uuid.UUID) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	existing, ok := r.scheduledPosts[id]
+	if !ok || existing.AuthorID != authorID {
+		return ErrNotFound
+	}
+	if existing.Status != "pending" && existing.Status != "failed" && existing.Status != "canceled" {
+		return ErrNotFound
+	}
+	delete(r.scheduledPosts, id)
+	return nil
+}
+
+func (r *MemoryRepository) ClaimDueScheduledPosts(ctx context.Context, limit int) ([]domain.ScheduledPost, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if limit <= 0 || limit > 100 {
+		limit = 20
+	}
+	now := time.Now().UTC()
+	staleBefore := now.Add(-5 * time.Minute)
+	candidates := make([]*domain.ScheduledPost, 0)
+	for _, sp := range r.scheduledPosts {
+		if (sp.Status == "pending" && !sp.ScheduledAt.After(now)) ||
+			(sp.Status == "publishing" && !sp.UpdatedAt.After(staleBefore)) {
+			candidates = append(candidates, sp)
+		}
+	}
+	sort.Slice(candidates, func(i, j int) bool {
+		return candidates[i].ScheduledAt.Before(candidates[j].ScheduledAt)
+	})
+	if len(candidates) > limit {
+		candidates = candidates[:limit]
+	}
+	out := make([]domain.ScheduledPost, 0, len(candidates))
+	for _, sp := range candidates {
+		sp.Status = "publishing"
+		sp.UpdatedAt = now
+		out = append(out, cloneScheduledPost(sp))
+	}
+	return out, nil
+}
+
+func (r *MemoryRepository) MarkScheduledPostPublished(ctx context.Context, id, publishedPostID uuid.UUID) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	existing, ok := r.scheduledPosts[id]
+	if !ok {
+		return ErrNotFound
+	}
+	existing.Status = "published"
+	pid := publishedPostID
+	existing.PublishedPostID = &pid
+	existing.ErrorMessage = ""
+	existing.UpdatedAt = time.Now().UTC()
+	return nil
+}
+
+func (r *MemoryRepository) MarkScheduledPostFailed(ctx context.Context, id uuid.UUID, errMsg string) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	existing, ok := r.scheduledPosts[id]
+	if !ok {
+		return ErrNotFound
+	}
+	existing.Status = "failed"
+	existing.ErrorMessage = errMsg
+	existing.UpdatedAt = time.Now().UTC()
+	return nil
 }
 
 

@@ -1,3 +1,5 @@
+name: x
+
 services:
   proxy:
     image: nginx:alpine
@@ -126,6 +128,7 @@ services:
       - ../../services/api/migrations/000007_trending_and_user_recommendations.up.sql:/docker-entrypoint-initdb.d/07_trending.sql:ro
       - ../../services/api/migrations/000008_post_interactions_and_reposts.up.sql:/docker-entrypoint-initdb.d/08_interactions.sql:ro
       - ../../services/api/migrations/000009_outbox_resilience_and_dlq.up.sql:/docker-entrypoint-initdb.d/09_outbox_resilience.sql:ro
+      - ../../services/api/migrations/000014_scheduled_posts.up.sql:/docker-entrypoint-initdb.d/14_scheduled_posts.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d media_prod"]
       interval: 5s

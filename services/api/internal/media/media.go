@@ -11,6 +11,7 @@ import (
 	"image/png"
 	"io"
 	"log/slog"
+	"mime"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -181,13 +182,15 @@ func (s *MediaService) ProcessAndUpload(ctx context.Context, uploaderID uuid.UUI
 			return s.saveLocalFallback(uploaderID, mediaID, key, processedBytes, mediaType, mimeType, finalSize, width, height)
 		}
 
-		// Clean public CDN domain
+		// Serve through same-origin /uploads/* when R2_PUBLIC_DOMAIN is unset or uses *.r2.dev
+		// (avoids ISP DNS blocks on r2.dev while keeping R2 as the durable object store).
 		domain := strings.TrimRight(s.cfg.R2PublicDomain, "/")
-		if domain == "" {
-			domain = "https://pub-a638ff524f744502b575203fb48d39ae.r2.dev"
+		if domain == "" || strings.HasSuffix(strings.ToLower(domain), ".r2.dev") {
+			publicURL = "/uploads/" + filepath.Base(key)
+		} else {
+			publicURL = fmt.Sprintf("%s/%s", domain, key)
 		}
-		publicURL = fmt.Sprintf("%s/%s", domain, key)
-		slog.Info("Uploaded asset to Cloudflare R2", "url", publicURL, "bytes", finalSize)
+		slog.Info("Uploaded asset to Cloudflare R2", "url", publicURL, "key", key, "bytes", finalSize)
 	} else {
 		return s.saveLocalFallback(uploaderID, mediaID, key, processedBytes, mediaType, mimeType, finalSize, width, height)
 	}
@@ -203,6 +206,53 @@ func (s *MediaService) ProcessAndUpload(ctx context.Context, uploaderID uuid.UUI
 		Width:         width,
 		Height:        height,
 	}, nil
+}
+
+// ServeFromR2 streams a media object from Cloudflare R2 through the API origin.
+// Returns true if the object was found and written to w.
+func (s *MediaService) ServeFromR2(ctx context.Context, w http.ResponseWriter, filename string) bool {
+	if !s.useR2 || s.s3Client == nil {
+		return false
+	}
+	if filename == "" ||
+		strings.Contains(filename, "/") ||
+		strings.Contains(filename, "\\") ||
+		strings.Contains(filename, "..") {
+		return false
+	}
+
+	out, err := s.s3Client.GetObject(ctx, &s3.GetObjectInput{
+		Bucket: aws.String(s.cfg.R2Bucket),
+		Key:    aws.String("media/" + filename),
+	})
+	if err != nil {
+		return false
+	}
+	defer out.Body.Close()
+
+	contentType := strings.TrimSpace(aws.ToString(out.ContentType))
+	if contentType == "" {
+		contentType = mime.TypeByExtension(filepath.Ext(filename))
+	}
+	if contentType == "" {
+		contentType = "application/octet-stream"
+	}
+	lowerCT := strings.ToLower(contentType)
+	if strings.Contains(lowerCT, "html") || strings.Contains(lowerCT, "svg") {
+		contentType = "application/octet-stream"
+	}
+
+	w.Header().Set("Content-Type", contentType)
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+	if out.ETag != nil && *out.ETag != "" {
+		w.Header().Set("ETag", *out.ETag)
+	}
+	if out.ContentLength != nil && *out.ContentLength > 0 {
+		w.Header().Set("Content-Length", fmt.Sprintf("%d", *out.ContentLength))
+	}
+	_, _ = io.Copy(w, out.Body)
+	return true
 }
 
 func (s *MediaService) saveLocalFallback(uploaderID, mediaID uuid.UUID, key string, data []byte, mediaType, mimeType string, size int64, width, height *int) (*domain.MediaObject, error) {

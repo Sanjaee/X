@@ -1,14 +1,15 @@
 "use client";
 
 import React, { useEffect, useState, useCallback } from "react";
-import { Bookmark, MoreHorizontal, Loader2 } from "lucide-react";
+import { Bookmark, MoreHorizontal } from "lucide-react";
+import { PostCardSkeleton } from "@/components/skeletons/FeedSkeleton";
+import { PostListSkeleton } from "@/components/skeletons/OtherSkeletons";
 import { LeftNavRail } from "@/components/layout/LeftNavRail";
 import { RightSidebar } from "@/components/layout/RightSidebar";
 import { PostCard } from "@/components/feed/PostCard";
 import { Post } from "@/types";
 import { apiRequest } from "@/lib/api";
 import { useCurrentUser } from "@/lib/useCurrentUser";
-import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
 import { MobileDrawer } from "@/components/layout/MobileDrawer";
 import { MobileComposerModal } from "@/components/composer/MobileComposerModal";
 import { AuthModal } from "@/components/auth/AuthModal";
@@ -109,9 +110,7 @@ export default function BookmarksPage() {
           </header>
 
           {loading ? (
-            <div className="flex justify-center items-center py-20">
-              <Loader2 className="w-8 h-8 text-brand animate-spin" />
-            </div>
+            <PostListSkeleton count={5} />
           ) : !currentUser ? (
             <div className="text-center py-20 px-8">
               <div className="w-16 h-16 rounded-full bg-subtle flex items-center justify-center mx-auto mb-4 text-brand">
@@ -150,21 +149,16 @@ export default function BookmarksPage() {
                 />
               ))}
 
+              {loadingMore && <PostCardSkeleton />}
               {nextCursor && (
                 <div className="p-4 flex justify-center">
                   <button
+                    type="button"
                     onClick={handleLoadMore}
                     disabled={loadingMore}
-                    className="px-6 py-2 text-sm font-bold text-brand hover:bg-brand/10 rounded-full transition-colors disabled:opacity-50 flex items-center gap-2"
+                    className="px-6 py-2 text-sm font-bold text-brand sm:hover:bg-brand/10 rounded-full transition-colors disabled:opacity-50"
                   >
-                    {loadingMore ? (
-                      <>
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                        Loading...
-                      </>
-                    ) : (
-                      "Load more bookmarks"
-                    )}
+                    {loadingMore ? "Loading..." : "Load more bookmarks"}
                   </button>
                 </div>
               )}
@@ -173,8 +167,6 @@ export default function BookmarksPage() {
         </main>
 
         <RightSidebar currentUser={currentUser} />
-
-      <MobileBottomNav onOpenComposer={() => setComposerModalOpen(true)} />
 
       {drawerOpen && currentUser && (
         <MobileDrawer

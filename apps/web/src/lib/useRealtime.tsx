@@ -337,6 +337,19 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
               if (typeof window !== "undefined") {
                 window.dispatchEvent(new CustomEvent("x_feed_post_created", { detail: payload }));
               }
+            } else if (type === "scheduled_post.published") {
+              if (typeof window !== "undefined") {
+                window.dispatchEvent(new CustomEvent("x_post_created", { detail: payload }));
+              }
+              queryClient.invalidateQueries({ queryKey: ["feed"] });
+              queryClient.invalidateQueries({ queryKey: ["scheduled-posts"] });
+              const publishedAuthor = payload?.author?.username || "i";
+              addToast({
+                type: "system",
+                title: "Scheduled Post Published",
+                message: payload?.content || "Your scheduled post is now live.",
+                link: payload?.id ? `/${publishedAuthor}/status/${payload.id}` : undefined,
+              });
             } else if (type === "post.engagement.updated") {
               if (typeof window !== "undefined") {
                 window.dispatchEvent(new CustomEvent("x_post_engagement_updated", { detail: payload }));

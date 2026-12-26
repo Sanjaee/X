@@ -417,7 +417,7 @@ export function PostCard({
                 type="button"
                 onClick={handleSaveEdit}
                 disabled={isSavingEdit || !editContent.trim()}
-                className="px-4 py-1.5 rounded-full text-xs font-bold bg-brand text-white hover:bg-brand/90 transition-colors disabled:opacity-50 flex items-center gap-1.5"
+                className="px-4 py-1.5 rounded-full text-xs font-bold bg-[#eff3f4] hover:bg-[#d7dbdc] text-[#0f1419] transition-colors disabled:opacity-50 flex items-center gap-1.5"
               >
                 {isSavingEdit && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                 Save

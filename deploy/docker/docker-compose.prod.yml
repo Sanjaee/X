@@ -1,3 +1,5 @@
+name: x
+
 services:
   proxy:
     image: nginx:alpine
@@ -144,6 +146,7 @@ services:
       - ../../services/api/migrations/000010_totp_two_factor_auth.up.sql:/docker-entrypoint-initdb.d/10_totp_2fa.sql:ro
       - ../../services/api/migrations/000011_custom_name_style.up.sql:/docker-entrypoint-initdb.d/11_custom_name_style.sql:ro
       - ../../services/api/migrations/000012_communities_and_relationships.up.sql:/docker-entrypoint-initdb.d/12_communities.sql:ro
+      - ../../services/api/migrations/000014_scheduled_posts.up.sql:/docker-entrypoint-initdb.d/14_scheduled_posts.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
       interval: 5s

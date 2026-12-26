@@ -293,7 +293,7 @@ export function RightSidebar({
           <button
             type="button"
             onClick={() => openUpgradeModal()}
-            className="inline-block bg-brand hover:bg-brand-hover text-white font-bold py-2 px-5 rounded-full text-[15px] transition-colors"
+            className="inline-block bg-[#eff3f4] hover:bg-[#d7dbdc] text-[#0f1419] font-bold py-2 px-5 rounded-full text-[15px] transition-colors"
           >
             Subscribe
           </button>

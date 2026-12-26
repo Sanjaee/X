@@ -738,46 +738,8 @@ func (h *Handler) CreatePost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// 2. Resolve entitlements & limits from database
-	entitlements, _ := h.repo.GetResolvedEntitlements(r.Context(), user.ID)
-	maxPosts := 2
-	maxImages := 2
-	maxVideos := 0
-	maxLen := 280
-
-	if v, ok := entitlements["posts_per_day"]; ok {
-		maxPosts = int(v)
-	}
-	if v, ok := entitlements["max_images_per_post"]; ok {
-		maxImages = int(v)
-	}
-	if v, ok := entitlements["max_videos_per_post"]; ok {
-		maxVideos = int(v)
-	}
-	if v, ok := entitlements["max_post_length"]; ok && v > 0 {
-		maxLen = int(v)
-	}
-
-	// Platform Owner and God have unlimited posting and upload quota
-	if middleware.IsOwnerAccount(user) || user.Role == "owner" || user.Role == "god" {
-		maxPosts = 0
-		maxImages = 999999
-		maxVideos = 999999
-		maxLen = 100000
-	} else if user.Role == "admin" || user.Role == "moderator" || user.Role == "mod" {
-		if maxPosts > 0 && maxPosts < 50 {
-			maxPosts = 50
-		}
-		if maxImages < 50 {
-			maxImages = 50
-		}
-		if maxVideos < 50 {
-			maxVideos = 50
-		}
-		if maxLen < 10000 {
-			maxLen = 10000
-		}
-	}
+	// 2. Resolve entitlements & limits from database (capped at 1,000 characters)
+	maxPosts, maxImages, maxVideos, maxLen := h.resolvePostLimits(r.Context(), user)
 
 	if len([]rune(req.Content)) > maxLen {
 		writeError(w, http.StatusForbidden, fmt.Sprintf("content exceeds maximum limit of %d characters for your plan. Upgrade your membership for longer posts.", maxLen))
@@ -1007,14 +969,7 @@ func (h *Handler) PatchPost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	entitlements, _ := h.repo.GetResolvedEntitlements(r.Context(), user.ID)
-	maxLen := 280
-	if v, ok := entitlements["max_post_length"]; ok && v > 0 {
-		maxLen = int(v)
-	}
-	if isOwner {
-		maxLen = 10000
-	}
+	_, _, _, maxLen := h.resolvePostLimits(r.Context(), user)
 	if len([]rune(req.Content)) > maxLen {
 		writeError(w, http.StatusForbidden, fmt.Sprintf("content exceeds maximum limit of %d characters for your plan", maxLen))
 		return

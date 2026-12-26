@@ -17,7 +17,6 @@ import {
 import { LeftNavRail } from "@/components/layout/LeftNavRail";
 import { RightSidebar } from "@/components/layout/RightSidebar";
 import { useCurrentUser } from "@/lib/useCurrentUser";
-import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
 import { MobileDrawer } from "@/components/layout/MobileDrawer";
 import { MobileComposerModal } from "@/components/composer/MobileComposerModal";
 import { AuthModal } from "@/components/auth/AuthModal";
@@ -192,7 +191,7 @@ export default function SettingsPage() {
                     <p className="text-muted mb-4 text-[14px]">You need to be logged in to edit account details.</p>
                     <button
                       onClick={() => setAuthModalOpen(true)}
-                      className="px-6 py-2 bg-brand text-white font-bold rounded-full hover:bg-brand-hover text-[14px]"
+                      className="px-6 py-2 bg-[#eff3f4] hover:bg-[#d7dbdc] text-[#0f1419] font-bold rounded-full text-[14px] transition-colors"
                     >
                       Log in
                     </button>
@@ -332,8 +331,6 @@ export default function SettingsPage() {
         </main>
 
         <RightSidebar currentUser={currentUser} />
-
-      <MobileBottomNav onOpenComposer={() => setComposerModalOpen(true)} />
 
       {drawerOpen && currentUser && (
         <MobileDrawer

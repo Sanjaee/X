@@ -91,11 +91,13 @@ export function buildCustomNameInlineStyle(
     textShadow,
     backgroundImage,
     backgroundColor: hasBgColor ? styleObj.bg_color : "transparent",
+    backgroundPosition: hasBgImage ? "center" : undefined,
+    backgroundSize: hasBgImage ? "auto 100%" : undefined,
+    backgroundRepeat: hasBgImage ? "repeat-x" : undefined,
     fontWeight: styleObj.font_weight || "800",
     fontFamily: styleObj.font_family || "Roboto, Arial, sans-serif",
-    lineHeight: 1.25,
-    padding: hasBgColor || hasBgImage ? "0 3px" : undefined,
-    borderRadius: hasBgColor || hasBgImage ? "3px" : undefined,
+    lineHeight: 1,
+    padding: 0,
     display: "inline-block",
   };
 }
@@ -118,10 +120,10 @@ export function UserNameWithRole({
 
   if (r || inlineStyle) {
     return (
-      <div className={`inline-flex items-baseline gap-0.5 ${className} min-w-0 leading-snug`}>
+      <div className={`inline-flex items-baseline gap-0.5 ${className} min-w-0 leading-none`}>
         {hasBadge && (
           <span
-            className={`${getRoleBadge(r)} shrink-0 whitespace-nowrap inline-block leading-snug`}
+            className={`${getRoleBadge(r)} shrink-0 whitespace-nowrap inline-block leading-none`}
           />
         )}
         <span
@@ -135,7 +137,7 @@ export function UserNameWithRole({
   }
 
   return (
-    <div className={`inline-flex items-baseline gap-1 ${className} min-w-0 leading-snug`}>
+    <div className={`inline-flex items-baseline gap-1 ${className} min-w-0 leading-none`}>
       <span className="font-semibold truncate">{displayName || "—"}</span>
     </div>
   );

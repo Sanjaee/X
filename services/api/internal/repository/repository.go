@@ -251,5 +251,15 @@ type Repository interface {
 	GetManualPaymentProofByID(ctx context.Context, id uuid.UUID) (*domain.ManualPaymentProof, error)
 	GetAdminManualPaymentProofs(ctx context.Context, status string, limit, offset int) ([]domain.ManualPaymentProof, error)
 	ReviewManualPaymentProof(ctx context.Context, id, reviewerID uuid.UUID, status, note string) error
+
+	// Scheduled Posts
+	CreateScheduledPost(ctx context.Context, sp *domain.ScheduledPost) error
+	GetScheduledPostByID(ctx context.Context, id, authorID uuid.UUID) (*domain.ScheduledPost, error)
+	ListScheduledPostsByUser(ctx context.Context, authorID uuid.UUID, status string, limit int) ([]domain.ScheduledPost, error)
+	UpdateScheduledPost(ctx context.Context, sp *domain.ScheduledPost) error
+	DeleteScheduledPost(ctx context.Context, id, authorID uuid.UUID) error
+	ClaimDueScheduledPosts(ctx context.Context, limit int) ([]domain.ScheduledPost, error)
+	MarkScheduledPostPublished(ctx context.Context, id, publishedPostID uuid.UUID) error
+	MarkScheduledPostFailed(ctx context.Context, id uuid.UUID, errMsg string) error
 }
 

@@ -25,6 +25,7 @@ import { useCurrentUser } from '@/lib/useCurrentUser';
 import { useRealtime } from '@/lib/useRealtime';
 import { apiRequest, refreshAuthSession } from '@/lib/api';
 import { cn } from '@/lib/utils';
+import { CardGridSkeleton } from '@/components/skeletons/OtherSkeletons';
 import { UserNameWithRole } from '@/components/ui/UserNameWithRole';
 import { AuthModal } from '@/components/auth/AuthModal';
 import { MembershipPlan } from '@/types';
@@ -943,9 +944,9 @@ export function UpgradeModal() {
           {/* LOADING GUARD WHILE CHECKING ACTIVE PENDING MANUAL PROOF          */}
           {/* ================================================================ */}
           {checkingManualQueue && step === 'tiers' && (
-            <div className="p-16 flex flex-col items-center justify-center space-y-3 text-center">
-              <Loader2 className="w-8 h-8 animate-spin text-[#1d9bf0]" />
-              <p className="text-xs text-gray-400">Checking subscription status...</p>
+            <div className="p-6 sm:p-8 space-y-4">
+              <div className="h-7 w-52 rounded-lg bg-white/10 animate-pulse mx-auto" />
+              <CardGridSkeleton count={3} />
             </div>
           )}
 
@@ -1016,9 +1017,7 @@ export function UpgradeModal() {
 
               {/* Dynamic Role Plans Grid (Real Database Plans) */}
               {loadingPlans ? (
-                <div className="flex justify-center py-16">
-                  <Loader2 className="w-8 h-8 animate-spin text-[#1d9bf0]" />
-                </div>
+                <CardGridSkeleton count={3} />
               ) : (
                 <div
                   className={cn(
@@ -1328,8 +1327,10 @@ export function UpgradeModal() {
 
                     {/* Coins Grid / List */}
                     {loadingCoins && currencies.length === 0 ? (
-                      <div className="flex justify-center py-8">
-                        <Loader2 className="w-6 h-6 animate-spin text-[#1d9bf0]" />
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 animate-pulse py-2">
+                        {Array.from({ length: 6 }).map((_, idx) => (
+                          <div key={idx} className="h-14 rounded-xl bg-white/[0.06] border border-[#2f3336]" />
+                        ))}
                       </div>
                     ) : currencies.length === 0 ? (
                       <div className="p-4 bg-red-500/10 border border-red-500/30 rounded-xl text-center text-xs text-red-400">
@@ -1900,9 +1901,8 @@ export function UpgradeModal() {
               {/* Sub-screens based on status */}
               {/* 1. Loading */}
               {paymentScreen === 'loading' && (
-                <div className="flex flex-col items-center justify-center py-14 space-y-3 text-center">
-                  <Loader2 className="w-10 h-10 animate-spin text-[#1d9bf0]" />
-                  <p className="text-gray-400 text-sm">Loading payment details...</p>
+                <div className="py-6">
+                  <CardGridSkeleton count={1} />
                 </div>
               )}
 

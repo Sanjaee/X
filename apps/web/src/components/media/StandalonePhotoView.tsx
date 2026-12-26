@@ -11,7 +11,6 @@ import {
   Bookmark,
   Share,
   BarChart2,
-  Loader2,
   AlertCircle,
   ChevronLeft,
   ChevronRight,
@@ -199,8 +198,8 @@ export function StandalonePhotoView() {
 
   if (loading) {
     return (
-      <div className="fixed inset-0 bg-black flex items-center justify-center z-50">
-        <Loader2 className="w-10 h-10 animate-spin text-brand" />
+      <div className="fixed inset-0 bg-black flex items-center justify-center p-8 z-50">
+        <div className="w-full max-w-3xl aspect-video rounded-2xl bg-white/[0.06] animate-pulse" />
       </div>
     );
   }
@@ -215,7 +214,7 @@ export function StandalonePhotoView() {
         </p>
         <button
           onClick={handleClose}
-          className="bg-brand hover:bg-brand-hover text-white font-bold py-2.5 px-6 rounded-full text-sm transition-colors"
+          className="bg-[#eff3f4] hover:bg-[#d7dbdc] text-[#0f1419] font-bold py-2.5 px-6 rounded-full text-sm transition-colors"
         >
           Return to post
         </button>

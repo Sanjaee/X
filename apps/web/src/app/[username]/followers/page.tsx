@@ -3,7 +3,8 @@
 import React, { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Loader2, UserPlus } from "lucide-react";
+import { ArrowLeft, UserPlus } from "lucide-react";
+import { UserListSkeleton } from "@/components/skeletons/OtherSkeletons";
 import { LeftNavRail } from "@/components/layout/LeftNavRail";
 import { RightSidebar } from "@/components/layout/RightSidebar";
 import { AuthModal } from "@/components/auth/AuthModal";
@@ -106,14 +107,14 @@ export default function FollowersPage() {
           <div className="flex border-b border-border text-[15px] font-bold">
             <Link
               href={`/${username}/followers`}
-              className="flex-1 flex justify-center py-3.5 hover:bg-subtle/50 transition-colors relative"
+              className="flex-1 flex justify-center py-3.5 sm:hover:bg-subtle/50 focus:outline-none transition-colors relative"
             >
               <span className="text-foreground">Followers</span>
-              <div className="absolute bottom-0 h-1 w-16 bg-brand rounded-full" />
+              <div className="absolute bottom-0 h-[3px] w-16 bg-foreground rounded-full" />
             </Link>
             <Link
               href={`/${username}/following`}
-              className="flex-1 flex justify-center py-3.5 hover:bg-subtle/50 transition-colors text-muted hover:text-foreground"
+              className="flex-1 flex justify-center py-3.5 sm:hover:bg-subtle/50 focus:outline-none transition-colors text-muted hover:text-foreground"
             >
               <span>Following</span>
             </Link>
@@ -121,9 +122,7 @@ export default function FollowersPage() {
 
           {/* Followers List Content */}
           {loading ? (
-            <div className="flex justify-center p-12 text-brand">
-              <Loader2 className="w-7 h-7 animate-spin" />
-            </div>
+            <UserListSkeleton count={6} />
           ) : followers.length === 0 ? (
             <div className="text-center py-16 px-6">
               <UserPlus className="w-12 h-12 mx-auto mb-3 text-muted/50" />

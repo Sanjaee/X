@@ -5,12 +5,14 @@ import {
   Image as ImageIcon,
   Smile,
   Calendar,
-  MapPin,
   X,
   Loader2,
-  Play,
   ArrowLeft,
   ArrowRight,
+  BarChart2,
+  MoreHorizontal,
+  Lock,
+  Globe,
 } from "lucide-react";
 import { User, MediaObject } from "@/types";
 import { apiRequest } from "@/lib/api";
@@ -20,9 +22,26 @@ import {
   filterValidMediaFiles,
 } from "@/lib/mediaValidation";
 import { useUpgradeModal } from "@/components/subscription/UpgradeModalContext";
-import { checkIsPremiumUser } from "@/lib/premium";
+import {
+  checkIsPremiumUser,
+  getPostCharLimit,
+  countPostChars,
+  canUpgradePostLimit,
+} from "@/lib/premium";
+import {
+  ComposerAvatar,
+  HighlightTextarea,
+  PremiumLimitBanner,
+  CharLimitRing,
+} from "./ComposerEditor";
 import { MediaUrlInputModal } from "./MediaUrlInputModal";
 import { ComposerErrorModal } from "./ComposerErrorModal";
+import {
+  SchedulePopover,
+  ScheduledBannerChip,
+  formatScheduledDateLabel,
+} from "./SchedulePopover";
+import { useRealtime } from "@/lib/useRealtime";
 
 interface PostComposerProps {
   currentUser: User | null;
@@ -51,17 +70,23 @@ export function PostComposer({
   onOpenAuth,
 }: PostComposerProps) {
   const { openUpgradeModal } = useUpgradeModal();
+  const { addToast } = useRealtime();
   const [content, setContent] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [stagedFiles, setStagedFiles] = useState<StagedAttachment[]>([]);
   const [urlModalOpen, setUrlModalOpen] = useState(false);
   const [errorPopup, setErrorPopup] = useState<string | null>(null);
+  const [replyLocked, setReplyLocked] = useState(false);
+  const [scheduledAt, setScheduledAt] = useState<Date | null>(null);
+  const [scheduleOpen, setScheduleOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const scheduleBtnRef = useRef<HTMLButtonElement>(null);
 
   const isPremium = checkIsPremiumUser(currentUser);
-
-  const maxChars = currentUser?.is_verified ? 4000 : 280;
-  const charsRemaining = maxChars - content.length;
+  const maxChars = getPostCharLimit(currentUser);
+  const usedChars = countPostChars(content);
+  const charsRemaining = maxChars - usedChars;
+  const canUpgrade = canUpgradePostLimit(currentUser);
   const canPost = (content.trim().length > 0 || stagedFiles.length > 0) && charsRemaining >= 0 && !isSubmitting;
 
   // Cleanup object URLs on unmount
@@ -196,6 +221,33 @@ export function PostComposer({
         community_slug: communitySlug || null,
       };
 
+      if (scheduledAt) {
+        if (scheduledAt.getTime() <= Date.now() + 10_000) {
+          setErrorPopup("Please pick a schedule time in the future.");
+          setIsSubmitting(false);
+          return;
+        }
+        await apiRequest("/scheduled-posts", {
+          method: "POST",
+          body: JSON.stringify({
+            ...payload,
+            scheduled_at: scheduledAt.toISOString(),
+          }),
+        });
+        addToast({
+          type: "system",
+          title: "Post Scheduled",
+          message: `Will send on ${formatScheduledDateLabel(scheduledAt)}`,
+        });
+        stagedFiles.forEach((item) => {
+          if (item.file && item.previewUrl) URL.revokeObjectURL(item.previewUrl);
+        });
+        setContent("");
+        setStagedFiles([]);
+        setScheduledAt(null);
+        return;
+      }
+
       const res = await apiRequest("/posts", {
         method: "POST",
         body: JSON.stringify(payload),
@@ -222,23 +274,38 @@ export function PostComposer({
   return (
     <div className="flex gap-3 px-4 py-3 border-b border-border bg-background select-none">
       {/* Avatar */}
-      <img
-        src={
-          currentUser?.avatar_url ||
-          "https://abs.twimg.com/sticky/default_profile_images/default_profile_400x400.png"
-        }
-        alt="Avatar"
-        className="w-10 h-10 rounded-full object-cover shrink-0 border border-border"
+      <ComposerAvatar
+        src={currentUser?.avatar_url}
+        name={currentUser?.display_name || currentUser?.username}
+        className="w-10 h-10 text-sm mt-0.5"
       />
 
       {/* Composer Area */}
       <div className="flex-1 min-w-0">
-        <textarea
+        {scheduledAt && (
+          <ScheduledBannerChip
+            scheduledAt={scheduledAt}
+            onEdit={() => setScheduleOpen(true)}
+            onClear={() => setScheduledAt(null)}
+          />
+        )}
+
+        <HighlightTextarea
           value={content}
-          onChange={(e) => setContent(e.target.value)}
+          onChange={setContent}
+          maxChars={maxChars}
           placeholder={placeholder}
-          rows={2}
-          className="w-full bg-transparent text-[18px] text-foreground placeholder:text-muted outline-none resize-none min-h-[56px]"
+          minHeightClass="min-h-[56px]"
+          maxHeightClass="max-h-[280px]"
+          textSizeClass="text-[18px]"
+        />
+
+        <PremiumLimitBanner
+          maxChars={maxChars}
+          charsRemaining={charsRemaining}
+          isPremium={isPremium}
+          canUpgrade={canUpgrade}
+          onUpgrade={() => openUpgradeModal()}
         />
 
         {/* Staged Media Previews (X Style Grid) */}
@@ -325,8 +392,8 @@ export function PostComposer({
         )}
 
         {/* Toolbar & Submit */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-1 text-brand">
+        <div className="flex items-center justify-between gap-2 pt-2">
+          <div className="flex items-center gap-0.5 -ml-2 text-foreground/90">
             <input
               type="file"
               ref={fileInputRef}
@@ -338,73 +405,95 @@ export function PostComposer({
             <button
               type="button"
               onClick={handleMediaIconClick}
-              className="p-2 hover:bg-brand/10 rounded-full transition-colors"
+              className="p-2 hover:bg-subtle rounded-full transition-colors"
               title={isPremium ? "Add photos or video (Direct Upload)" : "Add media via URL"}
+              aria-label="Add media"
             >
-              <ImageIcon className="w-5 h-5" />
+              <ImageIcon className="w-[20px] h-[20px] stroke-[1.9]" />
             </button>
             <button
               type="button"
-              className="p-2 hover:bg-brand/10 rounded-full transition-colors"
+              onClick={() => setUrlModalOpen(true)}
+              className="p-2 hover:bg-subtle rounded-full transition-colors flex items-center justify-center"
+              title="Add GIF"
+              aria-label="Add GIF"
+            >
+              <span className="font-bold text-[10px] tracking-wide border-[1.6px] border-current px-1 py-0.5 rounded-[5px] leading-none">
+                GIF
+              </span>
+            </button>
+            <button
+              type="button"
+              className="p-2 hover:bg-subtle rounded-full transition-colors"
               title="Emoji"
+              aria-label="Emoji"
             >
-              <Smile className="w-5 h-5" />
+              <Smile className="w-[20px] h-[20px] stroke-[1.9]" />
             </button>
             <button
               type="button"
-              className="p-2 hover:bg-brand/10 rounded-full transition-colors"
+              className="p-2 hover:bg-subtle rounded-full transition-colors"
+              title="Poll"
+              aria-label="Poll"
+            >
+              <BarChart2 className="w-[20px] h-[20px] stroke-[1.9] rotate-90" />
+            </button>
+            <button
+              ref={scheduleBtnRef}
+              type="button"
+              onClick={() => setScheduleOpen((v) => !v)}
+              className={cn(
+                "p-2 hover:bg-subtle rounded-full transition-colors",
+                scheduledAt && "bg-white/[0.12] text-foreground"
+              )}
               title="Schedule"
+              aria-label="Schedule"
             >
-              <Calendar className="w-5 h-5" />
+              <Calendar className="w-[20px] h-[20px] stroke-[1.9]" />
             </button>
             <button
               type="button"
-              className="p-2 hover:bg-brand/10 rounded-full transition-colors"
-              title="Location"
+              className="p-2 hover:bg-subtle rounded-full transition-colors"
+              title="More options"
+              aria-label="More options"
             >
-              <MapPin className="w-5 h-5 opacity-50" />
+              <MoreHorizontal className="w-[20px] h-[20px] stroke-[2]" />
+            </button>
+
+            <span className="h-5 w-px bg-border mx-1" aria-hidden="true" />
+            <button
+              type="button"
+              onClick={() => setReplyLocked((v) => !v)}
+              className="p-2 hover:bg-subtle rounded-full transition-colors text-foreground/80"
+              title={replyLocked ? "Only mentions can reply" : "Everyone can reply"}
+              aria-label="Toggle reply audience"
+            >
+              {replyLocked ? (
+                <Lock className="w-[18px] h-[18px] stroke-[1.9]" />
+              ) : (
+                <Globe className="w-[18px] h-[18px] stroke-[1.9]" />
+              )}
             </button>
           </div>
 
-          <div className="flex items-center gap-3">
-            {!currentUser?.is_verified && content.length > 200 && (
-              <button
-                type="button"
-                onClick={() => openUpgradeModal()}
-                className="text-[12px] text-brand hover:underline hidden sm:inline"
-              >
-                Need 4,000 chars? Premium
-              </button>
-            )}
-
-            {content.length > 0 && (
-              <span
-                className={cn(
-                  "text-[13px] font-medium",
-                  charsRemaining < 0
-                    ? "text-red-500 font-bold"
-                    : charsRemaining <= 20
-                    ? "text-yellow-500"
-                    : "text-muted"
-                )}
-              >
-                {charsRemaining}
-              </span>
-            )}
+          <div className="flex items-center gap-3 shrink-0">
+            <CharLimitRing used={usedChars} max={maxChars} />
 
             <button
               type="button"
               onClick={handleSubmit}
               disabled={!canPost}
               className={cn(
-                "font-bold text-[15px] px-4 py-1.5 rounded-full transition-all flex items-center justify-center min-w-[70px]",
+                "font-bold text-[15px] px-4 py-1.5 rounded-full transition-all flex items-center justify-center min-w-[68px]",
                 !canPost
-                  ? "bg-[#333639] text-[#71767b] cursor-not-allowed"
+                  ? "bg-[#787a7a]/65 text-[#0f1419] cursor-not-allowed"
                   : "bg-[#eff3f4] text-[#0f1419] hover:bg-[#d7dbdc] active:scale-95 shadow-sm"
               )}
             >
               {isSubmitting ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
+              ) : scheduledAt ? (
+                "Schedule"
               ) : (
                 "Post"
               )}
@@ -412,6 +501,15 @@ export function PostComposer({
           </div>
         </div>
       </div>
+
+      {/* Schedule Popover */}
+      <SchedulePopover
+        isOpen={scheduleOpen}
+        onClose={() => setScheduleOpen(false)}
+        anchorRef={scheduleBtnRef}
+        value={scheduledAt}
+        onChange={setScheduledAt}
+      />
 
       {/* URL Media Input Modal for non-premium accounts */}
       <MediaUrlInputModal

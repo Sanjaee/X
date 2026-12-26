@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect, useCallback } from "react";
-import { Play, Loader2, AlertCircle } from "lucide-react";
+import { Play, AlertCircle } from "lucide-react";
 import { VideoControls } from "./VideoControls";
 
 interface VideoPlayerProps {
@@ -265,11 +265,9 @@ export function VideoPlayer({
         }`}
       />
 
-      {/* Buffering Indicator */}
+      {/* Buffering Skeleton Overlay */}
       {isBuffering && !error && (
-        <div className="absolute inset-0 flex items-center justify-center bg-black/30 pointer-events-none z-10">
-          <Loader2 className="w-10 h-10 animate-spin text-brand" />
-        </div>
+        <div className="absolute inset-0 bg-white/[0.05] animate-pulse pointer-events-none z-10" />
       )}
 
       {/* Small Play Button Overlay when Paused (only visible on hover) */}

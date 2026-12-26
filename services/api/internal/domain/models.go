@@ -771,6 +771,26 @@ type ManualPaymentProof struct {
 	UpdatedAt     time.Time  `json:"updated_at"`
 }
 
+// ScheduledPost represents a post scheduled for future publication
+type ScheduledPost struct {
+	ID              uuid.UUID     `json:"id"`
+	AuthorID        uuid.UUID     `json:"author_id"`
+	Content         string        `json:"content"`
+	MediaIDs        []uuid.UUID   `json:"media_ids"`
+	InlineMedia     []MediaObject `json:"inline_media,omitempty"`
+	Media           []MediaObject `json:"media"`
+	ReplyToID       *uuid.UUID    `json:"reply_to_id,omitempty"`
+	QuotePostID     *uuid.UUID    `json:"quote_post_id,omitempty"`
+	CommunityID     *uuid.UUID    `json:"community_id,omitempty"`
+	CommunitySlug   string        `json:"community_slug,omitempty"`
+	ScheduledAt     time.Time     `json:"scheduled_at"`
+	Status          string        `json:"status"` // "pending", "publishing", "published", "failed", "canceled"
+	PublishedPostID *uuid.UUID    `json:"published_post_id,omitempty"`
+	ErrorMessage    string        `json:"error_message,omitempty"`
+	CreatedAt       time.Time     `json:"created_at"`
+	UpdatedAt       time.Time     `json:"updated_at"`
+}
+
 
 
 

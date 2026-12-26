@@ -96,7 +96,7 @@ export function MediaUrlInputModal({
             <button
               type="button"
               onClick={() => setShowImageKitGuide(true)}
-              className="px-3 py-1.5 text-[12px] font-semibold bg-brand text-white hover:bg-brand-hover active:scale-95 rounded-lg transition-all flex items-center gap-1.5 shadow-sm shrink-0"
+              className="px-3 py-1.5 text-[12px] font-semibold bg-[#eff3f4] hover:bg-[#d7dbdc] text-[#0f1419] active:scale-95 rounded-lg transition-all flex items-center gap-1.5 shadow-sm shrink-0"
             >
               <HelpCircle className="w-3.5 h-3.5" />
               <span>Guide</span>
@@ -209,7 +209,7 @@ export function MediaUrlInputModal({
             className={cn(
               "px-5 py-2 text-[14px] font-bold rounded-full transition-all",
               hasUrl
-                ? "bg-brand text-white hover:bg-brand/90 active:scale-95"
+                ? "bg-[#eff3f4] hover:bg-[#d7dbdc] text-[#0f1419] active:scale-95"
                 : "bg-muted/20 text-muted cursor-not-allowed"
             )}
           >
@@ -323,7 +323,7 @@ export function MediaUrlInputModal({
               <button
                 type="button"
                 onClick={() => setShowImageKitGuide(false)}
-                className="px-4 py-1.5 text-[13px] font-bold bg-brand text-white hover:bg-brand-hover active:scale-95 rounded-full transition-all shadow"
+                className="px-4 py-1.5 text-[13px] font-bold bg-[#eff3f4] hover:bg-[#d7dbdc] text-[#0f1419] active:scale-95 rounded-full transition-all shadow"
               >
                 Got it
               </button>

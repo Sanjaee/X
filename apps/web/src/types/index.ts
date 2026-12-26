@@ -32,6 +32,8 @@ export interface User {
   role?: string;
   roles?: Role[];
   permissions?: string[];
+  entitlements?: Record<string, number>;
+  membership?: UserMembership | null;
   is_owner?: boolean;
   is_following?: boolean;
   is_followed_by?: boolean;
@@ -76,6 +78,24 @@ export interface Post {
   created_at: string;
   updated_at?: string;
   deleted_at?: string | null;
+}
+
+export interface ScheduledPost {
+  id: string;
+  author_id: string;
+  content: string;
+  media_ids?: string[];
+  media?: MediaObject[];
+  reply_to_id?: string | null;
+  quote_post_id?: string | null;
+  community_id?: string | null;
+  community_slug?: string;
+  scheduled_at: string;
+  status: 'pending' | 'publishing' | 'published' | 'failed' | 'canceled';
+  published_post_id?: string | null;
+  error_message?: string;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface Notification {

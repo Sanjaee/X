@@ -10,6 +10,7 @@ import {
   setStoredToken,
   setStoredUser,
 } from "@/lib/api";
+import { saveAccountSession, removeSavedAccount } from "@/lib/accounts";
 
 export function useCurrentUser() {
   const queryClient = useQueryClient();
@@ -25,10 +26,15 @@ export function useCurrentUser() {
       try {
         const user = await apiRequest<User>("/me");
         setStoredUser(user);
+        saveAccountSession(token, user);
         return user;
       } catch (err) {
         setStoredUser(null);
-        setStoredToken(null);
+        const existingUser = getStoredUser() as User | null;
+    if (existingUser?.id) {
+      removeSavedAccount(existingUser.id);
+    }
+    setStoredToken(null);
         return null;
       }
     },
@@ -77,6 +83,10 @@ export function useCurrentUser() {
     } catch {}
     if (typeof sessionStorage !== "undefined") {
       sessionStorage.removeItem("x_handled_mfa_token");
+    }
+    const existingUser = getStoredUser() as User | null;
+    if (existingUser?.id) {
+      removeSavedAccount(existingUser.id);
     }
     setStoredToken(null);
     setStoredUser(null);

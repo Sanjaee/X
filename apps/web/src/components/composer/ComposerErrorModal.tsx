@@ -41,7 +41,7 @@ export function ComposerErrorModal({ message, onClose }: ComposerErrorModalProps
           <button
             type="button"
             onClick={onClose}
-            className="px-5 py-2 rounded-full bg-brand hover:bg-brand/90 text-white text-sm font-bold transition-all active:scale-95"
+            className="px-5 py-2 rounded-full bg-[#eff3f4] hover:bg-[#d7dbdc] text-[#0f1419] text-sm font-bold transition-all active:scale-95"
           >
             OK
           </button>

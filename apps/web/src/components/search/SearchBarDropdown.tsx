@@ -2,7 +2,8 @@
 
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { Search, X, Clock, Loader2, ArrowUpRight } from "lucide-react";
+import { Search, X, Clock, ArrowUpRight } from "lucide-react";
+import { UserListSkeleton } from "@/components/skeletons/OtherSkeletons";
 import { apiRequest } from "@/lib/api";
 import { User, TrendingTopic } from "@/types";
 import { formatNumber } from "@/lib/utils";
@@ -295,12 +296,8 @@ export function SearchBarDropdown({
           style={{ backgroundColor: "var(--background, #000000)" }}
           className="absolute top-12 left-0 right-0 bg-[#ffffff] dark:bg-[#000000] bg-background border border-border shadow-2xl rounded-2xl overflow-hidden z-50 py-2 max-h-[460px] overflow-y-auto"
         >
-          {/* Loading Indicator */}
-          {isLoading && (
-            <div className="flex items-center justify-center py-4 text-brand">
-              <Loader2 className="w-5 h-5 animate-spin" />
-            </div>
-          )}
+          {/* Loading Skeleton */}
+          {isLoading && <UserListSkeleton count={3} compact />}
 
           {/* When Query is empty: Show Recent Searches & Trending Topics */}
           {!query.trim() && (

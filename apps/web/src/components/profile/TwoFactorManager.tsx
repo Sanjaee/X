@@ -294,7 +294,7 @@ export function TwoFactorManager({ currentUser, onUserUpdated, compact = false }
                   type="button"
                   onClick={() => handleEnable()}
                   disabled={loading || !code.trim()}
-                  className="bg-brand hover:bg-brand/90 text-white font-bold text-[14px] px-5 py-2 rounded-full transition-colors disabled:opacity-50 flex items-center justify-center gap-1.5"
+                  className="bg-[#eff3f4] hover:bg-[#d7dbdc] text-[#0f1419] font-bold text-[14px] px-5 py-2 rounded-full transition-colors disabled:opacity-50 flex items-center justify-center gap-1.5"
                 >
                   {loading && <Loader2 className="w-4 h-4 animate-spin" />}
                   <span>Verify &amp; Activate</span>

@@ -15,7 +15,8 @@ import { MobileDrawer } from "@/components/layout/MobileDrawer";
 import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
 import { MobileComposerModal } from "@/components/composer/MobileComposerModal";
 import { PostModal } from "@/components/composer/PostModal";
-import { Plus, Radio, ArrowUp } from "lucide-react";
+import { Plus, Radio, ChevronUp } from "lucide-react";
+import { ComposerAvatar } from "@/components/composer/ComposerEditor";
 import Link from "next/link";
 import { useCurrentUser } from "@/lib/useCurrentUser";
 import { useUpgradeModal } from "@/components/subscription/UpgradeModalContext";
@@ -45,6 +46,11 @@ export default function HomePage() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [composerModalOpen, setComposerModalOpen] = useState(false);
   const [desktopPostModalOpen, setDesktopPostModalOpen] = useState(false);
+  const [headerAvatarFailed, setHeaderAvatarFailed] = useState(false);
+
+  useEffect(() => {
+    setHeaderAvatarFailed(false);
+  }, [currentUser?.avatar_url]);
 
   // Real-time new posts detection state
   const [unseenCount, setUnseenCount] = useState<number>(0);
@@ -362,33 +368,37 @@ export default function HomePage() {
       {/* Center Feed Timeline (600px max) */}
       <main
           className={cn(
-            "w-full sm:w-[600px] border-r border-border min-h-screen flex flex-col pb-16 sm:pb-0 relative",
+            "w-full sm:w-[600px] border-r border-border min-h-screen flex flex-col pb-24 sm:pb-0 relative",
             !currentUser && "border-l"
           )}
         >
           {/* Sticky Header with Mobile Top Bar and Feed Tabs */}
           <header className="sticky top-0 bg-background/80 backdrop-blur-md border-b border-border z-20 flex flex-col">
             {/* Mobile Top Bar: Avatar, X logo, Subscribe */}
-            <div className="flex h-[53px] items-center justify-between px-4 sm:hidden">
+            <div className="relative flex h-[53px] items-center justify-between px-4 sm:hidden">
               <button
                 onClick={() => setDrawerOpen(true)}
                 className="w-8 h-8 rounded-full overflow-hidden border border-border flex items-center justify-center shrink-0"
               >
-                {currentUser?.avatar_url ? (
+                {currentUser?.avatar_url && !headerAvatarFailed ? (
                   <img
                     src={currentUser.avatar_url}
-                    alt={currentUser.display_name}
+                    alt={currentUser.display_name || currentUser.username}
+                    onError={() => setHeaderAvatarFailed(true)}
                     className="w-full h-full object-cover"
                   />
                 ) : (
-                  <div className="w-full h-full bg-[#16181c] flex items-center justify-center text-xs font-bold text-foreground">
-                    {currentUser?.display_name?.charAt(0) || "X"}
+                  <div className="w-full h-full bg-[#16181c] flex items-center justify-center text-xs font-bold text-foreground uppercase select-none">
+                    {(currentUser?.display_name || currentUser?.username || "X")
+                      .trim()
+                      .charAt(0)
+                      .toUpperCase()}
                   </div>
                 )}
               </button>
 
               {/* Centered Logo */}
-              <div className="flex items-center justify-center">
+              <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center justify-center pointer-events-none">
                 <img src="/LM.png" alt="LM Logo" className="w-6 h-6 object-contain" />
               </div>
 
@@ -405,8 +415,9 @@ export default function HomePage() {
             {/* Feed Tabs: For you & Following + Add List Button */}
             <div className="flex w-full h-[53px] items-center">
               <button
+                type="button"
                 onClick={() => handleTabSwitch("for_you")}
-                className="flex-1 flex justify-center items-center hover:bg-subtle transition-colors relative h-full"
+                className="flex-1 flex justify-center items-center sm:hover:bg-subtle focus:outline-none transition-colors relative h-full"
               >
                 <span
                   className={cn(
@@ -416,14 +427,15 @@ export default function HomePage() {
                 >
                   For you
                   {activeTab === "for_you" && (
-                    <div className="absolute bottom-0 left-0 right-0 h-1 bg-brand rounded-full" />
+                    <div className="absolute bottom-0 left-0 right-0 h-[3px] bg-foreground rounded-full" />
                   )}
                 </span>
               </button>
 
               <button
+                type="button"
                 onClick={() => handleTabSwitch("following")}
-                className="flex-1 flex justify-center items-center hover:bg-subtle transition-colors relative h-full"
+                className="flex-1 flex justify-center items-center sm:hover:bg-subtle focus:outline-none transition-colors relative h-full"
               >
                 <span
                   className={cn(
@@ -433,7 +445,7 @@ export default function HomePage() {
                 >
                   Following
                   {activeTab === "following" && (
-                    <div className="absolute bottom-0 left-0 right-0 h-1 bg-brand rounded-full" />
+                    <div className="absolute bottom-0 left-0 right-0 h-[3px] bg-foreground rounded-full" />
                   )}
                 </span>
               </button>
@@ -449,37 +461,32 @@ export default function HomePage() {
             </div>
           </header>
 
-          {/* Floating Blue Pill: Real-Time New Posts Indicator (Exact X Style with Overlapping Avatars) */}
+          {/* Floating Dark Glass Pill: Real-Time New Posts Indicator (Modern X Style, centered in feed column) */}
           {unseenCount > 0 && (
-            <button
-              onClick={handleLoadNewPosts}
-              className="fixed top-20 sm:top-24 left-1/2 -translate-x-1/2 z-30 bg-[#1d9bf0] hover:bg-[#1a8cd8] active:scale-95 text-white px-3.5 py-1.5 rounded-full shadow-[0_4px_16px_rgba(29,155,240,0.45)] flex items-center gap-2 text-[14px] font-bold transition-all cursor-pointer animate-in fade-in slide-in-from-top-2 duration-200 select-none"
-            >
-              <ArrowUp className="w-4 h-4 stroke-[2.75]" />
-              {pendingAuthors.length > 0 && (
-                <div className="flex -space-x-2 items-center">
-                  {pendingAuthors.map((author) => (
-                    <div
-                      key={author.id}
-                      className="w-5 h-5 rounded-full overflow-hidden border-2 border-[#1d9bf0] bg-[#16181c] shrink-0"
-                    >
-                      {author.avatar_url ? (
-                        <img
-                          src={author.avatar_url}
-                          alt={author.name}
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center text-[9px] font-bold text-white bg-slate-700">
-                          {author.name.charAt(0)}
-                        </div>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              )}
-              <span>posted</span>
-            </button>
+            <div className="x-new-posts-pill sticky top-[116px] sm:top-[66px] z-30 h-0 flex justify-center pointer-events-none">
+              <button
+                type="button"
+                onClick={handleLoadNewPosts}
+                className="pointer-events-auto h-fit bg-[#0d0e11]/90 hover:bg-[#16181c] active:scale-95 backdrop-blur-xl border border-white/[0.14] text-[#e7e9ea] px-4 py-2 rounded-full shadow-[0_8px_28px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.08)] flex items-center gap-2.5 text-[14px] font-semibold transition-all cursor-pointer select-none animate-in fade-in slide-in-from-top-2 duration-200"
+              >
+                <ChevronUp className="w-4 h-4 stroke-[2.2] text-[#e7e9ea] shrink-0" />
+                {pendingAuthors.length > 0 && (
+                  <div className="flex -space-x-2 items-center">
+                    {pendingAuthors.map((author) => (
+                      <ComposerAvatar
+                        key={author.id}
+                        src={author.avatar_url}
+                        name={author.name}
+                        className="w-6 h-6 text-[10px] ring-2 ring-[#0d0e11] border-0"
+                      />
+                    ))}
+                  </div>
+                )}
+                <span>
+                  Show {unseenCount} {unseenCount === 1 ? "post" : "posts"}
+                </span>
+              </button>
+            </div>
           )}
 
           {/* Desktop Post Composer (Hidden on mobile and unauthenticated) */}
@@ -518,7 +525,7 @@ export default function HomePage() {
                   {!currentUser && (
                     <button
                       onClick={() => setAuthModalOpen(true)}
-                      className="bg-brand hover:bg-brand-hover text-white font-bold py-2.5 px-6 rounded-full text-[15px]"
+                      className="bg-[#eff3f4] hover:bg-[#d7dbdc] text-[#0f1419] font-bold py-2.5 px-6 rounded-full text-[15px] transition-colors"
                     >
                       Sign in to customize
                     </button>

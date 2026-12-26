@@ -244,7 +244,7 @@ export function EditProfileModal({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="h-[53px] px-4 flex items-center justify-between border-b border-neutral-800 sticky top-0 bg-black/90 backdrop-blur-md z-30">
+        <div className="shrink-0 min-h-[60px] py-3.5 px-4 flex items-center justify-between border-b border-neutral-800 sticky top-0 bg-black/90 backdrop-blur-md z-30">
           <div className="flex items-center gap-6">
             <button
               type="button"
@@ -408,7 +408,7 @@ export function EditProfileModal({
                       onClick={() => setCustomStyleEnabled(!customStyleEnabled)}
                       className={`px-3 py-1 rounded-full text-xs font-bold transition-colors ${
                         customStyleEnabled
-                          ? "bg-brand text-white"
+                          ? "bg-[#eff3f4] text-[#0f1419]"
                           : "bg-neutral-800 text-muted hover:text-foreground"
                       }`}
                     >
@@ -652,7 +652,7 @@ export function EditProfileModal({
                 <button
                   type="button"
                   onClick={() => openUpgradeModal('vip')}
-                  className="px-3.5 py-1.5 rounded-full bg-brand hover:bg-brand/90 text-white text-xs font-bold shrink-0 transition-colors"
+                  className="px-3.5 py-1.5 rounded-full bg-[#eff3f4] hover:bg-[#d7dbdc] text-[#0f1419] text-xs font-bold shrink-0 transition-colors"
                 >
                   Upgrade
                 </button>

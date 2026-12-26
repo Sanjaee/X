@@ -2,7 +2,7 @@
 
 import React, { useState, useRef, useEffect, useCallback } from "react";
 import { MediaObject } from "@/types";
-import { Loader2, AlertCircle, ZoomIn, ZoomOut, RotateCcw } from "lucide-react";
+import { AlertCircle, ZoomIn, ZoomOut, RotateCcw } from "lucide-react";
 
 interface PhotoCanvasProps {
   media: MediaObject;
@@ -107,10 +107,10 @@ export function PhotoCanvas({ media }: PhotoCanvasProps) {
         scale > 1 ? (isDragging ? "cursor-grabbing" : "cursor-grab") : "cursor-zoom-in"
       }`}
     >
-      {/* Loading Spinner */}
+      {/* Loading Skeleton */}
       {loading && !error && (
-        <div className="absolute inset-0 flex items-center justify-center z-10">
-          <Loader2 className="w-10 h-10 animate-spin text-brand" />
+        <div className="absolute inset-0 flex items-center justify-center p-8 z-10 pointer-events-none">
+          <div className="w-full max-w-2xl aspect-video rounded-2xl bg-white/[0.06] animate-pulse" />
         </div>
       )}
 

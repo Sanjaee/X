@@ -4,7 +4,8 @@ import React, { useEffect, useState } from "react";
 import { SessionProvider, useSession } from "next-auth/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { RealtimeProvider } from "@/lib/useRealtime";
-import { setStoredToken, setStoredUser } from "@/lib/api";
+import { setStoredToken, setStoredUser, getStoredUser } from "@/lib/api";
+import { saveAccountSession, ADDING_ACCOUNT_FLAG } from "@/lib/accounts";
 import { MediaViewerProvider } from "@/components/media/MediaViewerContext";
 import { PhotoViewerModal } from "@/components/media/PhotoViewerModal";
 import { ComposerProvider } from "@/components/composer/ComposerContext";
@@ -31,9 +32,12 @@ function NextAuthSync() {
     if (status === "authenticated") {
       const sess = session as any;
       const currentToken = typeof window !== "undefined" ? localStorage.getItem("x_session_token") : null;
+      const isAddingAccount =
+        typeof sessionStorage !== "undefined" &&
+        sessionStorage.getItem(ADDING_ACCOUNT_FLAG) === "1";
 
-      // If user already has an active backend session token, do not prompt for TOTP or overwrite session
-      if (currentToken) {
+      // If user already has an active backend session token and isn't explicitly adding an account, leave session intact
+      if (currentToken && !isAddingAccount) {
         return;
       }
 
@@ -43,9 +47,12 @@ function NextAuthSync() {
         if (handledToken === sess.mfaToken) {
           return;
         }
+        if (isAddingAccount && typeof sessionStorage !== "undefined") {
+          sessionStorage.removeItem(ADDING_ACCOUNT_FLAG);
+        }
 
         setTimeout(() => {
-          if (typeof window !== "undefined" && localStorage.getItem("x_session_token")) {
+          if (!isAddingAccount && typeof window !== "undefined" && localStorage.getItem("x_session_token")) {
             return;
           }
           window.dispatchEvent(
@@ -53,6 +60,7 @@ function NextAuthSync() {
               detail: {
                 mfa_token: sess.mfaToken,
                 username: sess.username || "Google User",
+                forceOpen: isAddingAccount,
               },
             })
           );
@@ -63,10 +71,22 @@ function NextAuthSync() {
       // If user does not require TOTP, backend directly returned sessionToken
       if (sess?.sessionToken) {
         const token = sess.sessionToken;
-        setStoredToken(token);
+        if (isAddingAccount) {
+          if (currentToken && token === currentToken) {
+            return;
+          }
+          if (currentToken) {
+            saveAccountSession(currentToken, getStoredUser());
+          }
+          if (typeof sessionStorage !== "undefined") {
+            sessionStorage.removeItem(ADDING_ACCOUNT_FLAG);
+          }
+        }
         if (sess?.backendUser) {
           setStoredUser(sess.backendUser);
+          saveAccountSession(token, sess.backendUser);
         }
+        setStoredToken(token);
         window.dispatchEvent(new Event("x_auth_state_change"));
       }
     }
@@ -93,11 +113,11 @@ function GlobalAuthModal() {
     };
 
     const handleChallenge = (e: Event) => {
-      // NEVER show login popup if user is already logged in
-      if (typeof window !== "undefined" && localStorage.getItem("x_session_token")) {
+      const detail = (e as CustomEvent)?.detail;
+      // NEVER show login popup if user is already logged in unless explicitly adding a second account
+      if (!detail?.forceOpen && typeof window !== "undefined" && localStorage.getItem("x_session_token")) {
         return;
       }
-      const detail = (e as CustomEvent)?.detail;
       if (detail?.mfa_token) {
         setMfaToken(detail.mfa_token);
       }
@@ -154,14 +174,14 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
         <NextAuthSync />
         <RealtimeProvider>
           <MediaViewerProvider>
-            <ComposerProvider>
-              <UpgradeModalProvider>
+            <UpgradeModalProvider>
+              <ComposerProvider>
                 {children}
                 <PhotoViewerModal />
                 <UpgradeModal />
                 <GlobalAuthModal />
-              </UpgradeModalProvider>
-            </ComposerProvider>
+              </ComposerProvider>
+            </UpgradeModalProvider>
           </MediaViewerProvider>
         </RealtimeProvider>
       </QueryClientProvider>

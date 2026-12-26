@@ -103,9 +103,9 @@ export function RouteSpinner({
   label = "Loading",
 }: RouteSpinnerProps) {
   const sizeClasses = {
-    sm: "w-4 h-4 border-2",
-    md: "w-7 h-7 border-[2.5px]",
-    lg: "w-10 h-10 border-3",
+    sm: "w-16 h-2",
+    md: "w-24 h-2.5",
+    lg: "w-32 h-3",
   };
 
   return (
@@ -115,7 +115,7 @@ export function RouteSpinner({
       className={`flex items-center justify-center p-6 ${className}`}
     >
       <div
-        className={`${sizeClasses[size]} rounded-full border-brand/20 border-t-brand animate-spin motion-reduce:animate-none`}
+        className={`${sizeClasses[size]} rounded-full bg-muted/25 animate-pulse motion-reduce:animate-none`}
       />
       <span className="sr-only">{label}</span>
     </div>

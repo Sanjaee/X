@@ -141,7 +141,7 @@ export default function CommunitiesPage() {
         >
           Discover
           {activeTab === "discover" && (
-            <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-12 h-1 bg-brand rounded-full" />
+            <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-12 h-[3px] bg-foreground rounded-full" />
           )}
         </button>
 
@@ -155,7 +155,7 @@ export default function CommunitiesPage() {
           >
             My Communities ({myCommunities.length})
             {activeTab === "my" && (
-              <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-16 h-1 bg-brand rounded-full" />
+              <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-16 h-[3px] bg-foreground rounded-full" />
             )}
           </button>
         )}
@@ -423,7 +423,7 @@ export default function CommunitiesPage() {
                 <button
                   type="submit"
                   disabled={isCreating}
-                  className="px-5 py-2 rounded-full bg-brand text-white text-sm font-bold hover:bg-brand-hover active:scale-95 transition-all shadow disabled:opacity-50"
+                  className="px-5 py-2 rounded-full bg-[#eff3f4] hover:bg-[#d7dbdc] text-[#0f1419] text-sm font-bold active:scale-95 transition-all shadow disabled:opacity-50"
                 >
                   {isCreating ? "Creating..." : "Create Community"}
                 </button>

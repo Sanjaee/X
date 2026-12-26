@@ -8,17 +8,19 @@ import {
   Calendar,
   MapPin,
   Link as LinkIcon,
-  Loader2,
   Mail,
   MoreHorizontal,
   Lock,
   VolumeX,
   Ban,
-  ShieldCheck,
 } from "lucide-react";
-import { LeftNavRail } from "@/components/layout/LeftNavRail";
 import { RightSidebar } from "@/components/layout/RightSidebar";
 import { PostCard } from "@/components/feed/PostCard";
+import { PostCardSkeleton } from "@/components/skeletons/FeedSkeleton";
+import {
+  ProfileBodySkeleton,
+  PostListSkeleton,
+} from "@/components/skeletons/OtherSkeletons";
 import { AuthModal } from "@/components/auth/AuthModal";
 import { EditProfileModal } from "@/components/profile/EditProfileModal";
 import { UserNameWithRole } from "@/components/ui/UserNameWithRole";
@@ -26,6 +28,8 @@ import { User, Post, SocialRelationship } from "@/types";
 import { apiRequest } from "@/lib/api";
 import { formatNumber, cn } from "@/lib/utils";
 import { useCurrentUser } from "@/lib/useCurrentUser";
+
+type ProfileTab = "posts" | "replies" | "reposts" | "media" | "likes";
 
 export default function UserProfilePage() {
   const params = useParams();
@@ -37,72 +41,100 @@ export default function UserProfilePage() {
   const [relationship, setRelationship] = useState<SocialRelationship | null>(null);
   const [mutuals, setMutuals] = useState<User[]>([]);
   const [posts, setPosts] = useState<Post[]>([]);
-  const [activeTab, setActiveTab] = useState<"posts" | "replies" | "reposts" | "media" | "likes">("posts");
+  const [activeTab, setActiveTab] = useState<ProfileTab>("posts");
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadingTab, setLoadingTab] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [avatarFailed, setAvatarFailed] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [editProfileModalOpen, setEditProfileModalOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [followersCount, setFollowersCount] = useState(0);
 
-  const handleTabChange = (newTab: "posts" | "replies" | "reposts" | "media" | "likes") => {
+  const handleTabChange = (newTab: ProfileTab) => {
     if (newTab === activeTab) return;
     setActiveTab(newTab);
-    const newUrl = newTab === "posts" ? `/${username}` : `/${username}?tab=${newTab}`;
-    window.history.pushState({ tab: newTab }, "", newUrl);
   };
 
-  // Support initial tab param and browser Back/Forward navigation for tabs
-  useEffect(() => {
-    const syncTabFromUrl = () => {
-      const sp = new URLSearchParams(window.location.search);
-      const t = sp.get("tab");
-      const valid: "posts" | "replies" | "reposts" | "media" | "likes" =
-        t === "replies" || t === "reposts" || t === "media" || t === "likes" ? t : "posts";
-      setActiveTab(valid);
-    };
-    syncTabFromUrl();
-    window.addEventListener("popstate", syncTabFromUrl);
-    return () => window.removeEventListener("popstate", syncTabFromUrl);
-  }, []);
-
-  // Restore and persist scroll position per tab
-  useEffect(() => {
-    const saved = sessionStorage.getItem(`profile_scroll_${username}_${activeTab}`);
-    if (saved) {
-      window.scrollTo(0, parseInt(saved, 10));
+  const handleBack = () => {
+    if (typeof window !== "undefined" && window.history.length > 1) {
+      router.back();
+    } else {
+      router.push("/");
     }
-    const handleScroll = () => {
-      sessionStorage.setItem(
-        `profile_scroll_${username}_${activeTab}`,
-        window.scrollY.toString()
-      );
-    };
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, [username, activeTab]);
+  };
 
+  // Support legacy ?tab= links once without pushing any history entry
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const sp = new URLSearchParams(window.location.search);
+    const t = sp.get("tab");
+    if (t === "replies" || t === "reposts" || t === "media" || t === "likes" || t === "posts") {
+      setActiveTab(t);
+    } else {
+      setActiveTab("posts");
+    }
+    if (t !== null) {
+      window.history.replaceState(window.history.state, "", `/${username}`);
+    }
+  }, [username]);
+
+  // Fetch profile metadata only when username changes
   useEffect(() => {
     if (!username) return;
+    let cancelled = false;
     setLoading(true);
+    setAvatarFailed(false);
 
-    Promise.all([
-      apiRequest<User>(`/users/${username}`),
-      apiRequest<{ posts: Post[]; next_cursor?: string }>(`/users/${username}/posts?tab=${activeTab}&limit=20`),
-    ])
-      .then(([user, postsRes]) => {
+    apiRequest<User>(`/users/${username}`)
+      .then((user) => {
+        if (cancelled) return;
         setProfileUser(user);
         setFollowersCount(user.followers_count || 0);
-        setPosts(postsRes.posts || []);
-        setNextCursor(postsRes.next_cursor || null);
       })
       .catch((err) => {
         console.error("Failed to load profile", err);
       })
       .finally(() => {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [username]);
+
+  useEffect(() => {
+    setAvatarFailed(false);
+  }, [profileUser?.avatar_url]);
+
+  // Fetch posts for active tab independently so switching tabs never reloads profile
+  useEffect(() => {
+    if (!username) return;
+    let cancelled = false;
+    setLoadingTab(true);
+    setPosts([]);
+    setNextCursor(null);
+
+    apiRequest<{ posts: Post[]; next_cursor?: string }>(
+      `/users/${username}/posts?tab=${activeTab}&limit=20`
+    )
+      .then((postsRes) => {
+        if (cancelled) return;
+        setPosts(postsRes.posts || []);
+        setNextCursor(postsRes.next_cursor || null);
+      })
+      .catch((err) => {
+        console.error("Failed to load profile posts", err);
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingTab(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [username, activeTab]);
 
   const handleLoadMore = async () => {
@@ -235,14 +267,16 @@ export default function UserProfilePage() {
     <>
       <main
         className={cn(
-          "w-full sm:w-[600px] border-r border-border min-h-screen flex flex-col",
+          "w-full sm:w-[600px] border-r border-border min-h-screen flex flex-col pb-24 sm:pb-0",
           !currentUser && "border-l"
         )}
       >
           {/* Header */}
           <header className="sticky top-0 bg-background/80 backdrop-blur-md border-b border-border z-20 flex items-center px-4 h-[53px] gap-6">
             <button
-              onClick={() => router.back()}
+              type="button"
+              onClick={handleBack}
+              aria-label="Back"
               className="p-2 hover:bg-subtle rounded-full transition-colors text-foreground"
             >
               <ArrowLeft className="w-5 h-5" />
@@ -262,9 +296,7 @@ export default function UserProfilePage() {
           </header>
 
           {loading && !profileUser ? (
-            <div className="flex justify-center items-center p-16 text-brand">
-              <Loader2 className="w-8 h-8 animate-spin" />
-            </div>
+            <ProfileBodySkeleton />
           ) : !profileUser ? (
             <div className="text-center py-20 px-6">
               <h2 className="text-2xl font-bold mb-2">This account doesn’t exist</h2>
@@ -289,14 +321,20 @@ export default function UserProfilePage() {
               <div className="px-4 pb-4 border-b border-border">
                 {/* Avatar and Action button row */}
                 <div className="flex justify-between items-end relative -mt-[68px] mb-3">
-                  <img
-                    src={
-                      profileUser.avatar_url ||
-                      "https://abs.twimg.com/sticky/default_profile_images/default_profile_400x400.png"
-                    }
-                    alt={profileUser.display_name}
-                    className="w-[136px] h-[136px] rounded-full object-cover border-4 border-background bg-background shrink-0"
-                  />
+                  {profileUser.avatar_url && !avatarFailed ? (
+                    <img
+                      src={profileUser.avatar_url}
+                      alt={profileUser.display_name || profileUser.username}
+                      onError={() => setAvatarFailed(true)}
+                      className="w-[136px] h-[136px] rounded-full object-cover border-4 border-background bg-background shrink-0"
+                    />
+                  ) : (
+                    <div className="w-[136px] h-[136px] rounded-full border-4 border-background bg-[#1d1f23] flex items-center justify-center text-4xl font-extrabold text-foreground select-none uppercase shrink-0">
+                      {(profileUser.display_name || profileUser.username || "?")
+                        .trim()
+                        .charAt(0) || "?"}
+                    </div>
+                  )}
 
                   {isSelf ? (
                     <button
@@ -508,9 +546,10 @@ export default function UserProfilePage() {
                       { id: "likes", label: "Likes" },
                     ].map((tab) => (
                       <button
+                        type="button"
                         key={tab.id}
-                        onClick={() => handleTabChange(tab.id as any)}
-                        className="flex-1 flex justify-center items-center hover:bg-subtle transition-colors relative text-[15px]"
+                        onClick={() => handleTabChange(tab.id as ProfileTab)}
+                        className="flex-1 flex justify-center items-center sm:hover:bg-subtle focus:outline-none transition-colors relative text-[15px]"
                       >
                         <span
                           className={cn(
@@ -520,7 +559,7 @@ export default function UserProfilePage() {
                         >
                           {tab.label}
                           {activeTab === tab.id && (
-                            <div className="absolute bottom-0 left-0 right-0 h-1 bg-brand rounded-full" />
+                            <div className="absolute bottom-0 left-0 right-0 h-[3px] bg-foreground rounded-full" />
                           )}
                         </span>
                       </button>
@@ -529,7 +568,9 @@ export default function UserProfilePage() {
 
                   {/* Tab Content List */}
                   <div className="flex flex-col">
-                    {posts.length === 0 ? (
+                    {loadingTab && posts.length === 0 ? (
+                      <PostListSkeleton count={4} />
+                    ) : posts.length === 0 ? (
                       <div className="text-center py-16 px-4 text-muted text-[15px]">
                         {activeTab === "posts" && "No posts yet. When they post, their posts will show up here."}
                         {activeTab === "replies" && "No replies yet. When they reply to posts, their replies will show up here."}
@@ -542,15 +583,16 @@ export default function UserProfilePage() {
                         {posts.map((post, idx) => (
                           <PostCard key={`${post.id}-${post.reposted_at || post.created_at || idx}`} post={post} />
                         ))}
+                        {loadingMore && <PostCardSkeleton />}
                         {nextCursor && (
                           <div className="p-4 flex justify-center">
                             <button
+                              type="button"
                               onClick={handleLoadMore}
                               disabled={loadingMore}
-                              className="px-6 py-2.5 rounded-full border border-border text-foreground hover:bg-subtle font-bold text-sm transition-colors disabled:opacity-50 flex items-center gap-2"
+                              className="px-6 py-2.5 rounded-full border border-border text-foreground sm:hover:bg-subtle font-bold text-sm transition-colors disabled:opacity-50"
                             >
-                              {loadingMore && <Loader2 className="w-4 h-4 animate-spin text-brand" />}
-                              Show more posts
+                              {loadingMore ? "Loading..." : "Show more posts"}
                             </button>
                           </div>
                         )}

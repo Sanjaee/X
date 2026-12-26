@@ -12,27 +12,153 @@ import {
   UserCheck,
   CheckCheck,
   Check,
-  Loader2,
   Bell,
   Sparkles,
   MoreHorizontal,
-  Languages,
   Quote,
   XCircle,
+  AtSign,
 } from "lucide-react";
-import { LeftNavRail } from "@/components/layout/LeftNavRail";
 import { RightSidebar } from "@/components/layout/RightSidebar";
+import { NotificationListSkeleton } from "@/components/skeletons/OtherSkeletons";
 import { MobileDrawer } from "@/components/layout/MobileDrawer";
-import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
-import { MobileComposerModal } from "@/components/composer/MobileComposerModal";
 import { AuthModal } from "@/components/auth/AuthModal";
 import { UserNameWithRole } from "@/components/ui/UserNameWithRole";
-import { VerifiedBadge } from "@/components/common/VerifiedBadge";
-import { Notification, User, FollowRequest } from "@/types";
+import { Notification, FollowRequest } from "@/types";
 import { apiRequest } from "@/lib/api";
 import { cn, formatRelativeTime } from "@/lib/utils";
 import { useRealtime } from "@/lib/useRealtime";
 import { useCurrentUser } from "@/lib/useCurrentUser";
+
+function NotifAvatar({
+  src,
+  name,
+  className,
+}: {
+  src?: string | null;
+  name?: string | null;
+  className?: string;
+}) {
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [src]);
+
+  if (src && !failed) {
+    return (
+      <img
+        src={src}
+        alt={name || "Avatar"}
+        onError={() => setFailed(true)}
+        className={cn(
+          "rounded-full object-cover border border-white/[0.1] shrink-0",
+          className
+        )}
+      />
+    );
+  }
+
+  return (
+    <div
+      className={cn(
+        "rounded-full bg-[#1d1f23] border border-white/[0.1] text-foreground font-bold flex items-center justify-center shrink-0 select-none uppercase",
+        className
+      )}
+    >
+      {(name || "?").trim().charAt(0) || "?"}
+    </div>
+  );
+}
+
+function renderNotifHeadline(type: string, actorLink: React.ReactNode) {
+  switch (type) {
+    case "reply":
+      return (
+        <>
+          <span className="text-muted">New reply from</span> {actorLink}
+        </>
+      );
+    case "like":
+      return (
+        <>
+          {actorLink} <span className="text-muted">liked your post</span>
+        </>
+      );
+    case "repost":
+      return (
+        <>
+          {actorLink} <span className="text-muted">reposted your post</span>
+        </>
+      );
+    case "quote":
+      return (
+        <>
+          {actorLink} <span className="text-muted">quoted your post</span>
+        </>
+      );
+    case "mention":
+      return (
+        <>
+          {actorLink} <span className="text-muted">mentioned you</span>
+        </>
+      );
+    case "follow":
+      return (
+        <>
+          {actorLink} <span className="text-muted">started following you</span>
+        </>
+      );
+    case "follow_request":
+      return (
+        <>
+          {actorLink} <span className="text-muted">wants to follow you</span>
+        </>
+      );
+    case "follow_accept":
+      return (
+        <>
+          {actorLink}{" "}
+          <span className="text-muted">accepted your follow request</span>
+        </>
+      );
+    case "post":
+      return (
+        <>
+          <span className="text-muted">New post from</span> {actorLink}
+        </>
+      );
+    case "manual_payment_submitted":
+      return (
+        <>
+          {actorLink}{" "}
+          <span className="text-muted">
+            submitted a payment proof for review
+          </span>
+        </>
+      );
+    case "manual_payment_approved":
+      return (
+        <>
+          <span className="text-muted">Payment approved by</span> {actorLink}{" "}
+          <span className="text-muted">— membership active</span>
+        </>
+      );
+    case "manual_payment_rejected":
+      return (
+        <>
+          <span className="text-muted">Payment proof declined by</span>{" "}
+          {actorLink}
+        </>
+      );
+    default:
+      return (
+        <>
+          <span className="text-muted">Recent update from</span> {actorLink}
+        </>
+      );
+  }
+}
 
 export default function NotificationsPage() {
   const { currentUser, updateUser: setCurrentUser } = useCurrentUser();
@@ -40,10 +166,9 @@ export default function NotificationsPage() {
   const [followRequests, setFollowRequests] = useState<FollowRequest[]>([]);
   const [requestStates, setRequestStates] = useState<Record<string, "accepted" | "rejected">>({});
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<"all" | "verified" | "mentions">("all");
+  const [activeTab, setActiveTab] = useState<"all" | "mentions">("all");
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [composerModalOpen, setComposerModalOpen] = useState(false);
   const { setUnreadNotifCount } = useRealtime();
 
   const fetchNotifs = useCallback(() => {
@@ -131,8 +256,13 @@ export default function NotificationsPage() {
       case "dm":
         return <Mail className="w-5 h-5 fill-blue-400 text-blue-400" />;
       case "reply":
-      case "mention":
         return <MessageCircle className="w-5 h-5 fill-brand text-brand" />;
+      case "mention":
+        return <AtSign className="w-5 h-5 text-brand" />;
+      case "quote":
+        return <Quote className="w-5 h-5 text-violet-400" />;
+      case "post":
+        return <Bell className="w-5 h-5 fill-[#1d9bf0] text-[#1d9bf0]" />;
       case "manual_payment_submitted":
         return <Sparkles className="w-5 h-5 fill-amber-400 text-amber-400" />;
       case "manual_payment_approved":
@@ -140,11 +270,7 @@ export default function NotificationsPage() {
       case "manual_payment_rejected":
         return <XCircle className="w-5 h-5 text-red-500" />;
       default:
-        return (
-          <div className="w-5 h-5 flex items-center justify-center text-purple-400">
-            <Sparkles className="w-4 h-4 fill-purple-400 text-purple-400" />
-          </div>
-        );
+        return <Sparkles className="w-5 h-5 fill-purple-400 text-purple-400" />;
     }
   };
 
@@ -154,11 +280,8 @@ export default function NotificationsPage() {
       // Direct messages are dedicated to the Messages tab and badge
       if (n.type === "dm") return false;
 
-      if (activeTab === "verified") {
-        if (!n.actor?.is_verified) return false;
-      }
       if (activeTab === "mentions") {
-        if (n.type !== "mention" && n.type !== "reply") return false;
+        if (n.type !== "mention" && n.type !== "reply" && n.type !== "quote") return false;
       }
 
       // Deduplicate notifications with identical signature (actor, type, target) within notification stream
@@ -175,33 +298,34 @@ export default function NotificationsPage() {
 
   return (
     <>
-      <main className="w-full sm:w-[600px] border-r border-border min-h-screen flex flex-col pb-16 sm:pb-0">
+      <main className="w-full sm:w-[600px] border-r border-border min-h-screen flex flex-col pb-24 sm:pb-0">
           {/* Header */}
-          <header className="sticky top-0 bg-background/80 backdrop-blur-md border-b border-border z-20 flex flex-col">
-            <div className="flex items-center justify-between px-4 h-[53px]">
+          <header className="sticky top-0 bg-background/85 backdrop-blur-md border-b border-border z-20 flex flex-col">
+            <div className="relative flex items-center justify-between px-4 h-[53px]">
               <div className="flex items-center gap-3">
                 <button
+                  type="button"
                   onClick={() => setDrawerOpen(true)}
-                  className="sm:hidden w-8 h-8 rounded-full overflow-hidden border border-border flex items-center justify-center shrink-0"
+                  aria-label="Open menu"
+                  className="sm:hidden rounded-full flex items-center justify-center shrink-0"
                 >
-                  {currentUser?.avatar_url ? (
-                    <img
-                      src={currentUser.avatar_url}
-                      alt={currentUser.display_name}
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <div className="w-full h-full bg-[#16181c] flex items-center justify-center text-xs font-bold text-foreground">
-                      {currentUser?.display_name?.charAt(0) || "X"}
-                    </div>
-                  )}
+                  <NotifAvatar
+                    src={currentUser?.avatar_url}
+                    name={currentUser?.display_name || currentUser?.username || "X"}
+                    className="w-8 h-8 text-xs"
+                  />
                 </button>
-                <h1 className="font-extrabold text-[20px]">Notifications</h1>
+                <h1 className="hidden sm:block font-extrabold text-[20px]">Notifications</h1>
               </div>
 
-              <div className="flex items-center gap-2">
+              <h1 className="sm:hidden absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 font-bold text-[17px] tracking-tight text-foreground pointer-events-none">
+                Notifications
+              </h1>
+
+              <div className="flex items-center gap-1">
                 {currentUser && (
                   <button
+                    type="button"
                     onClick={handleMarkAllRead}
                     title="Mark all as read"
                     className="p-2 hover:bg-subtle rounded-full text-muted hover:text-foreground transition-colors"
@@ -210,6 +334,7 @@ export default function NotificationsPage() {
                   </button>
                 )}
                 <button
+                  type="button"
                   className="p-2 hover:bg-subtle rounded-full text-foreground transition-colors"
                   title="Settings"
                 >
@@ -219,27 +344,28 @@ export default function NotificationsPage() {
             </div>
 
             {/* Tabs: All & Mentions */}
-            <div className="flex w-full h-[53px]">
+            <div className="flex w-full h-[48px] sm:h-[53px]">
               {[
                 { id: "all", label: "All" },
                 { id: "mentions", label: "Mentions" },
               ].map((tab) => (
                 <button
+                  type="button"
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id as "all" | "mentions")}
-                  className="flex-1 flex justify-center items-center hover:bg-subtle transition-colors relative text-[15px]"
+                  className="flex-1 flex justify-center items-center sm:hover:bg-subtle focus:outline-none transition-colors relative text-[15px]"
                 >
                   <span
                     className={cn(
-                      "font-bold py-3.5 relative",
+                      "font-bold py-3 relative",
                       activeTab === tab.id ? "text-foreground" : "text-muted"
                     )}
                   >
                     {tab.label}
-                    {activeTab === tab.id && (
-                      <div className="absolute bottom-0 left-0 right-0 h-1 bg-brand rounded-full" />
-                    )}
                   </span>
+                  {activeTab === tab.id && (
+                    <div className="absolute bottom-0 inset-x-0 sm:inset-x-auto sm:w-16 h-[2.5px] sm:h-[3px] bg-foreground rounded-full" />
+                  )}
                 </button>
               ))}
             </div>
@@ -263,11 +389,11 @@ export default function NotificationsPage() {
                 </div>
                 <div className="flex -space-x-2 overflow-hidden">
                   {followRequests.slice(0, 3).map((fr) => (
-                    <img
+                    <NotifAvatar
                       key={fr.id}
-                      src={fr.requester?.avatar_url || "https://abs.twimg.com/sticky/default_profile_images/default_profile_400x400.png"}
-                      alt={fr.requester?.display_name || "User"}
-                      className="inline-block h-7 w-7 rounded-full ring-2 ring-background object-cover"
+                      src={fr.requester?.avatar_url}
+                      name={fr.requester?.display_name || fr.requester?.username}
+                      className="h-7 w-7 text-[11px] ring-2 ring-background border-0"
                     />
                   ))}
                 </div>
@@ -275,9 +401,7 @@ export default function NotificationsPage() {
             )}
 
             {loading ? (
-              <div className="flex justify-center items-center p-16 text-brand">
-                <Loader2 className="w-8 h-8 animate-spin" />
-              </div>
+              <NotificationListSkeleton count={6} />
             ) : !currentUser ? (
               <div className="text-center py-16 px-6">
                 <h3 className="font-bold text-[22px] mb-2">Join to see notifications</h3>
@@ -286,7 +410,7 @@ export default function NotificationsPage() {
                 </p>
                 <button
                   onClick={() => setAuthModalOpen(true)}
-                  className="bg-brand hover:bg-brand-hover text-white font-bold py-2.5 px-6 rounded-full text-[15px]"
+                  className="bg-[#eff3f4] hover:bg-[#d7dbdc] text-[#0f1419] font-bold py-2.5 px-6 rounded-full text-[15px] transition-colors"
                 >
                   Sign in
                 </button>
@@ -295,9 +419,7 @@ export default function NotificationsPage() {
               <div className="text-center py-16 px-6">
                 <h3 className="font-bold text-[22px] mb-2">Nothing to see here — yet</h3>
                 <p className="text-muted text-[15px] max-w-sm mx-auto">
-                  {activeTab === "verified"
-                    ? "Likes, mentions, and other interactions from verified users will appear here."
-                    : activeTab === "mentions"
+                  {activeTab === "mentions"
                     ? "Conversations, replies, and mentions will appear here."
                     : "From likes to reposts and a whole lot more, this is where all the action about your posts and account will happen."}
                 </p>
@@ -325,6 +447,25 @@ export default function NotificationsPage() {
                       notifType
                     );
                   const postMedia = n.post?.media?.[0]?.url;
+                  const isConversational =
+                    notifType === "reply" ||
+                    notifType === "quote" ||
+                    notifType === "mention";
+                  const actorLink = (
+                    <Link
+                      href={`/${n.actor?.username || "user"}`}
+                      onClick={(e) => e.stopPropagation()}
+                      className="font-bold hover:underline inline-flex items-center text-foreground"
+                    >
+                      <UserNameWithRole
+                        displayName={
+                          n.actor?.display_name || n.actor?.username || "User"
+                        }
+                        role={n.actor?.role}
+                        nameStyle={n.actor?.name_style}
+                      />
+                    </Link>
+                  );
 
                   return (
                     <div
@@ -336,13 +477,7 @@ export default function NotificationsPage() {
                     >
                       {/* Left Icon (Bell, Sparkles, Heart, Repost, etc.) */}
                       <div className="shrink-0 pt-0.5 w-7 flex justify-end">
-                        {notifType === "post" ? (
-                          <div className="text-[#1d9bf0]">
-                            <Bell className="w-5 h-5 fill-[#1d9bf0]" />
-                          </div>
-                        ) : (
-                          getIconForType(notifType)
-                        )}
+                        {getIconForType(isPostNotif ? "post" : notifType)}
                       </div>
 
                       {/* Content Area */}
@@ -354,17 +489,15 @@ export default function NotificationsPage() {
                             onClick={(e) => e.stopPropagation()}
                             className="inline-block rounded-full group"
                           >
-                            <img
-                              src={
-                                n.actor?.avatar_url ||
-                                "https://abs.twimg.com/sticky/default_profile_images/default_profile_400x400.png"
-                              }
-                              alt={n.actor?.display_name || "User"}
-                              className="w-8 h-8 rounded-full object-cover border border-border group-hover:opacity-90"
+                            <NotifAvatar
+                              src={n.actor?.avatar_url}
+                              name={n.actor?.display_name || n.actor?.username}
+                              className="w-8 h-8 text-xs group-hover:opacity-90"
                             />
                           </Link>
 
                           <button
+                            type="button"
                             onClick={(e) => {
                               e.preventDefault();
                               e.stopPropagation();
@@ -378,75 +511,20 @@ export default function NotificationsPage() {
 
                         {/* Title text / Header line */}
                         <div className="text-[14px] leading-5 text-foreground">
-                          {isPostNotif ? (
-                            <div className="flex flex-wrap items-center gap-1">
-                              <span className="text-muted">New post notification for</span>
-                              <Link
-                                href={`/${n.actor?.username || "user"}`}
-                                onClick={(e) => e.stopPropagation()}
-                                className="font-bold hover:underline inline-flex items-center gap-0.5 text-foreground"
-                              >
-                                <span>{n.actor?.display_name || n.actor?.username || "User"}</span>
-                                {n.actor?.is_verified && (
-                                  <VerifiedBadge
-                                    type={n.actor?.verified_type || "blue"}
-                                    size="sm"
-                                    showPopover={false}
-                                  />
-                                )}
-                              </Link>
-                              {n.created_at && (
-                                <>
-                                  <span className="text-muted">·</span>
-                                  <span className="text-muted text-[13px]">{formatRelativeTime(n.created_at)}</span>
-                                </>
-                              )}
-                            </div>
-                          ) : (
-                            <div className="flex flex-wrap items-center gap-1">
-                              <Link
-                                href={`/${n.actor?.username || "user"}`}
-                                onClick={(e) => e.stopPropagation()}
-                                className="font-bold hover:underline inline-flex items-center gap-0.5 text-foreground"
-                              >
-                                <UserNameWithRole
-                                  displayName={n.actor?.display_name || n.actor?.username || "User"}
-                                  role={n.actor?.role}
-                                  nameStyle={n.actor?.name_style}
-                                />
-                                {n.actor?.is_verified && (
-                                  <VerifiedBadge
-                                    type={n.actor?.verified_type || "blue"}
-                                    size="sm"
-                                    showPopover={false}
-                                  />
-                                )}
-                              </Link>
-                              <span className="text-muted">
-                                {n.type === "like" && "liked your post"}
-                                {n.type === "repost" && "reposted your post"}
-                                {n.type === "reply" && "replied to your post"}
-                                {n.type === "quote" && "quoted your post"}
-                                {n.type === "mention" && "mentioned you in a post"}
-                                {n.type === "follow" && "followed you"}
-                                {n.type === "follow_request" && "requested to follow you"}
-                                {n.type === "follow_accept" && "accepted your follow request"}
-                                {n.type === "dm" && "sent you a direct message"}
-                                {notifType === "manual_payment_submitted" &&
-                                  "submitted a role purchase payment proof for verification"}
-                                {notifType === "manual_payment_approved" &&
-                                  "approved your role purchase payment! Your membership is now active."}
-                                {notifType === "manual_payment_rejected" &&
-                                  "rejected your manual payment proof. Please review and try again."}
-                              </span>
-                              {n.created_at && (
-                                <>
-                                  <span className="text-muted">·</span>
-                                  <span className="text-muted text-[13px]">{formatRelativeTime(n.created_at)}</span>
-                                </>
-                              )}
-                            </div>
-                          )}
+                          <div className="flex flex-wrap items-center gap-1">
+                            {renderNotifHeadline(
+                              isPostNotif ? "post" : notifType,
+                              actorLink
+                            )}
+                            {n.created_at && (
+                              <>
+                                <span className="text-muted">·</span>
+                                <span className="text-muted text-[13px]">
+                                  {formatRelativeTime(n.created_at)}
+                                </span>
+                              </>
+                            )}
+                          </div>
                         </div>
 
                         {/* Follow Request Action Buttons */}
@@ -519,7 +597,14 @@ export default function NotificationsPage() {
                           >
                             <div className="flex items-start justify-between gap-3">
                               <div className="flex-1 min-w-0">
-                                <p className="text-[14px] text-muted line-clamp-3 leading-snug group-hover/post:text-foreground/90 transition-colors">
+                                <p
+                                  className={cn(
+                                    "text-[14px] line-clamp-3 leading-snug group-hover/post:text-foreground transition-colors",
+                                    isConversational
+                                      ? "text-foreground/95"
+                                      : "text-muted"
+                                  )}
+                                >
                                   {n.post?.content || "View post →"}
                                 </p>
                               </div>
@@ -559,15 +644,6 @@ export default function NotificationsPage() {
             setCurrentUser(null);
             setNotifications([]);
           }}
-        />
-
-        {/* Mobile Composer Modal */}
-        <MobileComposerModal
-          isOpen={composerModalOpen}
-          onClose={() => setComposerModalOpen(false)}
-          currentUser={currentUser}
-          onPostSuccess={() => fetchNotifs()}
-          onOpenAuth={() => setAuthModalOpen(true)}
         />
 
         <AuthModal

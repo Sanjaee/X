@@ -1,280 +1,352 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { Key, Plus, Shield, Trash2, X } from "lucide-react";
-import { Permission, Role } from "@/types";
+import React, { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { KeyRound, Plus, Shield, Trash2 } from "lucide-react";
 import { apiRequest } from "@/lib/api";
+import {
+  adminKeys,
+  fetchAdminPermissions,
+  fetchAdminRoles,
+} from "@/lib/admin-queries";
 import { useAdminContext } from "@/components/admin/AdminContext";
-import { ConfirmModal } from "@/components/common/ConfirmModal";
+import type { Permission, Role } from "@/types";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  AlertDialog,
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+} from "@/components/ui/dialog";
+import { Input, Label, Textarea } from "@/components/ui/input";
+import { AdminCardsSkeleton } from "@/components/ui/skeleton";
 
 export default function AdminRolesPage() {
-  const { refreshTrigger, showStatus } = useAdminContext();
-  const [roles, setRoles] = useState<Role[]>([]);
-  const [permissions, setPermissions] = useState<Permission[]>([]);
-  const [selectedRole, setSelectedRole] = useState<Role | null>(null);
-  const [editPermissionsModal, setEditPermissionsModal] = useState(false);
+  const queryClient = useQueryClient();
+  const { showStatus } = useAdminContext();
+
+  const [editRole, setEditRole] = useState<Role | null>(null);
   const [selectedPermIds, setSelectedPermIds] = useState<string[]>([]);
-  const [roleModalOpen, setRoleModalOpen] = useState(false);
-  const [roleFormData, setRoleFormData] = useState({ key: "", name: "", description: "", is_active: true });
-  const [confirmDialog, setConfirmDialog] = useState<{
-    isOpen: boolean;
-    title: string;
-    description: string;
-    onConfirm: () => Promise<void> | void;
-  }>({ isOpen: false, title: "", description: "", onConfirm: () => {} });
+  const [createOpen, setCreateOpen] = useState(false);
+  const [formData, setFormData] = useState({ key: "", name: "", description: "" });
+  const [deleteTarget, setDeleteTarget] = useState<Role | null>(null);
 
-  const fetchRolesAndPerms = async () => {
-    try {
-      const [rRes, pRes] = await Promise.all([
-        apiRequest<{ roles: Role[] }>("/admin/roles"),
-        apiRequest<{ permissions: Permission[] }>("/admin/permissions"),
-      ]);
-      setRoles(rRes.roles || []);
-      setPermissions(pRes.permissions || []);
-    } catch (err) {
-      console.error("Failed to fetch roles", err);
-    }
-  };
+  const { data: roles = [], isLoading: loadingRoles } = useQuery({
+    queryKey: adminKeys.roles(),
+    queryFn: fetchAdminRoles,
+    staleTime: 60_000,
+  });
 
-  useEffect(() => {
-    fetchRolesAndPerms();
-  }, [refreshTrigger]);
+  const { data: permissions = [] } = useQuery({
+    queryKey: adminKeys.permissions(),
+    queryFn: fetchAdminPermissions,
+    staleTime: 60_000,
+  });
 
-  const handleOpenPermissions = async (role: Role) => {
-    setSelectedRole(role);
-    try {
-      const res = await apiRequest<{ permissions: Permission[] }>(`/admin/roles/${role.id}/permissions`);
-      setSelectedPermIds((res.permissions || []).map((p) => p.id));
-      setEditPermissionsModal(true);
-    } catch {
-      showStatus("error", "Failed to fetch role permissions");
-    }
-  };
-
-  const handleSaveRolePermissions = async () => {
-    if (!selectedRole) return;
-    try {
-      await apiRequest(`/admin/roles/${selectedRole.id}/permissions`, {
-        method: "PUT",
-        body: JSON.stringify({ permission_ids: selectedPermIds }),
-      });
-      showStatus("success", `Updated permissions for ${selectedRole.name}`);
-      setEditPermissionsModal(false);
-      fetchRolesAndPerms();
-    } catch (err: any) {
-      showStatus("error", err.message || "Failed to update permissions");
-    }
-  };
-
-  const handleSaveRole = async () => {
-    try {
-      await apiRequest("/admin/roles", {
+  const createMutation = useMutation({
+    mutationFn: (payload: { key: string; name: string; description: string }) =>
+      apiRequest("/admin/roles", {
         method: "POST",
-        body: JSON.stringify(roleFormData),
-      });
-      showStatus("success", `Role ${roleFormData.name} created successfully`);
-      setRoleModalOpen(false);
-      fetchRolesAndPerms();
-    } catch (err: any) {
-      showStatus("error", err.message || "Failed to save role");
+        body: JSON.stringify({ ...payload, is_active: true }),
+      }),
+    onSuccess: (_, vars) => {
+      showStatus("success", `Role ${vars.name} created successfully`);
+      setCreateOpen(false);
+      setFormData({ key: "", name: "", description: "" });
+      void queryClient.invalidateQueries({ queryKey: adminKeys.roles() });
+    },
+    onError: (err: any) => {
+      showStatus("error", err?.message || "Failed to create role");
+    },
+  });
+
+  const savePermsMutation = useMutation({
+    mutationFn: (payload: { roleId: string; permission_ids: string[] }) =>
+      apiRequest(`/admin/roles/${payload.roleId}/permissions`, {
+        method: "PUT",
+        body: JSON.stringify({ permission_ids: payload.permission_ids }),
+      }),
+    onSuccess: () => {
+      showStatus("success", `Updated permissions for ${editRole?.name || "role"}`);
+      setEditRole(null);
+      void queryClient.invalidateQueries({ queryKey: adminKeys.roles() });
+    },
+    onError: (err: any) => {
+      showStatus("error", err?.message || "Failed to update permissions");
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (roleId: string) =>
+      apiRequest(`/admin/roles/${roleId}`, { method: "DELETE" }),
+    onSuccess: () => {
+      showStatus("success", "Custom role deleted");
+      setDeleteTarget(null);
+      void queryClient.invalidateQueries({ queryKey: adminKeys.roles() });
+    },
+    onError: (err: any) => {
+      showStatus("error", err?.message || "Failed to delete role");
+    },
+  });
+
+  const openPermissions = async (role: Role) => {
+    setEditRole(role);
+    setSelectedPermIds([]);
+    try {
+      const res = await apiRequest<{ permissions: Permission[] }>(
+        `/admin/roles/${role.id}/permissions`
+      );
+      setSelectedPermIds((res.permissions || []).map((p) => p.id));
+    } catch {
+      showStatus("error", "Failed to load role permissions");
     }
   };
 
   return (
-    <div className="space-y-6 animate-in fade-in">
-      <div className="flex items-center justify-between">
+    <div className="space-y-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-black">Role Registry</h2>
-          <p className="text-xs text-muted">Platform Authorization & Administrative Hierarchy</p>
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">Roles & RBAC</h1>
+          <p className="text-xs text-muted mt-0.5">
+            Platform authorization hierarchy and granular permission assignments.
+          </p>
         </div>
-        <button
+        <Button
+          type="button"
+          variant="primary"
+          size="sm"
           onClick={() => {
-            setRoleFormData({ key: "", name: "", description: "", is_active: true });
-            setRoleModalOpen(true);
+            setFormData({ key: "", name: "", description: "" });
+            setCreateOpen(true);
           }}
-          className="px-4 py-2 bg-brand text-white text-xs font-bold rounded-xl hover:bg-brand/90 transition-colors flex items-center gap-1.5 shadow-sm"
         >
-          <Plus className="w-4 h-4" />
-          <span>Create Custom Role</span>
-        </button>
+          <Plus className="h-4 w-4" />
+          <span>Create Role</span>
+        </Button>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {roles.filter((r) => r.key !== "owner").map((r) => {
-          const isProtected = r.is_system || r.key === "owner";
-          return (
-            <div key={r.id} className="p-5 rounded-2xl bg-card border border-border flex flex-col justify-between">
-              <div>
-                <div className="flex items-center justify-between">
-                  <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-subtle text-brand">{r.key}</span>
-                  {isProtected ? (
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/10 text-amber-400 border border-amber-500/30 uppercase">
-                      System Role
-                    </span>
-                  ) : (
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 uppercase">
-                      Custom Role
-                    </span>
-                  )}
-                </div>
-                <h3 className="font-bold text-base mt-2">{r.name}</h3>
-                <p className="text-xs text-muted mt-1 line-clamp-2">{r.description || "No description"}</p>
-                <div className="mt-4 flex items-center justify-between text-xs text-muted font-mono">
-                  <span>Assigned Users:</span>
-                  <span className="font-bold text-foreground">{r.user_count || 0}</span>
-                </div>
-              </div>
-
-              <div className="mt-5 pt-3 border-t border-border flex items-center justify-between gap-2">
-                <button
-                  onClick={() => handleOpenPermissions(r)}
-                  className="flex-1 py-1.5 px-3 rounded-lg border border-border hover:bg-subtle text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
-                >
-                  <Key className="w-3.5 h-3.5 text-brand" />
-                  <span>Permissions</span>
-                </button>
-                {!isProtected && (
-                  <button
-                    onClick={() => {
-                      setConfirmDialog({
-                        isOpen: true,
-                        title: `Delete role ${r.name}?`,
-                        description: "Are you sure you want to delete this custom role? Members with this role will lose its permissions.",
-                        onConfirm: async () => {
-                          try {
-                            await apiRequest(`/admin/roles/${r.id}`, { method: "DELETE" });
-                            showStatus("success", "Role deleted");
-                            fetchRolesAndPerms();
-                          } catch (e: any) {
-                            showStatus("error", e.message);
-                          } finally {
-                            setConfirmDialog((prev) => ({ ...prev, isOpen: false }));
-                          }
-                        },
-                      });
-                    }}
-                    className="p-1.5 rounded-lg border border-border hover:bg-subtle text-rose-400"
-                    title="Delete custom role"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                )}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      {editPermissionsModal && selectedRole && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in">
-          <div className="w-full max-w-2xl bg-background border border-border rounded-2xl shadow-2xl p-6 flex flex-col max-h-[85vh]">
-            <div className="flex items-center justify-between pb-3 border-b border-border">
-              <h3 className="font-bold text-base flex items-center gap-2">
-                <Shield className="w-4 h-4 text-brand" />
-                <span>Configure Permissions for {selectedRole.name}</span>
-              </h3>
-              <button onClick={() => setEditPermissionsModal(false)} className="p-1 hover:opacity-70">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <div className="mt-4 flex-1 overflow-y-auto pr-1 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-              {permissions.map((p) => {
-                const isSelected = selectedPermIds.includes(p.id);
-                return (
-                  <label key={p.id} className="flex items-start gap-2.5 p-2.5 rounded-xl border border-border hover:bg-subtle/50 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={isSelected}
-                      onChange={(e) => {
-                        if (e.target.checked) setSelectedPermIds([...selectedPermIds, p.id]);
-                        else setSelectedPermIds(selectedPermIds.filter((id) => id !== p.id));
-                      }}
-                      className="mt-0.5 rounded border-border text-brand focus:ring-brand"
-                    />
-                    <div>
-                      <span className="font-mono font-bold text-foreground block">{p.key}</span>
-                      <span className="text-muted text-[11px]">{p.description}</span>
+      {loadingRoles ? (
+        <AdminCardsSkeleton count={6} />
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {roles
+            .filter((r) => r.key !== "owner")
+            .map((r) => {
+              const isProtected = r.is_system || r.key === "owner";
+              return (
+                <Card key={r.id} className="flex flex-col justify-between">
+                  <CardHeader>
+                    <div className="flex items-center justify-between gap-2 mb-1">
+                      <Badge variant="accent" className="font-mono">
+                        {r.key}
+                      </Badge>
+                      <Badge variant={isProtected ? "warning" : "success"}>
+                        {isProtected ? "System" : "Custom"}
+                      </Badge>
                     </div>
-                  </label>
-                );
-              })}
-            </div>
-            <div className="flex justify-end gap-2 pt-4 border-t border-border mt-4">
-              <button onClick={() => setEditPermissionsModal(false)} className="px-4 py-2 rounded-xl border border-border text-xs font-semibold hover:bg-subtle">
-                Cancel
-              </button>
-              <button onClick={handleSaveRolePermissions} className="px-4 py-2 rounded-xl bg-brand text-white text-xs font-bold hover:bg-brand/90">
-                Save Permissions
-              </button>
-            </div>
-          </div>
+                    <CardTitle>{r.name}</CardTitle>
+                    <CardDescription className="line-clamp-2">
+                      {r.description || "No description provided."}
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="pb-4">
+                    <div className="flex items-center justify-between rounded-lg bg-background/60 border border-border/80 px-3 py-2 text-xs">
+                      <span className="text-muted">Assigned Users</span>
+                      <span className="font-mono font-semibold text-foreground tabular-nums">
+                        {r.user_count || 0}
+                      </span>
+                    </div>
+                  </CardContent>
+                  <CardFooter className="border-t border-border/80 pt-3 pb-3 justify-between">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="flex-1"
+                      onClick={() => void openPermissions(r)}
+                    >
+                      <KeyRound className="h-3.5 w-3.5 text-[#F7931A]" />
+                      <span>Permissions</span>
+                    </Button>
+                    {!isProtected && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        className="text-red-400 hover:text-red-300"
+                        title="Delete custom role"
+                        onClick={() => setDeleteTarget(r)}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
+                    )}
+                  </CardFooter>
+                </Card>
+              );
+            })}
         </div>
       )}
 
-      {roleModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in">
-          <div className="w-full max-w-md bg-background border border-border rounded-2xl shadow-2xl p-6">
-            <div className="flex items-center justify-between pb-3 border-b border-border">
-              <h3 className="font-bold text-base flex items-center gap-2">
-                <Plus className="w-4 h-4 text-brand" />
-                <span>Create Custom Role</span>
-              </h3>
-              <button onClick={() => setRoleModalOpen(false)} className="p-1 hover:opacity-70">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <div className="mt-4 space-y-3 text-xs">
-              <div>
-                <label className="font-bold block mb-1">Role Key (Identifier)</label>
-                <input
-                  type="text"
-                  placeholder="e.g. content_lead"
-                  value={roleFormData.key}
-                  onChange={(e) => setRoleFormData({ ...roleFormData, key: e.target.value })}
-                  className="w-full px-3 py-2 bg-subtle border border-border rounded-xl font-mono text-sm"
-                />
-              </div>
-              <div>
-                <label className="font-bold block mb-1">Display Name</label>
-                <input
-                  type="text"
-                  placeholder="e.g. Content Lead"
-                  value={roleFormData.name}
-                  onChange={(e) => setRoleFormData({ ...roleFormData, name: e.target.value })}
-                  className="w-full px-3 py-2 bg-subtle border border-border rounded-xl text-sm"
-                />
-              </div>
-              <div>
-                <label className="font-bold block mb-1">Description</label>
-                <textarea
-                  placeholder="Role responsibilities..."
-                  value={roleFormData.description}
-                  onChange={(e) => setRoleFormData({ ...roleFormData, description: e.target.value })}
-                  rows={2}
-                  className="w-full px-3 py-2 bg-subtle border border-border rounded-xl text-sm resize-none"
-                />
-              </div>
-              <div className="flex justify-end gap-2 pt-2">
-                <button onClick={() => setRoleModalOpen(false)} className="px-4 py-2 rounded-xl border border-border text-xs font-semibold hover:bg-subtle">
-                  Cancel
-                </button>
-                <button onClick={handleSaveRole} className="px-4 py-2 rounded-xl bg-brand text-white text-xs font-bold hover:bg-brand/90">
-                  Create Role
-                </button>
-              </div>
-            </div>
+      {/* Permissions Matrix Dialog */}
+      <Dialog
+        open={Boolean(editRole)}
+        onClose={() => !savePermsMutation.isPending && setEditRole(null)}
+        maxWidthClass="max-w-2xl"
+        closeDisabled={savePermsMutation.isPending}
+      >
+        <DialogHeader
+          title={`Permissions · ${editRole?.name || ""}`}
+          description="Toggle capabilities granted to accounts with this role."
+          icon={<Shield className="h-4 w-4 text-[#F7931A]" />}
+          onClose={() => setEditRole(null)}
+        />
+        <DialogContent>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            {permissions.map((p) => {
+              const checked = selectedPermIds.includes(p.id);
+              return (
+                <label
+                  key={p.id}
+                  className="flex items-start gap-2.5 rounded-lg border border-border bg-background/60 p-3 cursor-pointer hover:bg-subtle transition-colors"
+                >
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    onChange={(e) => {
+                      if (e.target.checked) {
+                        setSelectedPermIds((prev) => [...prev, p.id]);
+                      } else {
+                        setSelectedPermIds((prev) => prev.filter((id) => id !== p.id));
+                      }
+                    }}
+                    className="mt-0.5 rounded border-border accent-[#F7931A]"
+                  />
+                  <div className="min-w-0">
+                    <div className="font-mono text-xs font-semibold text-foreground break-all">
+                      {p.key}
+                    </div>
+                    <div className="text-[11px] text-muted mt-0.5">{p.description}</div>
+                  </div>
+                </label>
+              );
+            })}
           </div>
-        </div>
-      )}
+        </DialogContent>
+        <DialogFooter>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setEditRole(null)}
+            disabled={savePermsMutation.isPending}
+          >
+            Cancel
+          </Button>
+          <Button
+            type="button"
+            variant="primary"
+            size="sm"
+            disabled={savePermsMutation.isPending}
+            onClick={() => {
+              if (!editRole) return;
+              savePermsMutation.mutate({
+                roleId: editRole.id,
+                permission_ids: selectedPermIds,
+              });
+            }}
+          >
+            {savePermsMutation.isPending ? "Saving..." : "Save Permissions"}
+          </Button>
+        </DialogFooter>
+      </Dialog>
 
-      <ConfirmModal
-        isOpen={confirmDialog.isOpen}
-        onClose={() => setConfirmDialog((prev) => ({ ...prev, isOpen: false }))}
-        onConfirm={confirmDialog.onConfirm}
-        title={confirmDialog.title}
-        description={confirmDialog.description}
-        confirmText="Delete"
-        variant="destructive"
+      {/* Create Role Dialog */}
+      <Dialog
+        open={createOpen}
+        onClose={() => !createMutation.isPending && setCreateOpen(false)}
+        maxWidthClass="max-w-md"
+        closeDisabled={createMutation.isPending}
+      >
+        <DialogHeader
+          title="Create Custom Role"
+          description="Define a new RBAC identifier and display name."
+          icon={<Plus className="h-4 w-4 text-[#F7931A]" />}
+          onClose={() => setCreateOpen(false)}
+        />
+        <DialogContent className="space-y-4">
+          <div>
+            <Label htmlFor="role-key">Role Key</Label>
+            <Input
+              id="role-key"
+              placeholder="e.g. content_lead"
+              className="font-mono"
+              value={formData.key}
+              onChange={(e) => setFormData({ ...formData, key: e.target.value })}
+            />
+          </div>
+          <div>
+            <Label htmlFor="role-name">Display Name</Label>
+            <Input
+              id="role-name"
+              placeholder="e.g. Content Lead"
+              value={formData.name}
+              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+            />
+          </div>
+          <div>
+            <Label htmlFor="role-desc">Description</Label>
+            <Textarea
+              id="role-desc"
+              rows={2}
+              placeholder="Role responsibilities..."
+              value={formData.description}
+              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+            />
+          </div>
+        </DialogContent>
+        <DialogFooter>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setCreateOpen(false)}
+            disabled={createMutation.isPending}
+          >
+            Cancel
+          </Button>
+          <Button
+            type="button"
+            variant="primary"
+            size="sm"
+            disabled={createMutation.isPending || !formData.key.trim() || !formData.name.trim()}
+            onClick={() => createMutation.mutate(formData)}
+          >
+            {createMutation.isPending ? "Creating..." : "Create Role"}
+          </Button>
+        </DialogFooter>
+      </Dialog>
+
+      <AlertDialog
+        open={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        isPending={deleteMutation.isPending}
+        title={`Delete role ${deleteTarget?.name}?`}
+        description="Members assigned this custom role will lose its permissions."
+        confirmText="Delete Role"
+        onConfirm={() => {
+          if (!deleteTarget) return;
+          deleteMutation.mutate(deleteTarget.id);
+        }}
       />
     </div>
   );

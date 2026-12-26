@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { X, Loader2, ShieldCheck } from "lucide-react";
 import { signIn } from "next-auth/react";
 import { apiRequest, setStoredToken, setStoredUser } from "@/lib/api";
+import { saveAccountSession } from "@/lib/accounts";
 import { User, AuthResponse } from "@/types";
 
 interface AuthModalProps {
@@ -97,6 +98,7 @@ export function AuthModal({
         }
         setStoredToken(res.session_token);
         setStoredUser(res.user);
+        saveAccountSession(res.session_token, res.user);
         onSuccess(res.user);
         onClose();
       }

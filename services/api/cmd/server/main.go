@@ -77,6 +77,8 @@ func main() {
 	go h.StartOutboxWorker(ctxHub)
 	// Start Provisional 0-Conf Watchdog Worker (confirms or auto-revokes failed mempool TXs)
 	go h.StartPaymentWatchdogWorker(ctxHub)
+	// Start Scheduled Posts Auto-Publisher Worker
+	go h.StartScheduledPostsWorker(ctxHub)
 
 	r := chi.NewRouter()
 
@@ -112,25 +114,31 @@ func main() {
 	}))
 
 	// LM-SEC-003 Remediation: Safe static uploads file server (directory listing strictly disabled)
+	// Falls back to streaming from Cloudflare R2 when the file is not on local disk.
 	uploadFS := http.Dir(cfg.StorageDir)
 	r.Get("/uploads/*", func(w http.ResponseWriter, r *http.Request) {
-		subpath := strings.TrimPrefix(r.URL.Path, "/uploads")
-		if subpath == "" || strings.HasSuffix(subpath, "/") {
+		subpath := strings.TrimPrefix(r.URL.Path, "/uploads/")
+		if subpath == "" ||
+			strings.Contains(subpath, "/") ||
+			strings.Contains(subpath, "\\") ||
+			strings.Contains(subpath, "..") {
 			http.NotFound(w, r)
 			return
 		}
-		f, err := uploadFS.Open(subpath)
-		if err != nil {
-			http.NotFound(w, r)
+		if f, err := uploadFS.Open("/" + subpath); err == nil {
+			stat, statErr := f.Stat()
+			f.Close()
+			if statErr == nil && !stat.IsDir() {
+				w.Header().Set("X-Content-Type-Options", "nosniff")
+				w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+				http.StripPrefix("/uploads", http.FileServer(uploadFS)).ServeHTTP(w, r)
+				return
+			}
+		}
+		if mediaSvc.ServeFromR2(r.Context(), w, subpath) {
 			return
 		}
-		defer f.Close()
-		stat, err := f.Stat()
-		if err != nil || stat.IsDir() {
-			http.NotFound(w, r)
-			return
-		}
-		http.StripPrefix("/uploads", http.FileServer(uploadFS)).ServeHTTP(w, r)
+		http.NotFound(w, r)
 	})
 
 	// Health check & observability endpoints
@@ -222,6 +230,12 @@ func main() {
 			auth.Post("/posts", h.CreatePost)
 			auth.Patch("/posts/{postId}", h.PatchPost)
 			auth.Delete("/posts/{postId}", h.DeletePost)
+
+			// Scheduled Posts
+			auth.Get("/scheduled-posts", h.ListScheduledPosts)
+			auth.Post("/scheduled-posts", h.CreateScheduledPost)
+			auth.Patch("/scheduled-posts/{scheduledId}", h.UpdateScheduledPost)
+			auth.Delete("/scheduled-posts/{scheduledId}", h.DeleteScheduledPost)
 
 			// Membership
 			auth.Get("/membership/me", h.GetMyMembershipStatus)

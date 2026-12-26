@@ -9,7 +9,6 @@ import {
   Search,
   CheckCircle2,
   X,
-  Loader2,
   Calendar,
   Heart,
   User as UserIcon,
@@ -28,6 +27,7 @@ import { AuthModal } from "@/components/auth/AuthModal";
 import { User, Post, TrendingTopic } from "@/types";
 import { apiRequest } from "@/lib/api";
 import { searchKeys } from "@/lib/query-keys";
+import { TrendListSkeleton, UserListSkeleton } from "@/components/skeletons/OtherSkeletons";
 import { cn, formatNumber } from "@/lib/utils";
 import { useCurrentUser } from "@/lib/useCurrentUser";
 import { ExploreSkeleton } from "@/components/skeletons/OtherSkeletons";
@@ -333,7 +333,7 @@ function SearchPageContent() {
                   onClick={() => setFiltersOpen(!filtersOpen)}
                   className={cn(
                     "p-2.5 rounded-full transition-colors shrink-0",
-                    filtersOpen ? "bg-brand text-white" : "hover:bg-subtle text-foreground"
+                    filtersOpen ? "bg-[#eff3f4] text-[#0f1419]" : "hover:bg-subtle text-foreground"
                   )}
                   title="Advanced filters"
                 >
@@ -355,9 +355,10 @@ function SearchPageContent() {
                   const isActive = exploreCategory === cat.id;
                   return (
                     <button
+                      type="button"
                       key={cat.id}
                       onClick={() => setExploreCategory(cat.id as ExploreCategory)}
-                      className="px-4 shrink-0 flex justify-center items-center hover:bg-subtle transition-colors relative"
+                      className="px-4 shrink-0 flex justify-center items-center sm:hover:bg-subtle focus:outline-none transition-colors relative"
                     >
                       <span
                         className={cn(
@@ -367,7 +368,7 @@ function SearchPageContent() {
                       >
                         {cat.label}
                         {isActive && (
-                          <div className="absolute bottom-0 left-0 right-0 h-1 bg-brand rounded-full" />
+                          <div className="absolute bottom-0 left-0 right-0 h-[3px] bg-foreground rounded-full" />
                         )}
                       </span>
                     </button>
@@ -381,9 +382,10 @@ function SearchPageContent() {
                   const isActive = activeTab === tab;
                   return (
                     <button
+                      type="button"
                       key={tab}
                       onClick={() => handleTabChange(tab)}
-                      className="flex-1 flex justify-center items-center hover:bg-subtle transition-colors relative"
+                      className="flex-1 flex justify-center items-center sm:hover:bg-subtle focus:outline-none transition-colors relative"
                     >
                       <span
                         className={cn(
@@ -393,7 +395,7 @@ function SearchPageContent() {
                       >
                         {label}
                         {isActive && (
-                          <div className="absolute bottom-0 left-0 right-0 h-1 bg-brand rounded-full" />
+                          <div className="absolute bottom-0 left-0 right-0 h-[3px] bg-foreground rounded-full" />
                         )}
                       </span>
                     </button>
@@ -476,7 +478,7 @@ function SearchPageContent() {
                 </button>
                 <button
                   onClick={applyAdvancedFilters}
-                  className="bg-brand hover:bg-brand-hover text-white text-[13px] font-bold px-4 py-1.5 rounded-full transition-colors"
+                  className="bg-[#eff3f4] hover:bg-[#d7dbdc] text-[#0f1419] text-[13px] font-bold px-4 py-1.5 rounded-full transition-colors"
                 >
                   Apply filters
                 </button>
@@ -489,9 +491,7 @@ function SearchPageContent() {
             {!rawQuery.trim() ? (
               /* Dynamic Trending List from Backend */
               trendsLoading ? (
-                <div className="flex justify-center items-center py-16 text-brand">
-                  <Loader2 className="w-8 h-8 animate-spin" />
-                </div>
+                <TrendListSkeleton count={6} />
               ) : filteredTrends.length === 0 ? (
                 <div className="text-center py-20 px-6">
                   <h3 className="font-bold text-[20px] mb-2">Nothing trending right now</h3>
@@ -538,9 +538,7 @@ function SearchPageContent() {
               /* People Tab View */
               <div className="flex flex-col divide-y divide-border">
                 {usersLoading && users.length === 0 ? (
-                  <div className="flex justify-center items-center py-16 text-brand">
-                    <Loader2 className="w-8 h-8 animate-spin" />
-                  </div>
+                  <UserListSkeleton count={6} />
                 ) : users.length === 0 ? (
                   <div className="text-center py-20 px-6">
                     <h3 className="font-bold text-[20px] mb-2">No people found</h3>
@@ -604,21 +602,16 @@ function SearchPageContent() {
                     ))}
 
                     {/* Pagination for People */}
+                    {usersFetchingNext && <UserListSkeleton count={2} />}
                     {usersHasNext && (
                       <div className="p-4 flex justify-center">
                         <button
+                          type="button"
                           onClick={() => usersFetchNext()}
                           disabled={usersFetchingNext}
-                          className="w-full py-2.5 hover:bg-subtle rounded-xl text-brand font-bold text-[14px] flex items-center justify-center gap-2 border border-border/50"
+                          className="w-full py-2.5 sm:hover:bg-subtle rounded-xl text-brand font-bold text-[14px] flex items-center justify-center gap-2 border border-border/50 disabled:opacity-50"
                         >
-                          {usersFetchingNext ? (
-                            <>
-                              <Loader2 className="w-4 h-4 animate-spin" />
-                              <span>Loading more people...</span>
-                            </>
-                          ) : (
-                            <span>Load more</span>
-                          )}
+                          <span>{usersFetchingNext ? "Loading more people..." : "Load more"}</span>
                         </button>
                       </div>
                     )}

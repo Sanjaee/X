@@ -7,37 +7,77 @@ import {
   Mail,
   Settings,
   Send,
-  Image as ImageIcon,
   Loader2,
   Check,
   Plus,
-  ArrowLeft,
   X,
   AlertCircle,
   Search,
   ChevronDown,
+  ChevronLeft,
+  ArrowUp,
+  MessageCircle,
+  MessageCirclePlus,
 } from "lucide-react";
-import { LeftNavRail } from "@/components/layout/LeftNavRail";
 import { MobileDrawer } from "@/components/layout/MobileDrawer";
-import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
-import { MobileComposerModal } from "@/components/composer/MobileComposerModal";
 import { AuthModal } from "@/components/auth/AuthModal";
 import { UserNameWithRole } from "@/components/ui/UserNameWithRole";
-import { Conversation, Message, User } from "@/types";
+import { Conversation, Message, User, UserRecommendation } from "@/types";
 import { apiRequest } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { useRealtime } from "@/lib/useRealtime";
 import { useCurrentUser } from "@/lib/useCurrentUser";
+import {
+  MessagesSkeleton,
+  ConversationListSkeleton,
+  ChatThreadSkeleton,
+  UserListSkeleton,
+} from "@/components/skeletons/OtherSkeletons";
+
+function ChatAvatar({
+  src,
+  name,
+  className,
+}: {
+  src?: string | null;
+  name?: string | null;
+  className?: string;
+}) {
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [src]);
+
+  if (src && !failed) {
+    return (
+      <img
+        src={src}
+        alt={name || "Avatar"}
+        onError={() => setFailed(true)}
+        className={cn(
+          "rounded-full object-cover border border-white/[0.1] shrink-0",
+          className
+        )}
+      />
+    );
+  }
+
+  return (
+    <div
+      className={cn(
+        "rounded-full bg-[#1d1f23] border border-white/[0.1] text-foreground font-bold flex items-center justify-center shrink-0 select-none uppercase",
+        className
+      )}
+    >
+      {(name || "?").trim().charAt(0) || "?"}
+    </div>
+  );
+}
 
 export default function MessagesPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="flex justify-center items-center h-screen text-brand">
-          <Loader2 className="w-8 h-8 animate-spin" />
-        </div>
-      }
-    >
+    <Suspense fallback={<MessagesSkeleton />}>
       <MessagesContent />
     </Suspense>
   );
@@ -61,14 +101,23 @@ function MessagesContent() {
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<User[]>([]);
   const [searching, setSearching] = useState(false);
+  const [suggestedUsers, setSuggestedUsers] = useState<User[]>([]);
+  const [loadingSuggested, setLoadingSuggested] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [sidebarSearchQuery, setSidebarSearchQuery] = useState("");
+  const [searchTab, setSearchTab] = useState<"conversations" | "messages">("conversations");
+  const [filterMode, setFilterMode] = useState<"all" | "unread">("all");
+  const [mobileViewport, setMobileViewport] = useState<{
+    height: number;
+    offsetTop: number;
+  } | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [composerModalOpen, setComposerModalOpen] = useState(false);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const messageInputRef = useRef<HTMLInputElement>(null);
   const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const searchDebounceRef = useRef<NodeJS.Timeout | null>(null);
   const isTypingRef = useRef(false);
 
   const {
@@ -121,7 +170,8 @@ function MessagesContent() {
       } else {
         setActiveConvId((prev) => {
           if (prev && list.some((c) => c.id === prev)) return prev;
-          return list.length > 0 ? list[0].id : null;
+          const isDesktop = typeof window !== "undefined" && window.innerWidth >= 640;
+          return isDesktop && list.length > 0 ? list[0].id : null;
         });
       }
     } catch (e: any) {
@@ -242,6 +292,49 @@ function MessagesContent() {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
+  // Hide global mobile bottom chrome while a chat thread is open
+  useEffect(() => {
+    document.documentElement.dataset.mobileChatOpen = activeConvId ? "true" : "false";
+    return () => {
+      document.documentElement.dataset.mobileChatOpen = "false";
+    };
+  }, [activeConvId]);
+
+  // Track visualViewport height/offset on mobile so input stays above virtual keyboard
+  useEffect(() => {
+    if (!activeConvId) {
+      setMobileViewport(null);
+      return;
+    }
+
+    const vv = typeof window !== "undefined" ? window.visualViewport : null;
+    const updateViewport = () => {
+      if (typeof window === "undefined" || window.innerWidth >= 640 || !vv) {
+        setMobileViewport(null);
+        return;
+      }
+      setMobileViewport({
+        height: Math.round(vv.height),
+        offsetTop: Math.round(vv.offsetTop),
+      });
+    };
+
+    updateViewport();
+    if (vv) {
+      vv.addEventListener("resize", updateViewport);
+      vv.addEventListener("scroll", updateViewport);
+    }
+    window.addEventListener("resize", updateViewport);
+
+    return () => {
+      if (vv) {
+        vv.removeEventListener("resize", updateViewport);
+        vv.removeEventListener("scroll", updateViewport);
+      }
+      window.removeEventListener("resize", updateViewport);
+    };
+  }, [activeConvId]);
+
   // Typing debounce handler
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setMessageInput(e.target.value);
@@ -259,12 +352,11 @@ function MessagesContent() {
     }, 2500);
   };
 
-  // Send message
-  const handleSendMessage = async (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    if (!activeConvId || !messageInput.trim() || sendingMessage) return;
+  // Send message content helper (used by form submit & quick-reply chips)
+  const sendMessageContent = async (rawContent: string) => {
+    const content = rawContent.trim();
+    if (!activeConvId || !content || sendingMessage) return;
 
-    const content = messageInput.trim();
     const clientMsgId =
       "client_" + Date.now() + "_" + Math.random().toString(36).substring(2, 9);
     setMessageInput("");
@@ -337,25 +429,132 @@ function MessagesContent() {
     }
   };
 
-  // Search user to start new chat
-  const handleSearchUsers = async (query: string) => {
+  // Send message form handler
+  const handleSendMessage = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    await sendMessageContent(messageInput);
+  };
+
+  // Preload following, contacts, followers, and recommended users for New Message sheet
+  const loadSuggestedUsers = useCallback(async () => {
+    if (!currentUser) return;
+    setLoadingSuggested(true);
+    try {
+      const [followingRes, followersRes, recsRes] = await Promise.allSettled([
+        apiRequest<{ users: User[] }>(
+          `/users/${encodeURIComponent(currentUser.username)}/following`
+        ),
+        apiRequest<{ users: User[] }>(
+          `/users/${encodeURIComponent(currentUser.username)}/followers`
+        ),
+        apiRequest<{ recommendations: UserRecommendation[] }>(
+          "/users/recommendations?limit=20"
+        ),
+      ]);
+
+      const seen = new Set<string>([currentUser.id]);
+      const merged: User[] = [];
+      const pushUnique = (u?: User | null) => {
+        if (!u || !u.id || seen.has(u.id)) return;
+        seen.add(u.id);
+        merged.push(u);
+      };
+
+      if (followingRes.status === "fulfilled") {
+        (followingRes.value.users || []).forEach(pushUnique);
+      }
+      conversations.forEach((c) => pushUnique(c.other_member));
+      if (followersRes.status === "fulfilled") {
+        (followersRes.value.users || []).forEach(pushUnique);
+      }
+      if (recsRes.status === "fulfilled") {
+        (recsRes.value.recommendations || []).forEach((r) => pushUnique(r.user));
+      }
+
+      setSuggestedUsers(merged);
+    } finally {
+      setLoadingSuggested(false);
+    }
+  }, [currentUser, conversations]);
+
+  useEffect(() => {
+    if (newChatModalOpen && currentUser) {
+      loadSuggestedUsers();
+    }
+  }, [newChatModalOpen, currentUser, loadSuggestedUsers]);
+
+  useEffect(() => {
+    return () => {
+      if (searchDebounceRef.current) clearTimeout(searchDebounceRef.current);
+    };
+  }, []);
+
+  const closeNewChatModal = () => {
+    if (searchDebounceRef.current) clearTimeout(searchDebounceRef.current);
+    setNewChatModalOpen(false);
+    setSearchQuery("");
+    setSearchResults([]);
+    setSearching(false);
+    setErrorMessage(null);
+  };
+
+  // Search user to start new chat (instant local match + debounced API search)
+  const handleSearchUsers = (query: string) => {
     setSearchQuery(query);
-    if (!query.trim()) {
+    if (searchDebounceRef.current) clearTimeout(searchDebounceRef.current);
+
+    const trimmed = query.trim().replace(/^@+/, "");
+    if (!trimmed) {
       setSearchResults([]);
+      setSearching(false);
       return;
     }
+
+    const lower = trimmed.toLowerCase();
+    const localMatches = suggestedUsers.filter(
+      (u) =>
+        u.id !== currentUser?.id &&
+        ((u.display_name || "").toLowerCase().includes(lower) ||
+          (u.username || "").toLowerCase().includes(lower))
+    );
+    setSearchResults(localMatches);
     setSearching(true);
-    try {
-      const res = await apiRequest<{ users: User[] }>(
-        `/search?type=users&q=${encodeURIComponent(query)}`
-      );
-      // Filter out self
-      const filtered = (res.users || []).filter((u) => u.id !== currentUser?.id);
-      setSearchResults(filtered);
-    } catch (e) {
-      console.error("Search failed", e);
-    } finally {
-      setSearching(false);
+
+    searchDebounceRef.current = setTimeout(async () => {
+      try {
+        const res = await apiRequest<{ users: User[] }>(
+          `/search?type=users&q=${encodeURIComponent(trimmed)}`
+        );
+        const seen = new Set<string>();
+        const combined: User[] = [];
+        const addUnique = (u: User) => {
+          if (!u || !u.id || u.id === currentUser?.id || seen.has(u.id)) return;
+          seen.add(u.id);
+          combined.push(u);
+        };
+        localMatches.forEach(addUnique);
+        (res.users || []).forEach(addUnique);
+        setSearchResults(combined);
+      } catch (e) {
+        console.error("Search failed", e);
+      } finally {
+        setSearching(false);
+      }
+    }, 180);
+  };
+
+  const openNewChatWithQuery = (initialQuery = "") => {
+    if (!currentUser) {
+      setAuthModalOpen(true);
+      return;
+    }
+    setErrorMessage(null);
+    setNewChatModalOpen(true);
+    if (initialQuery.trim()) {
+      handleSearchUsers(initialQuery);
+    } else {
+      setSearchQuery("");
+      setSearchResults([]);
     }
   };
 
@@ -383,9 +582,7 @@ function MessagesContent() {
         setActiveConvId(conv.id);
       }
 
-      setNewChatModalOpen(false);
-      setSearchQuery("");
-      setSearchResults([]);
+      closeNewChatModal();
     } catch (e: any) {
       console.error("Could not start conversation", e);
       setErrorMessage(e.message || "Could not start conversation");
@@ -396,61 +593,91 @@ function MessagesContent() {
     conversations.find((c) => c.id === activeConvId) ||
     (draftConv?.id === activeConvId ? draftConv : null);
 
-  // Filter conversations for left rail search
+  // Filter conversations for left rail search & filter mode
   const filteredConversations = conversations.filter((c) => {
+    if (filterMode === "unread" && !(c.unread_count && c.unread_count > 0)) {
+      return false;
+    }
     if (!sidebarSearchQuery.trim()) return true;
-    const q = sidebarSearchQuery.toLowerCase();
-    const name = (c.other_member?.display_name || "").toLowerCase();
-    const handle = (c.other_member?.username || "").toLowerCase();
+    const q = sidebarSearchQuery.trim().replace(/^@+/, "").toLowerCase();
+    if (searchTab === "conversations") {
+      const name = (c.other_member?.display_name || "").toLowerCase();
+      const handle = (c.other_member?.username || "").toLowerCase();
+      return name.includes(q) || handle.includes(q);
+    }
     const lastMsg = (c.last_message?.content || "").toLowerCase();
-    return name.includes(q) || handle.includes(q) || lastMsg.includes(q);
+    return lastMsg.includes(q);
   });
+
+  const displayedNewChatUsers = searchQuery.trim() ? searchResults : suggestedUsers;
+
+  const joinedLabel = (() => {
+    const raw = activeConv?.other_member?.created_at;
+    if (!raw) return null;
+    const d = new Date(raw);
+    if (Number.isNaN(d.getTime())) return null;
+    return d.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+  })();
 
   return (
     <>
       {/* 2-Column Messages Container */}
-        <div className="flex-1 flex border-r border-border h-screen overflow-hidden">
+        <div className="flex-1 flex border-r border-border h-[100dvh] overflow-hidden">
           {/* Conversation List Column (Visible on desktop; on mobile hidden if a conversation is open) */}
           <div
             className={cn(
-              "w-full sm:w-[380px] border-r border-border flex flex-col h-full overflow-hidden pb-16 sm:pb-0",
+              "w-full sm:w-[380px] sm:border-r border-border flex flex-col h-full overflow-hidden",
               activeConvId ? "hidden sm:flex" : "flex"
             )}
           >
-            {/* Screenshot 4: Top App Bar */}
-            <header className="sticky top-0 bg-background/80 backdrop-blur-md border-b border-border z-20 flex items-center justify-between px-4 h-[53px]">
-              <div className="flex items-center gap-3">
-                <button
-                  onClick={() => setDrawerOpen(true)}
-                  className="sm:hidden w-8 h-8 rounded-full overflow-hidden border border-border flex items-center justify-center shrink-0"
-                >
-                  {currentUser?.avatar_url ? (
-                    <img
-                      src={currentUser.avatar_url}
-                      alt={currentUser.display_name}
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <div className="w-full h-full bg-[#16181c] flex items-center justify-center text-xs font-bold text-foreground">
-                      {currentUser?.display_name?.charAt(0) || "X"}
-                    </div>
-                  )}
-                </button>
-                <h1 className="font-extrabold text-[20px]">Messages</h1>
-              </div>
+            {/* Mobile X-style Header */}
+            <header className="sticky top-0 bg-background/85 backdrop-blur-md z-20 flex sm:hidden items-center justify-between px-4 h-[56px] shrink-0">
+              <button
+                type="button"
+                aria-label="New message"
+                onClick={() => openNewChatWithQuery()}
+                className="w-9 h-9 rounded-full bg-white/[0.08] border border-white/[0.08] hover:bg-white/[0.14] active:scale-95 flex items-center justify-center text-foreground transition"
+              >
+                <MessageCirclePlus className="w-[19px] h-[19px]" />
+              </button>
+
+              <h1 className="font-bold text-[17px] tracking-tight text-foreground">
+                Messages
+              </h1>
+
+              <button
+                type="button"
+                onClick={() =>
+                  setFilterMode((m) => (m === "all" ? "unread" : "all"))
+                }
+                className="flex items-center gap-1 text-[14px] font-semibold text-foreground/90 hover:text-foreground transition-colors px-1 py-1"
+              >
+                <span>{filterMode === "all" ? "All" : "Unread"}</span>
+                <ChevronDown className="w-4 h-4 text-muted" />
+              </button>
+            </header>
+
+            {/* Desktop Header */}
+            <header className="sticky top-0 bg-background/80 backdrop-blur-md border-b border-border z-20 hidden sm:flex items-center justify-between px-4 h-[53px] shrink-0">
+              <h1 className="font-extrabold text-[20px]">Messages</h1>
 
               <div className="flex items-center gap-2">
-                {/* Dropdown pill 'All ⌵' */}
-                <button className="flex items-center gap-1 border border-border/80 rounded-full px-3 py-1 text-xs font-bold text-foreground hover:bg-subtle transition-colors">
-                  <span>All</span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setFilterMode((m) => (m === "all" ? "unread" : "all"))
+                  }
+                  className="flex items-center gap-1 border border-border/80 rounded-full px-3 py-1 text-xs font-bold text-foreground hover:bg-subtle transition-colors"
+                >
+                  <span>{filterMode === "all" ? "All" : "Unread"}</span>
                   <ChevronDown className="w-3.5 h-3.5" />
                 </button>
 
                 {currentUser && (
                   <button
-                    onClick={() => setNewChatModalOpen(true)}
+                    onClick={() => openNewChatWithQuery()}
                     title="New message"
-                    className="p-2 hover:bg-subtle rounded-full text-foreground transition-colors hidden sm:flex"
+                    className="p-2 hover:bg-subtle rounded-full text-foreground transition-colors flex"
                   >
                     <Plus className="w-5 h-5" />
                   </button>
@@ -465,28 +692,58 @@ function MessagesContent() {
               </div>
             </header>
 
-            {/* Search Bar '🔍 Search' */}
+            {/* Search Bar */}
             {currentUser && (
-              <div className="p-3 border-b border-border">
-                <div className="relative flex items-center">
-                  <Search className="w-4 h-4 text-muted absolute left-3.5 pointer-events-none" />
-                  <input
-                    type="text"
-                    placeholder="Search Direct Messages"
-                    value={sidebarSearchQuery}
-                    onChange={(e) => setSidebarSearchQuery(e.target.value)}
-                    className="w-full bg-[#202327]/60 rounded-full py-2 pl-10 pr-4 text-sm outline-none border border-transparent focus:border-brand text-foreground placeholder:text-muted transition-colors"
-                  />
-                  {sidebarSearchQuery && (
-                    <button
-                      onClick={() => setSidebarSearchQuery("")}
-                      className="absolute right-3 text-muted hover:text-foreground"
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
-                  )}
+              <>
+                <div className="px-4 pt-1 pb-3 sm:p-3 sm:border-b border-border shrink-0">
+                  <div className="relative flex items-center">
+                    <Search className="w-4 h-4 text-muted absolute left-3.5 pointer-events-none" />
+                    <input
+                      type="text"
+                      placeholder="Search"
+                      value={sidebarSearchQuery}
+                      onChange={(e) => setSidebarSearchQuery(e.target.value)}
+                      className="w-full bg-[#16181c] rounded-full py-2 pl-10 pr-9 text-[15px] sm:text-sm outline-none border border-transparent focus:border-white/20 text-foreground placeholder:text-muted transition-colors"
+                    />
+                    {sidebarSearchQuery && (
+                      <button
+                        type="button"
+                        onClick={() => setSidebarSearchQuery("")}
+                        aria-label="Clear search"
+                        className="absolute right-3 text-muted hover:text-foreground"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    )}
+                  </div>
                 </div>
-              </div>
+
+                {sidebarSearchQuery.trim().length > 0 && (
+                  <div className="flex border-b border-border/70 shrink-0">
+                    {(["conversations", "messages"] as const).map((tab) => {
+                      const active = searchTab === tab;
+                      return (
+                        <button
+                          key={tab}
+                          type="button"
+                          onClick={() => setSearchTab(tab)}
+                          className={cn(
+                            "flex-1 py-3 text-[14px] font-bold text-center relative transition-colors",
+                            active
+                              ? "text-foreground"
+                              : "text-muted hover:text-foreground/80"
+                          )}
+                        >
+                          {tab === "conversations" ? "Conversations" : "Messages"}
+                          {active && (
+                            <span className="absolute bottom-0 inset-x-0 h-[2.5px] bg-foreground rounded-full" />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </>
             )}
 
             {/* Global Error Banner */}
@@ -498,11 +755,9 @@ function MessagesContent() {
             )}
 
             {/* Conversation List / Empty Inbox State */}
-            <div className="flex-1 flex flex-col overflow-y-auto no-scrollbar divide-y divide-border">
+            <div className="flex-1 flex flex-col overflow-y-auto no-scrollbar divide-y divide-border/70 pb-24 sm:pb-0">
               {loadingConvs ? (
-                <div className="flex justify-center p-8 text-brand">
-                  <Loader2 className="w-6 h-6 animate-spin" />
-                </div>
+                <ConversationListSkeleton count={6} />
               ) : !currentUser ? (
                 <div className="text-center py-12 px-4">
                   <h3 className="font-bold text-[18px] mb-2">Welcome to your inbox!</h3>
@@ -511,30 +766,47 @@ function MessagesContent() {
                   </p>
                   <button
                     onClick={() => setAuthModalOpen(true)}
-                    className="bg-brand text-white font-bold py-2 px-5 rounded-full text-[14px]"
+                    className="bg-[#eff3f4] hover:bg-[#d7dbdc] text-[#0f1419] font-bold py-2 px-5 rounded-full text-[14px] transition-colors"
                   >
                     Log in
                   </button>
                 </div>
               ) : filteredConversations.length === 0 ? (
-                /* Authentic Empty Inbox */
-                <div className="flex-1 flex flex-col items-center justify-center text-center py-20 px-6 select-none">
-                  <div className="w-20 h-20 rounded-full border-2 border-foreground/70 flex items-center justify-center mb-6">
-                    <Mail className="w-10 h-10 stroke-[1.8] text-foreground" />
+                sidebarSearchQuery.trim().length > 0 ? (
+                  <div className="flex flex-col items-center text-center pt-12 pb-16 px-6 select-none">
+                    <p className="text-[14px] text-muted mb-5">No results found</p>
+                    <button
+                      type="button"
+                      onClick={() => openNewChatWithQuery(sidebarSearchQuery)}
+                      className="inline-flex items-center gap-2 bg-[#eff3f4] hover:bg-[#d7dbdc] text-[#0f1419] font-bold text-[14px] px-5 py-2.5 rounded-full active:scale-95 transition-all"
+                    >
+                      <MessageCirclePlus className="w-[18px] h-[18px]" />
+                      <span>New conversation</span>
+                    </button>
                   </div>
-                  <h2 className="font-extrabold text-[24px] mb-2 tracking-tight text-foreground">
-                    No messages yet
-                  </h2>
-                  <p className="text-muted text-[15px] mb-6 max-w-xs">
-                    Drop a line, share posts, and more with private conversations.
-                  </p>
-                  <button
-                    onClick={() => setNewChatModalOpen(true)}
-                    className="bg-[#eff3f4] hover:bg-[#d7dbdc] text-[#0f1419] font-bold py-3 px-7 rounded-full text-[15px] shadow-md transition-all active:scale-95"
-                  >
-                    Write a message
-                  </button>
-                </div>
+                ) : (
+                  <div className="flex-1 flex flex-col items-center justify-center text-center py-16 px-6 select-none">
+                    <MessageCircle className="w-9 h-9 stroke-[1.8] text-foreground mb-3" />
+                    <h2 className="font-bold text-[19px] mb-1.5 tracking-tight text-foreground">
+                      {filterMode === "unread"
+                        ? "No unread messages"
+                        : "Your inbox is empty"}
+                    </h2>
+                    <p className="text-muted text-[14px] mb-5 max-w-xs">
+                      {filterMode === "unread"
+                        ? "Unread conversations will appear here."
+                        : "Conversations you have will appear here"}
+                    </p>
+                    {filterMode === "all" && (
+                      <button
+                        onClick={() => openNewChatWithQuery()}
+                        className="bg-[#eff3f4] hover:bg-[#d7dbdc] text-[#0f1419] font-bold py-2.5 px-6 rounded-full text-[14px] transition-all active:scale-95"
+                      >
+                        Write a message
+                      </button>
+                    )}
+                  </div>
+                )
               ) : (
                 filteredConversations.map((c) => {
                   const other = c.other_member;
@@ -546,20 +818,17 @@ function MessagesContent() {
                       key={c.id}
                       onClick={() => setActiveConvId(c.id)}
                       className={cn(
-                        "flex items-center gap-3 p-4 hover:bg-subtle/50 cursor-pointer transition-colors relative",
-                        isSelected && "bg-subtle/70"
+                        "flex items-center gap-3 px-4 py-3.5 hover:bg-subtle/50 cursor-pointer transition-colors relative",
+                        isSelected && "sm:bg-subtle/70"
                       )}
                     >
-                      <img
-                        src={
-                          other?.avatar_url ||
-                          "https://abs.twimg.com/sticky/default_profile_images/default_profile_400x400.png"
-                        }
-                        alt={other?.display_name || "User"}
-                        className="w-12 h-12 rounded-full object-cover border border-border shrink-0"
+                      <ChatAvatar
+                        src={other?.avatar_url}
+                        name={other?.display_name || other?.username}
+                        className="w-12 h-12 text-base"
                       />
                       <div className="flex-1 min-w-0">
-                        <div className="flex items-center justify-between">
+                        <div className="flex items-center justify-between gap-2">
                           <span
                             className={cn(
                               "text-[15px] truncate flex items-center gap-1",
@@ -576,7 +845,7 @@ function MessagesContent() {
                             <span className="w-2.5 h-2.5 bg-brand rounded-full shrink-0" />
                           )}
                         </div>
-                        <span className="text-[14px] text-muted truncate block">
+                        <span className="text-[13px] text-muted truncate block">
                           @{other?.username || "user"}
                         </span>
                         <p
@@ -597,47 +866,76 @@ function MessagesContent() {
 
           {/* Active Chat Column (Hidden on mobile if no conversation is open) */}
           <div
+            style={
+              activeConvId && mobileViewport
+                ? {
+                    height: `${mobileViewport.height}px`,
+                    top: `${mobileViewport.offsetTop}px`,
+                    bottom: "auto",
+                  }
+                : undefined
+            }
             className={cn(
-              "flex-1 flex flex-col justify-between h-full overflow-hidden",
-              !activeConvId ? "hidden sm:flex" : "flex"
+              "flex-1 flex flex-col justify-between overflow-hidden bg-background",
+              !activeConvId
+                ? "hidden sm:flex h-full"
+                : "fixed inset-0 z-40 h-[100dvh] sm:static sm:z-auto sm:h-full flex"
             )}
           >
             {activeConv ? (
               <>
-                {/* Chat Header */}
-                <div className="h-[53px] border-b border-border px-4 flex items-center justify-between bg-background/80 backdrop-blur-md">
-                  <div className="flex items-center gap-3">
-                    {/* Mobile Back Button to conversation list */}
-                    <button
-                      onClick={() => setActiveConvId(null)}
-                      className="sm:hidden p-1.5 -ml-2 hover:bg-subtle rounded-full text-foreground transition-colors"
-                      title="Back to conversations"
-                    >
-                      <ArrowLeft className="w-5 h-5" />
-                    </button>
+                {/* Mobile Floating Top Header */}
+                <div className="sm:hidden shrink-0 px-3 pt-3 pb-2 flex items-start justify-between bg-background/90 backdrop-blur-md z-10">
+                  <button
+                    type="button"
+                    onClick={() => setActiveConvId(null)}
+                    aria-label="Back to messages"
+                    className="w-10 h-10 rounded-full bg-white/[0.1] hover:bg-white/[0.16] active:scale-95 text-foreground flex items-center justify-center transition-all shrink-0"
+                  >
+                    <ChevronLeft className="w-5 h-5 stroke-[2.2]" />
+                  </button>
 
-                    <img
-                      src={
-                        activeConv.other_member?.avatar_url ||
-                        "https://abs.twimg.com/sticky/default_profile_images/default_profile_400x400.png"
+                  <Link
+                    href={`/${activeConv.other_member?.username || ""}`}
+                    className="flex flex-col items-center min-w-0 max-w-[70%] active:opacity-80 transition-opacity"
+                  >
+                    <ChatAvatar
+                      src={activeConv.other_member?.avatar_url}
+                      name={
+                        activeConv.other_member?.display_name ||
+                        activeConv.other_member?.username
                       }
-                      alt="Avatar"
-                      className="w-8 h-8 rounded-full object-cover border border-border"
+                      className="w-14 h-14 text-xl"
+                    />
+                    <span className="mt-1.5 px-3 py-0.5 rounded-full bg-[#1a1c20] text-[13px] font-bold text-foreground leading-tight max-w-full truncate">
+                      {activeConv.other_member?.display_name ||
+                        activeConv.other_member?.username ||
+                        "User"}
+                    </span>
+                  </Link>
+
+                  <div className="w-10 shrink-0" aria-hidden="true" />
+                </div>
+
+                {/* Desktop Chat Header */}
+                <div className="h-[53px] border-b border-border px-4 hidden sm:flex items-center justify-between bg-background/80 backdrop-blur-md shrink-0">
+                  <div className="flex items-center gap-3">
+                    <ChatAvatar
+                      src={activeConv.other_member?.avatar_url}
+                      name={
+                        activeConv.other_member?.display_name ||
+                        activeConv.other_member?.username
+                      }
+                      className="w-8 h-8 text-xs"
                     />
                     <div>
                       <Link
                         href={`/${activeConv.other_member?.username || ""}`}
                         className="font-bold text-[16px] hover:underline flex items-center gap-1 leading-tight"
                       >
-                        <UserNameWithRole
-                          displayName={
-                            activeConv.other_member?.display_name ||
-                            activeConv.other_member?.username ||
-                            "User"
-                          }
-                          role={activeConv.other_member?.role}
-                          nameStyle={activeConv.other_member?.name_style}
-                        />
+                        {activeConv.other_member?.display_name ||
+                          activeConv.other_member?.username ||
+                          "User"}
                       </Link>
                       <span className="text-[12px] text-muted">
                         @{activeConv.other_member?.username}
@@ -648,23 +946,40 @@ function MessagesContent() {
 
                 {/* Error Banner */}
                 {errorMessage && (
-                  <div className="bg-red-500/10 border-b border-red-500/20 px-4 py-2 flex items-center gap-2 text-red-500 text-sm">
+                  <div className="bg-red-500/10 border-b border-red-500/20 px-4 py-2 flex items-center gap-2 text-red-500 text-sm shrink-0">
                     <AlertCircle className="w-4 h-4 shrink-0" />
                     <span>{errorMessage}</span>
                   </div>
                 )}
 
                 {/* Chat Messages Body */}
-                <div className="flex-1 p-4 overflow-y-auto no-scrollbar flex flex-col gap-3">
+                <div className="flex-1 p-4 overflow-y-auto no-scrollbar flex flex-col gap-2.5 min-h-0">
                   {loadingMessages ? (
-                    <div className="flex justify-center p-8 text-brand">
-                      <Loader2 className="w-6 h-6 animate-spin" />
-                    </div>
+                    <ChatThreadSkeleton />
                   ) : messages.length === 0 ? (
-                    <div className="text-center py-12 text-muted">
-                      <p>
-                        Say hello to @{activeConv.other_member?.username}!
-                      </p>
+                    <div className="flex flex-col items-center justify-center text-center pt-2 pb-6 px-6 select-none">
+                      {joinedLabel ? (
+                        <p className="text-[13px] text-muted">
+                          Joined {joinedLabel}
+                        </p>
+                      ) : (
+                        <p className="text-[13px] text-muted">
+                          @{activeConv.other_member?.username}
+                        </p>
+                      )}
+                      {typeof activeConv.other_member?.followers_count ===
+                        "number" && (
+                        <p className="text-[13px] text-muted mt-0.5">
+                          {activeConv.other_member.followers_count.toLocaleString()}{" "}
+                          Followers
+                        </p>
+                      )}
+                      <Link
+                        href={`/${activeConv.other_member?.username || ""}`}
+                        className="mt-2.5 px-4 py-1.5 rounded-full bg-white/[0.12] hover:bg-white/[0.18] active:scale-95 text-foreground font-bold text-[13px] transition-colors"
+                      >
+                        View Profile
+                      </Link>
                     </div>
                   ) : (
                     messages.map((m) => {
@@ -673,10 +988,10 @@ function MessagesContent() {
                         <div
                           key={m.id}
                           className={cn(
-                            "max-w-[70%] p-3 text-[15px] flex flex-col gap-1",
+                            "max-w-[78%] sm:max-w-[70%] px-3.5 py-2.5 text-[15px] flex flex-col gap-1",
                             isMe
-                              ? "self-end bg-brand text-white rounded-2xl rounded-tr-sm"
-                              : "self-start bg-card text-foreground rounded-2xl rounded-tl-sm border border-border"
+                              ? "self-end bg-brand text-white rounded-2xl rounded-br-sm"
+                              : "self-start bg-[#1d1f23] text-foreground rounded-2xl rounded-bl-sm"
                           )}
                         >
                           <p className="whitespace-pre-wrap break-words">{m.content}</p>
@@ -701,7 +1016,7 @@ function MessagesContent() {
 
                   {/* Realtime Ephemeral Typing Indicator */}
                   {typingUsers[activeConv.id] && (
-                    <div className="self-start bg-card border border-border px-3 py-2 rounded-2xl rounded-tl-sm text-xs text-muted flex items-center gap-1.5 animate-pulse">
+                    <div className="self-start bg-[#1d1f23] border border-white/[0.08] px-3 py-2 rounded-2xl rounded-bl-sm text-xs text-muted flex items-center gap-1.5 animate-pulse">
                       <span>
                         {activeConv.other_member?.display_name || "User"} is typing
                       </span>
@@ -716,31 +1031,70 @@ function MessagesContent() {
                   <div ref={messagesEndRef} />
                 </div>
 
+                {/* Quick-Reply Suggestion Chips when conversation is empty */}
+                {!loadingMessages && messages.length === 0 && (
+                  <div className="shrink-0 px-3 pb-2.5 flex items-center justify-center gap-2 flex-wrap">
+                    {[
+                      { label: "👋 Say hi", text: "Hey! 👋" },
+                      { label: "Hi!", text: "Hi!" },
+                      { label: "How are you?", text: "How are you?" },
+                    ].map((chip) => (
+                      <button
+                        key={chip.label}
+                        type="button"
+                        disabled={sendingMessage}
+                        onClick={() => sendMessageContent(chip.text)}
+                        className="px-3.5 py-1.5 rounded-full bg-[#16181c] hover:bg-[#202327] border border-white/[0.1] text-[13px] font-semibold text-foreground active:scale-95 transition-all disabled:opacity-50"
+                      >
+                        {chip.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
                 {/* Input Area */}
                 <form
                   onSubmit={handleSendMessage}
-                  className="p-3 border-t border-border flex items-center gap-2 bg-background"
+                  className="shrink-0 px-3 pt-1.5 pb-[calc(0.65rem+env(safe-area-inset-bottom,0px))] sm:py-3 sm:border-t sm:border-border flex items-center gap-2.5 bg-background"
                 >
                   <button
                     type="button"
-                    className="p-2 hover:bg-subtle text-brand rounded-full transition-colors"
+                    onClick={() => messageInputRef.current?.focus()}
+                    aria-label="More options"
+                    className="w-10 h-10 rounded-full bg-[#1d1f23] hover:bg-[#2a2d32] active:scale-95 text-foreground flex items-center justify-center shrink-0 transition-colors"
                   >
-                    <ImageIcon className="w-5 h-5" />
+                    <Plus className="w-5 h-5 stroke-[2.2]" />
                   </button>
-                  <input
-                    type="text"
-                    placeholder="Start a new message"
-                    value={messageInput}
-                    onChange={handleInputChange}
-                    className="flex-1 bg-card rounded-full py-2 px-4 outline-none text-[15px] border border-transparent focus:border-brand transition-colors text-foreground"
-                  />
-                  <button
-                    type="submit"
-                    disabled={!messageInput.trim() || sendingMessage}
-                    className="p-2 hover:bg-subtle text-brand disabled:opacity-40 rounded-full transition-colors"
-                  >
-                    <Send className="w-5 h-5" />
-                  </button>
+
+                  <div className="flex-1 flex items-center gap-2 bg-[#1d1f23] border border-white/[0.08] focus-within:border-white/25 rounded-full pl-4 pr-1.5 h-[42px] transition-colors min-w-0">
+                    <input
+                      ref={messageInputRef}
+                      type="text"
+                      placeholder="Message"
+                      value={messageInput}
+                      onChange={handleInputChange}
+                      className="flex-1 bg-transparent outline-none text-[15px] text-foreground placeholder:text-muted min-w-0"
+                    />
+                    <button
+                      type="submit"
+                      disabled={!messageInput.trim() || sendingMessage}
+                      aria-label="Send message"
+                      className={cn(
+                        "w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-all active:scale-90",
+                        messageInput.trim()
+                          ? "bg-[#eff3f4] text-[#0f1419] hover:bg-white"
+                          : "text-muted/60 cursor-default"
+                      )}
+                    >
+                      {sendingMessage ? (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                      ) : messageInput.trim() ? (
+                        <ArrowUp className="w-4 h-4 stroke-[2.6]" />
+                      ) : (
+                        <Send className="w-4 h-4" />
+                      )}
+                    </button>
+                  </div>
                 </form>
               </>
             ) : (
@@ -754,8 +1108,8 @@ function MessagesContent() {
                 </p>
                 {currentUser && (
                   <button
-                    onClick={() => setNewChatModalOpen(true)}
-                    className="mt-4 bg-brand text-white font-bold py-2.5 px-6 rounded-full text-sm hover:bg-brand-hover transition-colors"
+                    onClick={() => openNewChatWithQuery()}
+                    className="mt-4 bg-[#eff3f4] hover:bg-[#d7dbdc] text-[#0f1419] font-bold py-2.5 px-6 rounded-full text-sm transition-colors"
                   >
                     New message
                   </button>
@@ -765,80 +1119,106 @@ function MessagesContent() {
           </div>
         </div>
 
-        {/* New Chat Modal (Standard X style) */}
+        {/* New Message Bottom Sheet (X style) */}
         {newChatModalOpen && (
-          <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-            <div className="bg-background border border-border rounded-2xl w-full max-w-lg max-h-[80vh] flex flex-col shadow-2xl">
-              <div className="flex items-center justify-between p-4 border-b border-border">
-                <h2 className="font-bold text-lg">New message</h2>
+          <div
+            onClick={closeNewChatModal}
+            className="fixed inset-0 z-50 bg-black/55 flex items-end sm:items-center justify-center p-2.5 sm:p-4"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="x-sheet-slide-up bg-[#16181c] border border-white/[0.08] rounded-[28px] w-full max-w-lg h-[78dvh] max-h-[82dvh] sm:h-auto sm:max-h-[75vh] flex flex-col shadow-[0_20px_60px_rgba(0,0,0,0.75)] overflow-hidden"
+            >
+              {/* Sheet Header */}
+              <div className="flex items-center justify-between px-5 pt-5 pb-3 shrink-0">
+                <h2 className="font-bold text-[18px] tracking-tight text-foreground">
+                  New message
+                </h2>
                 <button
-                  onClick={() => setNewChatModalOpen(false)}
-                  className="p-1.5 hover:bg-subtle rounded-full text-muted hover:text-foreground"
+                  type="button"
+                  onClick={closeNewChatModal}
+                  aria-label="Close"
+                  className="p-1.5 -mr-1.5 hover:bg-white/[0.08] rounded-full text-muted hover:text-foreground transition-colors"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
 
-              <div className="p-3 border-b border-border">
-                <div className="relative flex items-center">
-                  <Search className="w-4 h-4 text-muted absolute left-3 pointer-events-none" />
+              {/* To: Pill Input */}
+              <div className="px-4 pb-3 shrink-0">
+                <div className="flex items-center gap-2 bg-[#25282e] border border-transparent focus-within:border-white/20 rounded-full px-4 h-[42px] transition-colors">
+                  <span className="text-[15px] text-muted shrink-0 select-none">
+                    To:
+                  </span>
                   <input
                     type="text"
-                    placeholder="Search people by username or name"
+                    placeholder="Name or @username"
                     value={searchQuery}
                     onChange={(e) => handleSearchUsers(e.target.value)}
-                    className="w-full bg-card rounded-full py-2 pl-9 pr-4 text-sm outline-none border border-border focus:border-brand text-foreground placeholder:text-muted"
+                    className="flex-1 bg-transparent outline-none text-[15px] text-foreground placeholder:text-muted/80 min-w-0"
                     autoFocus
                   />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => handleSearchUsers("")}
+                      aria-label="Clear search"
+                      className="text-muted hover:text-foreground shrink-0"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  )}
                 </div>
               </div>
 
               {errorMessage && (
-                <div className="bg-red-500/10 border-b border-red-500/20 px-4 py-2 flex items-center gap-2 text-red-500 text-xs">
+                <div className="mx-4 mb-2 rounded-xl bg-red-500/10 border border-red-500/20 px-3.5 py-2 flex items-center gap-2 text-red-500 text-xs shrink-0">
                   <AlertCircle className="w-4 h-4 shrink-0" />
                   <span>{errorMessage}</span>
                 </div>
               )}
 
-              <div className="flex-1 overflow-y-auto divide-y divide-border min-h-[200px]">
-                {searching ? (
-                  <div className="flex justify-center p-6 text-brand">
-                    <Loader2 className="w-6 h-6 animate-spin" />
-                  </div>
-                ) : searchResults.length === 0 && searchQuery ? (
-                  <div className="text-center p-8 text-muted text-sm">
-                    No users found matching &ldquo;{searchQuery}&rdquo;
-                  </div>
-                ) : searchResults.length === 0 ? (
-                  <div className="text-center p-8 text-muted text-sm">
-                    Search for a username or name to start chatting
+              {/* Scrollable User List */}
+              <div className="flex-1 overflow-y-auto no-scrollbar px-2 pb-4 min-h-0">
+                {(!searchQuery.trim() &&
+                  loadingSuggested &&
+                  suggestedUsers.length === 0) ||
+                (searchQuery.trim() &&
+                  searching &&
+                  displayedNewChatUsers.length === 0) ? (
+                  <UserListSkeleton count={5} compact />
+                ) : displayedNewChatUsers.length === 0 ? (
+                  <div className="text-center px-6 py-10 text-muted text-[14px]">
+                    {searchQuery.trim()
+                      ? `No users found matching "${searchQuery.trim()}"`
+                      : "Search by name or @username to start a conversation"}
                   </div>
                 ) : (
-                  searchResults.map((u) => (
-                    <div
+                  displayedNewChatUsers.map((u) => (
+                    <button
+                      type="button"
                       key={u.id}
                       onClick={() => startConversationWith(u)}
-                      className="flex items-center gap-3 p-3.5 hover:bg-subtle cursor-pointer transition-colors"
+                      className="w-full flex items-center gap-3 px-3 py-2.5 rounded-2xl hover:bg-white/[0.06] active:bg-white/[0.1] cursor-pointer transition-colors text-left"
                     >
-                      <img
-                        src={
-                          u.avatar_url ||
-                          "https://abs.twimg.com/sticky/default_profile_images/default_profile_400x400.png"
-                        }
-                        alt={u.display_name}
-                        className="w-10 h-10 rounded-full object-cover border border-border"
+                      <ChatAvatar
+                        src={u.avatar_url}
+                        name={u.display_name || u.username}
+                        className="w-10 h-10 text-sm"
                       />
                       <div className="flex-1 min-w-0">
-                        <div className="font-bold text-sm truncate flex items-center gap-1">
+                        <div className="font-bold text-[15px] leading-tight truncate flex items-center gap-1 text-foreground">
                           <UserNameWithRole
                             displayName={u.display_name || u.username}
                             role={u.role}
                             nameStyle={u.name_style}
                           />
                         </div>
-                        <div className="text-xs text-muted truncate">@{u.username}</div>
+                        <div className="text-[14px] text-muted leading-tight truncate mt-0.5">
+                          @{u.username}
+                        </div>
                       </div>
-                    </div>
+                    </button>
                   ))
                 )}
               </div>
@@ -857,15 +1237,6 @@ function MessagesContent() {
             setConversations([]);
             setActiveConvId(null);
           }}
-        />
-
-        {/* Mobile Composer Modal */}
-        <MobileComposerModal
-          isOpen={composerModalOpen}
-          onClose={() => setComposerModalOpen(false)}
-          currentUser={currentUser}
-          onPostSuccess={() => {}}
-          onOpenAuth={() => setAuthModalOpen(true)}
         />
 
         <AuthModal

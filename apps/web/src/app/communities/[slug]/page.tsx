@@ -261,7 +261,7 @@ export default function CommunityDetailPage() {
         </p>
         <Link
           href="/communities"
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-brand text-white text-sm font-bold"
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#eff3f4] hover:bg-[#d7dbdc] text-[#0f1419] text-sm font-bold transition-colors"
         >
           <ArrowLeft className="w-4 h-4" /> Back to Communities
         </Link>
@@ -491,7 +491,7 @@ export default function CommunityDetailPage() {
         >
           Timeline
           {activeTab === "feed" && (
-            <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-12 h-1 bg-brand rounded-full" />
+            <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-12 h-[3px] bg-foreground rounded-full" />
           )}
         </button>
 
@@ -504,7 +504,7 @@ export default function CommunityDetailPage() {
         >
           About & Rules
           {activeTab === "about" && (
-            <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-12 h-1 bg-brand rounded-full" />
+            <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-12 h-[3px] bg-foreground rounded-full" />
           )}
         </button>
 
@@ -517,7 +517,7 @@ export default function CommunityDetailPage() {
         >
           Members
           {activeTab === "members" && (
-            <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-12 h-1 bg-brand rounded-full" />
+            <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-12 h-[3px] bg-foreground rounded-full" />
           )}
         </button>
 
@@ -536,7 +536,7 @@ export default function CommunityDetailPage() {
               </span>
             )}
             {activeTab === "requests" && (
-              <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-16 h-1 bg-brand rounded-full" />
+              <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-16 h-[3px] bg-foreground rounded-full" />
             )}
           </button>
         )}
@@ -578,7 +578,7 @@ export default function CommunityDetailPage() {
                 <button
                   onClick={handleJoinOrLeave}
                   disabled={actionLoading}
-                  className="px-4 py-1 rounded-full bg-brand text-white text-xs font-bold hover:bg-brand/90 transition-all shrink-0 ml-3"
+                  className="px-4 py-1 rounded-full bg-[#eff3f4] hover:bg-[#d7dbdc] text-[#0f1419] text-xs font-bold transition-all shrink-0 ml-3"
                 >
                   {community.access_model === "restricted" ? "Request" : "Join"}
                 </button>
