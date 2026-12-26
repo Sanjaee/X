@@ -358,6 +358,7 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
               if (payload?.status === "approved" || payload?.proof?.status === "approved" || payload?.refresh_session) {
                 void syncCleanSession(payload?.user);
               }
+              queryClient.invalidateQueries({ queryKey: ["manual-payment-quota"] });
               if (typeof window !== "undefined") {
                 window.dispatchEvent(new CustomEvent("x_manual_payment_reviewed", { detail: payload }));
               }
@@ -376,6 +377,13 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
             } else if (type === "manual_payment.queue_updated") {
               if (typeof window !== "undefined") {
                 window.dispatchEvent(new CustomEvent("x_manual_payment_queue_updated", { detail: payload }));
+              }
+            } else if (type === "payment.order.updated") {
+              if (typeof window !== "undefined") {
+                window.dispatchEvent(new CustomEvent("x_payment_order_updated", { detail: payload }));
+              }
+              if (payload?.status === "completed" || payload?.status === "provisional" || payload?.status === "revoked") {
+                queryClient.invalidateQueries({ queryKey: ["active-payment-order"] });
               }
             } else if (type === "notification.count.updated") {
               if (typeof payload?.unread_count === "number") {

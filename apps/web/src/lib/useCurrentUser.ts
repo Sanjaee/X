@@ -12,6 +12,48 @@ import {
 } from "@/lib/api";
 import { saveAccountSession, removeSavedAccount } from "@/lib/accounts";
 
+let authListenerRefCount = 0;
+let attachedAuthListener: (() => void) | null = null;
+let attachedStorageListener: ((e: StorageEvent) => void) | null = null;
+let sharedQueryClient: ReturnType<typeof useQueryClient> | null = null;
+
+function subscribeAuthEvents(queryClient: ReturnType<typeof useQueryClient>) {
+  sharedQueryClient = queryClient;
+  authListenerRefCount += 1;
+  if (authListenerRefCount === 1 && typeof window !== "undefined") {
+    attachedAuthListener = () => {
+      const qc = sharedQueryClient;
+      if (!qc) return;
+      const storedUser = getStoredUser();
+      if (storedUser) {
+        qc.setQueryData(["currentUser"], storedUser);
+      }
+      void qc.invalidateQueries({ queryKey: ["currentUser"] });
+    };
+    attachedStorageListener = (e: StorageEvent) => {
+      if (e.key === "x_session_token" || e.key === "x_session_user" || e.key === null) {
+        attachedAuthListener?.();
+      }
+    };
+    window.addEventListener("x_auth_state_change", attachedAuthListener);
+    window.addEventListener("storage", attachedStorageListener);
+  }
+  return () => {
+    authListenerRefCount = Math.max(0, authListenerRefCount - 1);
+    if (authListenerRefCount === 0 && typeof window !== "undefined") {
+      if (attachedAuthListener) {
+        window.removeEventListener("x_auth_state_change", attachedAuthListener);
+        attachedAuthListener = null;
+      }
+      if (attachedStorageListener) {
+        window.removeEventListener("storage", attachedStorageListener);
+        attachedStorageListener = null;
+      }
+      sharedQueryClient = null;
+    }
+  };
+}
+
 export function useCurrentUser() {
   const queryClient = useQueryClient();
 
@@ -31,10 +73,10 @@ export function useCurrentUser() {
       } catch (err) {
         setStoredUser(null);
         const existingUser = getStoredUser() as User | null;
-    if (existingUser?.id) {
-      removeSavedAccount(existingUser.id);
-    }
-    setStoredToken(null);
+        if (existingUser?.id) {
+          removeSavedAccount(existingUser.id);
+        }
+        setStoredToken(null);
         return null;
       }
     },
@@ -52,26 +94,7 @@ export function useCurrentUser() {
     }
   }, [queryClient]);
 
-  useEffect(() => {
-    const handleAuthChange = () => {
-      const storedUser = getStoredUser();
-      if (storedUser) {
-        queryClient.setQueryData(["currentUser"], storedUser);
-      }
-      queryClient.invalidateQueries({ queryKey: ["currentUser"] });
-    };
-    const handleStorage = (e: StorageEvent) => {
-      if (e.key === "x_session_token" || e.key === "x_session_user" || e.key === null) {
-        handleAuthChange();
-      }
-    };
-    window.addEventListener("x_auth_state_change", handleAuthChange);
-    window.addEventListener("storage", handleStorage);
-    return () => {
-      window.removeEventListener("x_auth_state_change", handleAuthChange);
-      window.removeEventListener("storage", handleStorage);
-    };
-  }, [queryClient]);
+  useEffect(() => subscribeAuthEvents(queryClient), [queryClient]);
 
   const logout = useCallback(async () => {
     try {

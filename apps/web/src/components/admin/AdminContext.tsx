@@ -8,7 +8,6 @@ export interface AdminContextType {
   isOwner: boolean;
   showStatus: (type: "success" | "error", text: string) => void;
   refreshAll: () => void;
-  isRefreshing: boolean;
   pendingManualCount: number;
 }
 

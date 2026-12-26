@@ -3,6 +3,8 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useIsFetching } from "@tanstack/react-query";
+import { adminKeys } from "@/lib/admin-queries";
 import {
   Activity,
   ArrowLeft,
@@ -45,19 +47,18 @@ import type { User } from "@/types";
 interface AdminAppSidebarProps extends React.ComponentProps<typeof Sidebar> {
   currentUser: User | null;
   pendingManualCount: number;
-  isRefreshing: boolean;
   onRefreshAll: () => void;
 }
 
 export function AdminAppSidebar({
   currentUser,
   pendingManualCount,
-  isRefreshing,
   onRefreshAll,
   ...props
 }: AdminAppSidebarProps) {
   const pathname = usePathname() || "/admin";
   const { setOpenMobile } = useSidebar();
+  const isRefreshing = useIsFetching({ queryKey: adminKeys.all }) > 0;
 
   const mainNav = [
     { href: "/admin", title: "Dashboard", icon: LayoutDashboard, exact: true },

@@ -25,7 +25,7 @@ import (
 	"github.com/x-reconstruction/api/internal/repository"
 )
 
-func setupProvisionalTestEnv(t *testing.T, webhookSecret string, invStatus *atomic.Value, recBTC *atomic.Value, remBTC *atomic.Value) (*chi.Mux, *handler.Handler, repository.Repository) {
+func setupProvisionalTestEnv(t *testing.T, webhookSecret string, invStatus *atomic.Value, recBTC *atomic.Value, remBTC *atomic.Value) (*chi.Mux, *handler.Handler, repository.Repository, *payment.CryptoGateway) {
 	t.Helper()
 	zacSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch {
@@ -102,7 +102,7 @@ func setupProvisionalTestEnv(t *testing.T, webhookSecret string, invStatus *atom
 	})
 
 	_ = os.Setenv("ALLOW_PAYMENT_SIMULATION", "false")
-	return r, h, repo
+	return r, h, repo, gw
 }
 
 func registerTestAccount(t *testing.T, r *chi.Mux, username, email string) (string, uuid.UUID) {
@@ -138,7 +138,7 @@ func TestProvisionalActivation_SpoofGuard_And_AutoRevoke(t *testing.T) {
 	remBTC.Store("0.00001000")
 
 	whSecret := "whsec_provisional_test"
-	r, h, repo := setupProvisionalTestEnv(t, whSecret, &invStatus, &recBTC, &remBTC)
+	r, h, repo, gw := setupProvisionalTestEnv(t, whSecret, &invStatus, &recBTC, &remBTC)
 
 	token, userID := registerTestAccount(t, r, "satoshifan", "fan@example.com")
 
@@ -255,6 +255,7 @@ func TestProvisionalActivation_SpoofGuard_And_AutoRevoke(t *testing.T) {
 
 	// Once confirmed on-chain, the same order settles cleanly to completed!
 	invStatus.Store("confirmed")
+	gw.InvalidateOperationCache("inv_prov_001")
 	pollReq3 := httptest.NewRequest(http.MethodGet, "/api/v1/subscriptions/orders/"+orderRes2.OrderID, nil)
 	pollReq3.Header.Set("Authorization", "Bearer "+token)
 	pollW3 := httptest.NewRecorder()
@@ -274,7 +275,7 @@ func TestProvisionalActivation_HappyPathPromotesToCompleted(t *testing.T) {
 	recBTC.Store("0.00001000")
 	remBTC.Store("0.00000000")
 
-	r, h, repo := setupProvisionalTestEnv(t, "whsec_happy", &invStatus, &recBTC, &remBTC)
+	r, h, repo, _ := setupProvisionalTestEnv(t, "whsec_happy", &invStatus, &recBTC, &remBTC)
 	token, userID := registerTestAccount(t, r, "fastbuyer", "fast@example.com")
 
 	coReq := httptest.NewRequest(http.MethodPost, "/api/v1/subscriptions/checkout", bytes.NewBufferString(`{"plan_id":"vip","billing_cycle":"monthly","currency":"BTC"}`))

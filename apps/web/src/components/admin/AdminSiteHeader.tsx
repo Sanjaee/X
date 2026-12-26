@@ -2,7 +2,9 @@
 
 import React from "react";
 import { usePathname } from "next/navigation";
+import { useIsFetching } from "@tanstack/react-query";
 import { RefreshCw } from "lucide-react";
+import { adminKeys } from "@/lib/admin-queries";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
@@ -22,15 +24,14 @@ const ROUTE_TITLES: Record<string, string> = {
 };
 
 export function AdminSiteHeader({
-  isRefreshing,
   onRefreshAll,
 }: {
-  isRefreshing: boolean;
   onRefreshAll: () => void;
 }) {
   const pathname = usePathname() || "/admin";
   const title = ROUTE_TITLES[pathname] || "Admin";
   const { isConnected } = useRealtime();
+  const isRefreshing = useIsFetching({ queryKey: adminKeys.all }) > 0;
 
   return (
     <header className="flex h-12 shrink-0 items-center gap-2 border-b transition-[width,height] ease-linear group-has-[[data-collapsible=icon]]/sidebar-wrapper:h-12">

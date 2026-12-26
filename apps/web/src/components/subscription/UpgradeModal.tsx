@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   X,
   Check,
@@ -31,22 +32,19 @@ import { AuthModal } from '@/components/auth/AuthModal';
 import { MembershipPlan } from '@/types';
 
 interface CryptoCurrencyOption {
-  code?: string;
-  cid: string;
+  code: string;
   currency: string;
-  symbol?: string;
+  name: string;
   chain?: string;
   network?: string;
-  asset?: string;
   decimals?: number;
   min_amount?: string;
-  name: string;
-  icon: string;
+  token_mint?: string;
   image_url?: string;
   price_usd?: string;
-  priceUsd?: string;
-  price_usd_numeric?: number;
+  change_24h_pct?: number;
   enabled?: boolean;
+  white_label_supported?: boolean;
   estimated_amount?: string;
   estimated_units?: number;
   quote_amount_usd?: string;
@@ -54,6 +52,8 @@ interface CryptoCurrencyOption {
   meets_minimum?: boolean;
   quote_available?: boolean;
 }
+
+const EMPTY_CURRENCIES: CryptoCurrencyOption[] = [];
 
 interface PaymentOrderStatus {
   order_id: string;
@@ -146,17 +146,14 @@ const ROLE_METADATA: Record<
 const num = (s?: string) => parseFloat(s ?? '') || 0;
 
 const getCoinCode = (c: CryptoCurrencyOption): string =>
-  (c.code || c.cid || c.currency || '').toUpperCase();
+  (c.code || c.currency || '').toUpperCase();
 
 const getCoinSymbol = (c: CryptoCurrencyOption): string =>
-  (c.symbol || c.currency || c.cid || '').toUpperCase();
+  (c.currency || c.code || '').toUpperCase();
 
 const getCoinPriceUSD = (c?: CryptoCurrencyOption | null): number => {
   if (!c) return 0;
-  if (typeof c.price_usd_numeric === 'number' && c.price_usd_numeric > 0) {
-    return c.price_usd_numeric;
-  }
-  const parsed = parseFloat(c.price_usd || c.priceUsd || '0');
+  const parsed = parseFloat(c.price_usd || '0');
   return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
 };
 
@@ -305,26 +302,26 @@ const computePlanQuote = (
 export function UpgradeModal() {
   const { isOpen, closeUpgradeModal, selectedPlanId } = useUpgradeModal();
   const { currentUser, updateUser } = useCurrentUser();
-  const { addToast } = useRealtime();
+  const { addToast, isConnected } = useRealtime();
+  const queryClient = useQueryClient();
   const wasOpenRef = useRef(false);
+  const lastOrderCheckRef = useRef<number>(0);
+  const checkOrderStatusRef = useRef<((manual?: boolean) => Promise<void>) | null>(null);
+  const [isCheckingOrderStatus, setIsCheckingOrderStatus] = useState(false);
 
-  // Wizard Steps: 'tiers' -> 'agreement' -> 'configure' -> 'payment' | 'manual_waiting'
-  const [step, setStep] = useState<'tiers' | 'agreement' | 'configure' | 'payment' | 'manual_waiting'>('tiers');
+  // Wizard Steps: 'checking' -> 'tiers' -> 'agreement' -> 'configure' -> 'payment' | 'manual_waiting'
+  const [step, setStep] = useState<'checking' | 'tiers' | 'agreement' | 'configure' | 'payment' | 'manual_waiting'>('checking');
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'annual'>('monthly');
 
   // Real Database Membership Plans
-  const [plans, setPlans] = useState<ParsedRolePlan[]>([]);
-  const [loadingPlans, setLoadingPlans] = useState(true);
   const [selectedPlan, setSelectedPlan] = useState<ParsedRolePlan | null>(null);
 
   // Auth Modal trigger if guest tries to subscribe
   const [authModalOpen, setAuthModalOpen] = useState(false);
 
-  // Currencies state (fetched dynamically from payment gateway API via Go backend)
-  const [currencies, setCurrencies] = useState<CryptoCurrencyOption[]>([]);
+  // Currencies state (fetched via TanStack Query — deduplicated & cached)
   const [selectedCoin, setSelectedCoin] = useState<string>('');
   const [coinSearch, setCoinSearch] = useState('');
-  const [loadingCoins, setLoadingCoins] = useState(false);
   const [failedIcons, setFailedIcons] = useState<Record<string, boolean>>({});
 
   // Checkout and Payment state (Zacrypt white-label Bitcoin | Manual transfer)
@@ -354,165 +351,242 @@ export function UpgradeModal() {
   const [isSubmittingManual, setIsSubmittingManual] = useState(false);
   const [manualSubmittedMsg, setManualSubmittedMsg] = useState<string | null>(null);
   const [manualError, setManualError] = useState<string | null>(null);
-  const [activeManualProof, setActiveManualProof] = useState<any | null>(null);
-  const [checkingManualQueue, setCheckingManualQueue] = useState(false);
+  const [activeManualProofState, setActiveManualProof] = useState<any | null>(null);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isCancelling, setIsCancelling] = useState(false);
-  const [orderNotice, setOrderNotice] = useState<string | null>(null);
-  const [activeOrderId, setActiveOrderId] = useState<string | null>(null);
-  const [paymentData, setPaymentData] = useState<PaymentOrderStatus | null>(null);
+  const [orderNoticeState, setOrderNotice] = useState<string | null>(null);
+  const [noticeDismissed, setNoticeDismissed] = useState(false);
+  const [activeOrderIdState, setActiveOrderId] = useState<string | null>(null);
+  const [paymentDataState, setPaymentData] = useState<PaymentOrderStatus | null>(null);
   const [paymentError, setPaymentError] = useState<string | null>(null);
   const [copiedAddress, setCopiedAddress] = useState(false);
   const [copiedAmount, setCopiedAmount] = useState(false);
 
-  // Load real dynamic plans from database
+  // Cached TanStack Queries — prevent duplicate network hits on modal open/step changes
+  const plansQuery = useQuery({
+    queryKey: ['membership-plans'],
+    queryFn: () => apiRequest<{ plans: MembershipPlan[] }>('/membership/plans'),
+    enabled: isOpen,
+    staleTime: 5 * 60_000,
+    retry: 1,
+  });
+
+  const plans = useMemo<ParsedRolePlan[]>(() => {
+    const raw = plansQuery.data?.plans || [];
+    return raw
+      .filter((p) => p.is_active && p.key !== 'free' && p.price_amount_cents > 0)
+      .map((p) => {
+        const meta = ROLE_METADATA[p.key] || {
+          badgeText: 'Active',
+          packageHeading: 'Features included:',
+          fallbackHighlights: ['Verified Badge', 'Higher Limits'],
+        };
+
+        const quotaFeatures: string[] = [];
+        if (p.entitlements && p.entitlements.length > 0) {
+          const entMap: Record<string, number> = {};
+          p.entitlements.forEach((e) => {
+            entMap[e.entitlement_key] = e.limit_value;
+          });
+          if (entMap['posts_per_day']) {
+            quotaFeatures.push(`${entMap['posts_per_day'].toLocaleString()} posts per day`);
+          }
+          if (entMap['max_post_length']) {
+            quotaFeatures.push(
+              `Up to ${entMap['max_post_length'].toLocaleString()} characters per post`
+            );
+          }
+          if (entMap['max_video_minutes'] && entMap['max_file_size_mb']) {
+            quotaFeatures.push(
+              `${entMap['max_video_minutes']}-min video uploads (up to ${entMap['max_file_size_mb']} MB)`
+            );
+          }
+          if (entMap['can_manage_colors']) {
+            quotaFeatures.push('Custom display name styling & colors');
+          }
+          if (entMap['can_view_analytics']) {
+            quotaFeatures.push('Advanced creator analytics');
+          }
+        }
+
+        const benefits =
+          quotaFeatures.length > 0
+            ? [meta.fallbackHighlights[0], ...quotaFeatures]
+            : meta.fallbackHighlights;
+
+        return {
+          id: p.id,
+          key: p.key,
+          name: p.key === 'vip' ? 'VIP' : p.name,
+          badgeText: meta.badgeText,
+          popular: meta.popular,
+          baseCurrency: (p.currency || 'USD').toUpperCase(),
+          monthlyPriceCents: p.price_amount_cents,
+          annualPriceCents: Math.round(p.price_amount_cents * 0.8),
+          packageHeading: meta.packageHeading,
+          benefits,
+        };
+      });
+  }, [plansQuery.data?.plans]);
+
+  const loadingPlans = plansQuery.isLoading;
+
+  const manualQuotaQuery = useQuery({
+    queryKey: ['manual-payment-quota', currentUser?.id],
+    queryFn: () =>
+      apiRequest<{
+        used: number;
+        limit: number;
+        remaining: number;
+        wallets?: Array<{ coin: string; name: string; network: string; address: string }>;
+        active_pending_proof?: any;
+      }>('/subscriptions/manual/quota'),
+    // Prefetch once per logged-in session so modal opens directly to waiting screen with 0 flash
+    enabled: Boolean(currentUser),
+    staleTime: 60_000,
+    retry: false,
+  });
+
+  const activeOrderQuery = useQuery({
+    queryKey: ['active-payment-order', currentUser?.id],
+    queryFn: () => apiRequest<{ order: PaymentOrderStatus | null }>('/subscriptions/orders/active'),
+    // Prefetch once per logged-in session so reopening modal goes straight to barcode on Frame 0
+    enabled: Boolean(currentUser),
+    staleTime: 60_000,
+    retry: false,
+  });
+
+  // Synchronous Frame-0 derivation — never flashes 'tiers' before jumping to active barcode
+  const cachedActiveOrder = activeOrderQuery.data?.order?.order_id
+    ? activeOrderQuery.data.order
+    : null;
+  const cachedPendingProof = manualQuotaQuery.data?.active_pending_proof?.id
+    ? manualQuotaQuery.data.active_pending_proof
+    : null;
+
+  const effectiveStep: 'checking' | 'tiers' | 'agreement' | 'configure' | 'payment' | 'manual_waiting' =
+    step !== 'checking'
+      ? step
+      : !currentUser
+        ? 'tiers'
+        : cachedActiveOrder
+          ? 'payment'
+          : cachedPendingProof
+            ? 'manual_waiting'
+            : activeOrderQuery.isPending || manualQuotaQuery.isPending
+              ? 'checking'
+              : 'tiers';
+
+  const paymentData =
+    paymentDataState ?? (effectiveStep === 'payment' ? cachedActiveOrder : null);
+  const activeOrderId = activeOrderIdState ?? paymentData?.order_id ?? null;
+  const activeManualProof =
+    activeManualProofState ?? (effectiveStep === 'manual_waiting' ? cachedPendingProof : null);
+  const orderNotice = noticeDismissed
+    ? null
+    : (orderNoticeState ??
+        (effectiveStep === 'payment' && !activeOrderIdState && cachedActiveOrder
+          ? 'You have an active pending order. Please complete payment or cancel it to choose another role or coin.'
+          : null));
+
+  // Reset modal wizard state immediately on close so reopening never flashes stale steps
   useEffect(() => {
     if (!isOpen) {
       wasOpenRef.current = false;
-      return;
-    }
-    const justOpened = !wasOpenRef.current;
-    wasOpenRef.current = true;
-    if (!justOpened) return;
-
-    {
-      setLoadingPlans(true);
-      apiRequest<{ plans: MembershipPlan[] }>('/membership/plans')
-        .then((res) => {
-          if (res?.plans && res.plans.length > 0) {
-            const purchasable = res.plans
-              .filter((p) => p.is_active && p.key !== 'free' && p.price_amount_cents > 0)
-              .map((p) => {
-                const meta = ROLE_METADATA[p.key] || {
-                  badgeText: 'Active',
-                  packageHeading: 'Features included:',
-                  fallbackHighlights: ['Verified Badge', 'Higher Limits'],
-                };
-
-                const quotaFeatures: string[] = [];
-                if (p.entitlements && p.entitlements.length > 0) {
-                  const entMap: Record<string, number> = {};
-                  p.entitlements.forEach((e) => {
-                    entMap[e.entitlement_key] = e.limit_value;
-                  });
-                  if (entMap['posts_per_day']) {
-                    quotaFeatures.push(`${entMap['posts_per_day'].toLocaleString()} posts per day`);
-                  }
-                  if (entMap['max_post_length']) {
-                    quotaFeatures.push(
-                      `Up to ${entMap['max_post_length'].toLocaleString()} characters per post`
-                    );
-                  }
-                  if (entMap['max_video_minutes'] && entMap['max_file_size_mb']) {
-                    quotaFeatures.push(
-                      `${entMap['max_video_minutes']}-min video uploads (up to ${entMap['max_file_size_mb']} MB)`
-                    );
-                  }
-                  if (entMap['can_manage_colors']) {
-                    quotaFeatures.push('Custom display name styling & colors');
-                  }
-                  if (entMap['can_view_analytics']) {
-                    quotaFeatures.push('Advanced creator analytics');
-                  }
-                }
-
-                const benefits =
-                  quotaFeatures.length > 0
-                    ? [meta.fallbackHighlights[0], ...quotaFeatures]
-                    : meta.fallbackHighlights;
-
-                const displayName = p.key === 'vip' ? 'VIP' : p.name;
-
-                return {
-                  id: p.id,
-                  key: p.key,
-                  name: displayName,
-                  badgeText: meta.badgeText,
-                  popular: meta.popular,
-                  baseCurrency: (p.currency || 'USD').toUpperCase(),
-                  monthlyPriceCents: p.price_amount_cents,
-                  annualPriceCents: Math.round(p.price_amount_cents * 0.8), // 20% discount on annual
-                  packageHeading: meta.packageHeading,
-                  benefits,
-                };
-              });
-
-            setPlans(purchasable);
-            const matched =
-              purchasable.find((pl) => pl.id === selectedPlanId || pl.key === selectedPlanId) ||
-              purchasable[0];
-            setSelectedPlan(matched);
-          }
-        })
-        .catch((err) => {
-          console.error('Failed to load membership plans:', err);
-        })
-        .finally(() => {
-          setLoadingPlans(false);
-        });
-
-      setStep('tiers');
+      setStep('checking');
       setPaymentData(null);
       setActiveOrderId(null);
       setPaymentError(null);
       setOrderNotice(null);
+      setNoticeDismissed(false);
       setManualSubmittedMsg(null);
       setManualError(null);
       setProofImageUrl('');
       setManualTxHash('');
-
-      // Load manual payment quota & wallets + check active pending proof
-      if (currentUser) {
-        setCheckingManualQueue(true);
-        setEmailContact((prev: string) => prev || currentUser.email || '');
-        apiRequest<{
-          used: number;
-          limit: number;
-          remaining: number;
-          wallets?: Array<{ coin: string; name: string; network: string; address: string }>;
-          active_pending_proof?: any;
-        }>('/subscriptions/manual/quota')
-          .then((q) => {
-            if (typeof q?.limit === 'number') {
-              setManualQuota({ used: q.used, limit: q.limit, remaining: q.remaining });
-            }
-            if (q?.wallets && q.wallets.length > 0) {
-              setManualWallets(q.wallets);
-            }
-            if (q?.active_pending_proof && q.active_pending_proof.id) {
-              setActiveManualProof(q.active_pending_proof);
-              setStep('manual_waiting');
-            }
-          })
-          .catch(() => {})
-          .finally(() => setCheckingManualQueue(false));
-      } else {
-        setActiveManualProof(null);
-        setCheckingManualQueue(false);
-      }
-
-      // Check if user has an existing active transaction and redirect immediately
-      if (currentUser) {
-        apiRequest<{ order: PaymentOrderStatus | null }>('/subscriptions/orders/active')
-          .then((res) => {
-            if (res?.order && res.order.order_id) {
-              setActiveOrderId(res.order.order_id);
-              setPaymentData(res.order);
-              setOrderNotice(
-                'You have an active pending order. Please complete payment or cancel it to choose another role or coin.'
-              );
-              setStep('payment');
-            }
-          })
-          .catch(() => {});
-      }
+      return;
     }
-  }, [isOpen, selectedPlanId, currentUser]);
+    if (wasOpenRef.current) return;
+    wasOpenRef.current = true;
+    setStep('checking');
+    setPaymentData(null);
+    setActiveOrderId(null);
+    setPaymentError(null);
+    setOrderNotice(null);
+    setNoticeDismissed(false);
+    setManualSubmittedMsg(null);
+    setManualError(null);
+    setProofImageUrl('');
+    setManualTxHash('');
+    if (currentUser?.email) {
+      setEmailContact((prev: string) => prev || currentUser.email || '');
+    } else if (!currentUser) {
+      setActiveManualProof(null);
+    }
+  }, [isOpen, currentUser]);
+
+  // Sync default selected plan once plans load
+  useEffect(() => {
+    if (!isOpen || plans.length === 0) return;
+    setSelectedPlan((prev) => {
+      if (prev && plans.some((pl) => pl.id === prev.id)) return prev;
+      return plans.find((pl) => pl.id === selectedPlanId || pl.key === selectedPlanId) || plans[0];
+    });
+  }, [isOpen, plans, selectedPlanId]);
+
+  // Sync manual payment quota / wallets whenever loaded
+  useEffect(() => {
+    if (!isOpen || !manualQuotaQuery.data) return;
+    const q = manualQuotaQuery.data;
+    if (typeof q.limit === 'number') {
+      setManualQuota({ used: q.used, limit: q.limit, remaining: q.remaining });
+    }
+    if (q.wallets && q.wallets.length > 0) {
+      setManualWallets(q.wallets);
+    }
+  }, [isOpen, manualQuotaQuery.data]);
+
+  // Single atomic transition out of 'checking' — prevents tiers -> payment width flash
+  useEffect(() => {
+    if (!isOpen || step !== 'checking') return;
+    if (!currentUser) {
+      setStep('tiers');
+      return;
+    }
+    if (activeOrderQuery.isPending || manualQuotaQuery.isPending) return;
+
+    const order = activeOrderQuery.data?.order;
+    if (order?.order_id) {
+      setActiveOrderId(order.order_id);
+      setPaymentData(order);
+      setOrderNotice(
+        'You have an active pending order. Please complete payment or cancel it to choose another role or coin.'
+      );
+      setStep('payment');
+      return;
+    }
+
+    const pendingProof = manualQuotaQuery.data?.active_pending_proof;
+    if (pendingProof?.id) {
+      setActiveManualProof(pendingProof);
+      setStep('manual_waiting');
+      return;
+    }
+
+    setStep('tiers');
+  }, [
+    isOpen,
+    step,
+    currentUser,
+    activeOrderQuery.isPending,
+    activeOrderQuery.data,
+    manualQuotaQuery.isPending,
+    manualQuotaQuery.data,
+  ]);
 
   // Real-time + polling watcher when awaiting manual payment owner approval
   useEffect(() => {
-    if (!isOpen || step !== 'manual_waiting' || !activeManualProof?.id) return;
+    if (!isOpen || effectiveStep !== 'manual_waiting' || !activeManualProof?.id) return;
     if (activeManualProof.status !== 'pending') return;
 
     let stopped = false;
@@ -557,7 +631,7 @@ export function UpgradeModal() {
     window.addEventListener('x_manual_payment_reviewed', handleWsReviewed);
 
     const pollQuota = async () => {
-      if (stopped) return;
+      if (stopped || (typeof document !== 'undefined' && document.hidden)) return;
       try {
         const res = await apiRequest<{
           active_pending_proof?: any;
@@ -578,129 +652,183 @@ export function UpgradeModal() {
       } catch {}
     };
 
-    const timer = setInterval(pollQuota, 2500);
+    const handleVisibility = () => {
+      if (typeof document !== 'undefined' && !document.hidden) {
+        void pollQuota();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+
+    const intervalMs = isConnected ? 30_000 : 10_000;
+    const timer = setInterval(pollQuota, intervalMs);
     return () => {
       stopped = true;
       clearInterval(timer);
+      document.removeEventListener('visibilitychange', handleVisibility);
       window.removeEventListener('x_manual_payment_reviewed', handleWsReviewed);
     };
-  }, [isOpen, step, activeManualProof, updateUser]);
+  }, [isOpen, effectiveStep, activeManualProof, updateUser, isConnected]);
 
-  // Fetch live server-calculated crypto amounts from Zacrypt whenever configuring a plan
+  // Fetch live server-calculated crypto amounts from Zacrypt (deduplicated via TanStack Query)
+  const configureQueryUSD =
+    isOpen && step === 'configure' && selectedPlan
+      ? (() => {
+          const dueRaw =
+            billingCycle === 'annual'
+              ? selectedPlan.annualPriceCents * 12
+              : selectedPlan.monthlyPriceCents;
+          return selectedPlan.baseCurrency.toUpperCase() === 'USD' && dueRaw > 0
+            ? (dueRaw / 100).toFixed(2)
+            : null;
+        })()
+      : null;
+
+  const currenciesQuery = useQuery({
+    queryKey: ['payment-currencies', configureQueryUSD ?? 'all'],
+    queryFn: () =>
+      apiRequest<{ currencies: CryptoCurrencyOption[] }>(
+        configureQueryUSD
+          ? `/payments/currencies?amount_usd=${encodeURIComponent(configureQueryUSD)}`
+          : '/payments/currencies'
+      ),
+    enabled: isOpen && step === 'configure' && Boolean(selectedPlan),
+    staleTime: 15_000,
+    retry: 1,
+  });
+
+  const currencies = currenciesQuery.data?.currencies ?? EMPTY_CURRENCIES;
+  const loadingCoins = currenciesQuery.isLoading;
+
   useEffect(() => {
-    if (!isOpen || step !== 'configure' || !selectedPlan) return;
-    let cancelled = false;
-    setLoadingCoins(true);
+    if (!isOpen || step !== 'configure') return;
+    if (currenciesQuery.isError) {
+      setSelectedCoin('');
+      setPaymentError(
+        (currenciesQuery.error as any)?.message ||
+          'Failed to load cryptocurrencies from payment provider'
+      );
+      return;
+    }
+    if (currencies.length === 0) return;
     setPaymentError(null);
+    setSelectedCoin((prev) => {
+      const p = prev.toUpperCase();
+      const existing = p
+        ? currencies.find((c) => getCoinCode(c) === p || getCoinSymbol(c) === p)
+        : undefined;
+      if (existing && existing.meets_minimum !== false) {
+        return getCoinCode(existing);
+      }
+      const firstEligible = currencies.find((c) => c.meets_minimum !== false) || currencies[0];
+      return getCoinCode(firstEligible);
+    });
+  }, [isOpen, step, currencies, currenciesQuery.isError, currenciesQuery.error]);
 
-    const dueRaw =
-      billingCycle === 'annual'
-        ? selectedPlan.annualPriceCents * 12
-        : selectedPlan.monthlyPriceCents;
-    const queryUSD =
-      selectedPlan.baseCurrency.toUpperCase() === 'USD' && dueRaw > 0
-        ? (dueRaw / 100).toFixed(2)
-        : '';
-    const endpoint = queryUSD
-      ? `/payments/currencies?amount_usd=${encodeURIComponent(queryUSD)}`
-      : '/payments/currencies';
-
-    apiRequest<{ currencies: CryptoCurrencyOption[] }>(endpoint)
-      .then((res) => {
-        if (cancelled) return;
-        const list = res?.currencies || [];
-        setCurrencies(list);
-        if (list.length > 0) {
-          setSelectedCoin((prev) => {
-            const p = prev.toUpperCase();
-            const existing = p
-              ? list.find((c) => getCoinCode(c) === p || getCoinSymbol(c) === p)
-              : undefined;
-            if (existing && existing.meets_minimum !== false) {
-              return getCoinCode(existing);
-            }
-            const firstEligible = list.find((c) => c.meets_minimum !== false) || list[0];
-            return getCoinCode(firstEligible);
-          });
-        } else {
-          setSelectedCoin('');
-        }
-      })
-      .catch((err: any) => {
-        if (cancelled) return;
-        console.warn('Could not load currencies:', err);
-        setCurrencies([]);
-        setSelectedCoin('');
-        setPaymentError(err?.message || 'Failed to load cryptocurrencies from payment provider');
-      })
-      .finally(() => {
-        if (!cancelled) setLoadingCoins(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [isOpen, step, selectedPlan, billingCycle]);
-
-  // Real-time polling for payment status while in 'payment' step
+  // Push-first realtime payment watcher: WebSocket primary + slow safety-net (30s WS live / 10s fallback) + tab visibility check.
+  // Strictly stops when modal is closed (!isOpen) so zero background polling ever leaks.
   useEffect(() => {
-    if (!activeOrderId || step !== 'payment') return;
+    if (!isOpen || !activeOrderId || effectiveStep !== 'payment') {
+      checkOrderStatusRef.current = null;
+      return;
+    }
 
     let stopped = false;
     let timer: ReturnType<typeof setInterval> | undefined;
     let lastSyncedOrderStatus = '';
 
-    async function poll() {
+    const applyOrderUpdate = (res: PaymentOrderStatus) => {
+      if (stopped) return;
+      setPaymentData(res);
+      setPaymentError(null);
+      if (
+        (res.status === 'provisional' || res.status === 'completed' || res.status === 'revoked') &&
+        res.status !== lastSyncedOrderStatus
+      ) {
+        lastSyncedOrderStatus = res.status;
+        if (res.status === 'provisional' || res.status === 'completed') {
+          addToast({
+            type: 'system',
+            title: 'Payment Successful!',
+            message:
+              res.status === 'provisional'
+                ? `${res.plan_name || 'Your role'} is now active (confirming on-chain).`
+                : `${res.plan_name || 'Your role'} is confirmed on-chain and active.`,
+          });
+        }
+        void queryClient.invalidateQueries({ queryKey: ['active-payment-order', currentUser?.id] });
+        refreshAuthSession()
+          .then((refreshed) => {
+            if (refreshed?.user) {
+              updateUser(refreshed.user);
+            }
+          })
+          .catch(() => {});
+      }
+      if (
+        res.status === 'completed' ||
+        res.status === 'expired' ||
+        res.status === 'cancelled' ||
+        res.status === 'revoked'
+      ) {
+        queryClient.setQueryData(['active-payment-order', currentUser?.id], { order: null });
+        stopped = true;
+        if (timer) clearInterval(timer);
+      }
+    };
+
+    const handleWsOrderUpdate = (e: Event) => {
+      const detail = (e as CustomEvent).detail as PaymentOrderStatus | undefined;
+      if (!detail || detail.order_id !== activeOrderId) return;
+      applyOrderUpdate(detail);
+    };
+
+    const checkStatus = async (manual = false) => {
       if (!activeOrderId || stopped) return;
+      if (!manual && typeof document !== 'undefined' && document.hidden) return;
+      const now = Date.now();
+      if (!manual && now - lastOrderCheckRef.current < 4_000) return;
+      lastOrderCheckRef.current = now;
+      if (manual) setIsCheckingOrderStatus(true);
       try {
         const res = await apiRequest<PaymentOrderStatus>(`/subscriptions/orders/${activeOrderId}`);
-        if (stopped) return;
-        setPaymentData(res);
-        if (
-          (res.status === 'provisional' || res.status === 'completed' || res.status === 'revoked') &&
-          res.status !== lastSyncedOrderStatus
-        ) {
-          lastSyncedOrderStatus = res.status;
-          if (res.status === 'provisional' || res.status === 'completed') {
-            addToast({
-              type: 'system',
-              title: 'Payment Successful!',
-              message:
-                res.status === 'provisional'
-                  ? `${res.plan_name || 'Your role'} is now active (confirming on-chain).`
-                  : `${res.plan_name || 'Your role'} is confirmed on-chain and active.`,
-            });
-          }
-          refreshAuthSession()
-            .then((refreshed) => {
-              if (refreshed?.user) {
-                updateUser(refreshed.user);
-              }
-            })
-            .catch(() => {});
-        }
-        if (
-          res.status === 'completed' ||
-          res.status === 'expired' ||
-          res.status === 'cancelled' ||
-          res.status === 'revoked'
-        ) {
-          stopped = true;
-          if (timer) clearInterval(timer);
-        }
+        applyOrderUpdate(res);
       } catch (err: any) {
-        if (stopped) return;
-        setPaymentError(err?.message || 'Transaction not found');
+        if (!stopped && manual) {
+          setPaymentError(err?.message || 'Transaction not found');
+        }
+      } finally {
+        if (manual && !stopped) setIsCheckingOrderStatus(false);
       }
+    };
+
+    checkOrderStatusRef.current = checkStatus;
+    window.addEventListener('x_payment_order_updated', handleWsOrderUpdate);
+
+    const handleVisibility = () => {
+      if (typeof document !== 'undefined' && !document.hidden) {
+        void checkStatus(false);
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+
+    // Only hit REST immediately if we don't already have paymentData for this order
+    if (!paymentData || paymentData.order_id !== activeOrderId) {
+      void checkStatus(false);
     }
 
-    poll();
-    timer = setInterval(poll, 3000);
+    const intervalMs = isConnected ? 30_000 : 10_000;
+    timer = setInterval(() => {
+      void checkStatus(false);
+    }, intervalMs);
 
     return () => {
       stopped = true;
+      checkOrderStatusRef.current = null;
       if (timer) clearInterval(timer);
+      window.removeEventListener('x_payment_order_updated', handleWsOrderUpdate);
+      document.removeEventListener('visibilitychange', handleVisibility);
     };
-  }, [activeOrderId, step, updateUser]);
+  }, [isOpen, activeOrderId, effectiveStep, updateUser, isConnected, addToast, queryClient, currentUser?.id]);
 
   if (!isOpen) return null;
 
@@ -726,6 +854,9 @@ export function UpgradeModal() {
       setActiveOrderId(null);
       setPaymentData(null);
       setOrderNotice(null);
+      setNoticeDismissed(false);
+      queryClient.setQueryData(['active-payment-order', currentUser?.id], { order: null });
+      void queryClient.invalidateQueries({ queryKey: ['active-payment-order', currentUser?.id] });
       setStep('tiers');
     } catch (err: any) {
       setPaymentError(err?.message || 'Failed to cancel order. Please try again.');
@@ -762,6 +893,8 @@ export function UpgradeModal() {
       if (res?.order_id) {
         setActiveOrderId(res.order_id);
         setPaymentData(res);
+        queryClient.setQueryData(['active-payment-order', currentUser?.id], { order: res });
+        void queryClient.invalidateQueries({ queryKey: ['active-payment-order', currentUser?.id] });
         if (res.is_existing) {
           setOrderNotice(
             res.message ||
@@ -872,6 +1005,7 @@ export function UpgradeModal() {
       }
       if (res?.proof) {
         setActiveManualProof(res.proof);
+        void queryClient.invalidateQueries({ queryKey: ['manual-payment-quota', currentUser?.id] });
         setStep('manual_waiting');
       } else {
         setManualSubmittedMsg(
@@ -939,23 +1073,44 @@ export function UpgradeModal() {
         <div
           className={cn(
             'bg-[#000000] border border-[#2f3336] rounded-3xl w-full text-white shadow-2xl relative my-auto transition-all',
-            step === 'tiers' ? 'max-w-6xl' : step === 'configure' ? 'max-w-4xl' : 'max-w-xl'
+            effectiveStep === 'tiers' ? 'max-w-6xl' : effectiveStep === 'configure' ? 'max-w-4xl' : 'max-w-xl'
           )}
         >
           {/* ================================================================ */}
-          {/* LOADING GUARD WHILE CHECKING ACTIVE PENDING MANUAL PROOF          */}
+          {/* CHECKING STATE (PIXEL-MATCHED QR SKELETON AT max-w-xl WIDTH)     */}
           {/* ================================================================ */}
-          {checkingManualQueue && step === 'tiers' && (
-            <div className="p-6 sm:p-8 space-y-4">
-              <div className="h-7 w-52 rounded-lg bg-white/10 animate-pulse mx-auto" />
-              <CardGridSkeleton count={3} />
+          {effectiveStep === 'checking' && (
+            <div className="p-6 sm:p-8 space-y-6">
+              <div className="flex items-center justify-between border-b border-[#2f3336] pb-3">
+                <div className="h-4 w-28 rounded bg-white/10 animate-pulse" />
+                <button
+                  onClick={closeUpgradeModal}
+                  className="p-1.5 rounded-full hover:bg-white/10 text-gray-400 hover:text-white transition-colors"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+              <div className="h-11 w-full rounded-2xl bg-white/[0.06] border border-white/10 animate-pulse" />
+              <div className="flex flex-col items-center gap-2">
+                <div className="h-6 w-48 rounded-lg bg-white/10 animate-pulse" />
+                <div className="h-3.5 w-64 rounded bg-white/[0.06] animate-pulse" />
+              </div>
+              <div className="h-24 w-full rounded-2xl bg-[#16181c] border border-[#2f3336] animate-pulse" />
+              <div className="flex justify-center">
+                <div className="w-44 h-44 rounded-2xl bg-white/10 animate-pulse" />
+              </div>
+              <div className="h-20 w-full rounded-2xl bg-[#16181c] border border-[#2f3336] animate-pulse" />
+              <div className="flex flex-col items-center gap-2 pt-1">
+                <div className="h-3.5 w-52 rounded bg-white/[0.06] animate-pulse" />
+                <div className="h-3.5 w-40 rounded bg-white/[0.04] animate-pulse" />
+              </div>
             </div>
           )}
 
           {/* ================================================================ */}
           {/* STEP 1: TIERS SELECTION MODAL — UPGRADE YOUR ROLE (IMAGE 1)       */}
           {/* ================================================================ */}
-          {!checkingManualQueue && step === 'tiers' && (
+          {effectiveStep === 'tiers' && (
             <div className="p-5 sm:p-7 space-y-6">
               {/* Header Bar */}
               <div className="flex items-center justify-between border-b border-[#2f3336] pb-4">
@@ -1139,7 +1294,7 @@ export function UpgradeModal() {
           {/* ================================================================ */}
           {/* STEP 2: GROK & PERKS INTRO CONFIRMATION MODAL (IMAGE 2)          */}
           {/* ================================================================ */}
-          {step === 'agreement' && (
+          {effectiveStep === 'agreement' && (
             <div className="p-6 sm:p-8 space-y-6">
               {/* Header with Back Arrow */}
               <div className="flex items-center justify-between">
@@ -1164,7 +1319,10 @@ export function UpgradeModal() {
                   <span className="leading-snug">{orderNotice}</span>
                   <button
                     type="button"
-                    onClick={() => setOrderNotice(null)}
+                    onClick={() => {
+                      setNoticeDismissed(true);
+                      setOrderNotice(null);
+                    }}
                     className="text-gray-400 hover:text-white shrink-0 p-1 rounded-full hover:bg-white/10"
                   >
                     <X className="w-3.5 h-3.5" />
@@ -1231,7 +1389,7 @@ export function UpgradeModal() {
           {/* ================================================================ */}
           {/* STEP 3: CONFIGURE YOUR PLAN & SELECT COIN (IMAGE 3)              */}
           {/* ================================================================ */}
-          {step === 'configure' && selectedPlan && (
+          {effectiveStep === 'configure' && selectedPlan && (
             <div className="p-5 sm:p-7 space-y-6">
               {/* Header with Back Arrow */}
               <div className="flex items-center justify-between border-b border-[#2f3336] pb-3">
@@ -1259,7 +1417,10 @@ export function UpgradeModal() {
                   <span className="leading-snug">{orderNotice}</span>
                   <button
                     type="button"
-                    onClick={() => setOrderNotice(null)}
+                    onClick={() => {
+                      setNoticeDismissed(true);
+                      setOrderNotice(null);
+                    }}
                     className="text-gray-400 hover:text-white shrink-0 p-1 rounded-full hover:bg-white/10"
                   >
                     <X className="w-3.5 h-3.5" />
@@ -1351,7 +1512,6 @@ export function UpgradeModal() {
                             return (
                               c.name.toLowerCase().includes(q) ||
                               c.currency.toLowerCase().includes(q) ||
-                              c.cid.toLowerCase().includes(q) ||
                               getCoinCode(c).toLowerCase().includes(q)
                             );
                           })
@@ -1389,9 +1549,9 @@ export function UpgradeModal() {
                                 )}
                               >
                                 <div className={cn('flex items-center', isSingle ? 'gap-3' : 'flex-col')}>
-                                  {(coin.image_url || coin.icon) && !failedIcons[coinCode] ? (
+                                  {coin.image_url && !failedIcons[coinCode] ? (
                                     <img
-                                      src={coin.image_url || coin.icon}
+                                      src={coin.image_url}
                                       alt={coin.name}
                                       onError={() =>
                                         setFailedIcons((prev) => ({ ...prev, [coinCode]: true }))
@@ -1875,7 +2035,7 @@ export function UpgradeModal() {
           {/* ================================================================ */}
           {/* STEP 4: LIVE PAYMENT PHASE (MATCHING SAWER PATTERN)              */}
           {/* ================================================================ */}
-          {step === 'payment' && (
+          {effectiveStep === 'payment' && (
             <div className="p-6 sm:p-8 space-y-6">
               {/* Top Navigation */}
               <div className="flex items-center justify-between border-b border-[#2f3336] pb-3">
@@ -1898,7 +2058,10 @@ export function UpgradeModal() {
                   <span className="leading-snug">{orderNotice}</span>
                   <button
                     type="button"
-                    onClick={() => setOrderNotice(null)}
+                    onClick={() => {
+                      setNoticeDismissed(true);
+                      setOrderNotice(null);
+                    }}
                     className="text-gray-400 hover:text-white shrink-0 p-1 rounded-full hover:bg-white/10"
                   >
                     <X className="w-3.5 h-3.5" />
@@ -2125,14 +2288,38 @@ export function UpgradeModal() {
                     </div>
                   )}
 
-                  {/* Status Indicator & Cancel */}
-                  <div className="flex items-center justify-center gap-2 text-xs text-[#71767b]">
-                    <Clock className="w-4 h-4 text-[#1d9bf0]" />
-                    <span>
-                      {paymentData.expire_at
-                        ? `Awaiting your transfer. Invoice expires at ${new Date(paymentData.expire_at * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.`
-                        : 'Awaiting your transfer.'}
-                    </span>
+                  {/* Status Indicator, Realtime Dot & Manual Refresh */}
+                  <div className="flex flex-col items-center gap-2">
+                    <div className="flex items-center justify-center gap-2 text-xs text-[#71767b]">
+                      <Clock className="w-4 h-4 text-[#1d9bf0]" />
+                      <span>
+                        {paymentData.expire_at
+                          ? `Awaiting your transfer. Invoice expires at ${new Date(paymentData.expire_at * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.`
+                          : 'Awaiting your transfer.'}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-center gap-3 text-[11px] text-[#71767b]">
+                      <span className="inline-flex items-center gap-1.5">
+                        <span
+                          className={cn(
+                            'h-1.5 w-1.5 rounded-full',
+                            isConnected ? 'bg-emerald-500' : 'bg-amber-500 animate-pulse'
+                          )}
+                        />
+                        {isConnected ? 'Realtime live' : 'Auto-syncing'}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={isCheckingOrderStatus}
+                        onClick={() => void checkOrderStatusRef.current?.(true)}
+                        className="inline-flex items-center gap-1 text-gray-300 hover:text-white transition-colors disabled:opacity-50"
+                      >
+                        <RefreshCw
+                          className={cn('w-3 h-3', isCheckingOrderStatus && 'animate-spin')}
+                        />
+                        <span>{isCheckingOrderStatus ? 'Checking...' : 'Check status'}</span>
+                      </button>
+                    </div>
                   </div>
 
                   <div className="pt-3 flex flex-col items-center gap-2 border-t border-[#2f3336]/40 mt-3">
@@ -2282,7 +2469,7 @@ export function UpgradeModal() {
           {/* ================================================================ */}
           {/* STEP 5: MANUAL PAYMENT WAITING FOR OWNER REAL-TIME APPROVAL       */}
           {/* ================================================================ */}
-          {step === 'manual_waiting' && activeManualProof && (
+          {effectiveStep === 'manual_waiting' && activeManualProof && (
             <div className="p-6 sm:p-8 space-y-6">
               <div className="flex items-center justify-between border-b border-[#2f3336] pb-3">
                 <span className="font-mono text-xs text-gray-400">

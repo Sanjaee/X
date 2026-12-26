@@ -44,6 +44,8 @@ const formatPlanPrice = (amountCents: number, currency?: string): string => {
   })} USD`;
 };
 
+const EMPTY_PLANS: MembershipPlan[] = [];
+
 export default function AdminMembershipsPage() {
   const queryClient = useQueryClient();
   const { currentUser, showStatus } = useAdminContext();
@@ -56,7 +58,7 @@ export default function AdminMembershipsPage() {
     price_usd: "1.00",
   });
 
-  const { data: plans = [], isLoading } = useQuery({
+  const { data: plans = EMPTY_PLANS, isLoading } = useQuery({
     queryKey: adminKeys.memberships(),
     queryFn: fetchAdminMemberships,
     staleTime: 60_000,

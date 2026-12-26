@@ -32,6 +32,11 @@ type cachedCurrencyEntry struct {
 	expiry time.Time
 }
 
+type cachedOperationEntry struct {
+	op     *CryptoOperation
+	expiry time.Time
+}
+
 type CryptoGateway struct {
 	apiKey        string
 	apiSecret     string
@@ -44,6 +49,7 @@ type CryptoGateway struct {
 	cachedCoins       []CryptoCurrency
 	cachedCoinsExpiry time.Time
 	usdCache          map[string]cachedCurrencyEntry
+	opCache           map[string]cachedOperationEntry
 }
 
 // NewCryptoGateway builds the Zacrypt gateway client from config.
@@ -73,21 +79,16 @@ func (g *CryptoGateway) HasWebhookSecret() bool {
 
 // CryptoCurrency is the sanitized coin shape exposed to the frontend.
 type CryptoCurrency struct {
-	Code                string  `json:"code,omitempty"`
-	CID                 string  `json:"cid"`
+	Code                string  `json:"code"`
 	Currency            string  `json:"currency"`
-	Symbol              string  `json:"symbol,omitempty"`
+	Name                string  `json:"name"`
 	Chain               string  `json:"chain,omitempty"`
 	Network             string  `json:"network,omitempty"`
-	Asset               string  `json:"asset,omitempty"`
-	Name                string  `json:"name"`
 	Decimals            int     `json:"decimals,omitempty"`
 	MinAmount           string  `json:"min_amount,omitempty"`
 	TokenMint           string  `json:"token_mint,omitempty"`
-	Icon                string  `json:"icon"`
 	ImageURL            string  `json:"image_url,omitempty"`
 	PriceUsd            string  `json:"price_usd,omitempty"`
-	PriceUsdNumeric     float64 `json:"price_usd_numeric,omitempty"`
 	Change24hPct        float64 `json:"change_24h_pct,omitempty"`
 	Enabled             bool    `json:"enabled,omitempty"`
 	WhiteLabelSupported bool    `json:"white_label_supported,omitempty"`
@@ -158,9 +159,11 @@ type ZacryptWebhookEvent struct {
 var ErrGatewayUnavailable = errors.New("payment gateway is not configured")
 
 const (
-	webhookMaxSkew = 5 * time.Minute
-	minInvoiceSats = int64(1000)
-	satsPerBitcoin = int64(100_000_000)
+	webhookMaxSkew  = 5 * time.Minute
+	minInvoiceSats  = int64(1000)
+	satsPerBitcoin  = int64(100_000_000)
+	operationTTL    = 5 * time.Second
+	maxOpCacheItems = 256
 )
 
 // ---------------------------------------------------------------------------
@@ -260,8 +263,34 @@ func (g *CryptoGateway) FetchCurrenciesForUSD(ctx context.Context, amountUSD str
 }
 
 func (g *CryptoGateway) parseCurrenciesResponse(body []byte) ([]CryptoCurrency, error) {
+	type rawCurrency struct {
+		Code                string  `json:"code"`
+		CID                 string  `json:"cid"`
+		Currency            string  `json:"currency"`
+		Symbol              string  `json:"symbol"`
+		Asset               string  `json:"asset"`
+		Name                string  `json:"name"`
+		Chain               string  `json:"chain"`
+		Network             string  `json:"network"`
+		Decimals            int     `json:"decimals"`
+		MinAmount           string  `json:"min_amount"`
+		TokenMint           string  `json:"token_mint"`
+		Icon                string  `json:"icon"`
+		ImageURL            string  `json:"image_url"`
+		PriceUsd            string  `json:"price_usd"`
+		PriceUsdNumeric     float64 `json:"price_usd_numeric"`
+		Change24hPct        float64 `json:"change_24h_pct"`
+		Enabled             bool    `json:"enabled"`
+		WhiteLabelSupported bool    `json:"white_label_supported"`
+		EstimatedAmount     string  `json:"estimated_amount"`
+		EstimatedUnits      int64   `json:"estimated_units"`
+		QuoteAmountUSD      string  `json:"quote_amount_usd"`
+		MinAmountUSD        string  `json:"min_amount_usd"`
+		MeetsMinimum        *bool   `json:"meets_minimum"`
+		QuoteAvailable      *bool   `json:"quote_available"`
+	}
 	var resp struct {
-		Currencies []CryptoCurrency `json:"currencies"`
+		Currencies []rawCurrency `json:"currencies"`
 	}
 	if err := json.Unmarshal(body, &resp); err != nil {
 		return nil, errors.New("gateway currencies: malformed response")
@@ -271,52 +300,58 @@ func (g *CryptoGateway) parseCurrenciesResponse(body []byte) ([]CryptoCurrency, 
 	}
 
 	normalized := make([]CryptoCurrency, 0, len(resp.Currencies))
-	for _, c := range resp.Currencies {
-		if strings.TrimSpace(c.Currency) == "" {
-			c.Currency = strings.TrimSpace(c.Symbol)
+	for _, rc := range resp.Currencies {
+		cur := strings.TrimSpace(rc.Currency)
+		if cur == "" {
+			cur = strings.TrimSpace(rc.Symbol)
 		}
-		if strings.TrimSpace(c.Currency) == "" {
-			c.Currency = strings.TrimSpace(c.CID)
+		if cur == "" {
+			cur = strings.TrimSpace(rc.Asset)
 		}
-		if strings.TrimSpace(c.Currency) == "" {
+		if cur == "" {
+			cur = strings.TrimSpace(rc.CID)
+		}
+		if cur == "" {
 			continue
 		}
-		c.Currency = strings.ToUpper(strings.TrimSpace(c.Currency))
-		if strings.TrimSpace(c.Symbol) == "" {
-			c.Symbol = c.Currency
-		} else {
-			c.Symbol = strings.ToUpper(strings.TrimSpace(c.Symbol))
-		}
-		if strings.TrimSpace(c.Asset) == "" {
-			c.Asset = c.Currency
-		} else {
-			c.Asset = strings.ToUpper(strings.TrimSpace(c.Asset))
-		}
-		if strings.TrimSpace(c.CID) == "" {
-			c.CID = c.Currency
-		}
-		if strings.TrimSpace(c.Code) == "" {
-			if (c.Currency == "USDC" || c.Currency == "USDT") && strings.EqualFold(c.Chain, "solana") {
-				c.Code = c.Currency + "_SOL"
+		cur = strings.ToUpper(cur)
+		code := strings.ToUpper(strings.TrimSpace(rc.Code))
+		if code == "" {
+			if (cur == "USDC" || cur == "USDT") && strings.EqualFold(rc.Chain, "solana") {
+				code = cur + "_SOL"
 			} else {
-				c.Code = c.Currency
+				code = cur
 			}
-		} else {
-			c.Code = strings.ToUpper(strings.TrimSpace(c.Code))
 		}
-		if c.PriceUsdNumeric <= 0 && c.PriceUsd != "" {
-			if parsed, pErr := strconv.ParseFloat(c.PriceUsd, 64); pErr == nil && parsed > 0 {
-				c.PriceUsdNumeric = parsed
-			}
-		} else if c.PriceUsd == "" && c.PriceUsdNumeric > 0 {
-			c.PriceUsd = fmt.Sprintf("%.2f", c.PriceUsdNumeric)
+		priceUSD := strings.TrimSpace(rc.PriceUsd)
+		if priceUSD == "" && rc.PriceUsdNumeric > 0 {
+			priceUSD = fmt.Sprintf("%.2f", rc.PriceUsdNumeric)
 		}
-		if strings.TrimSpace(c.ImageURL) == "" && strings.TrimSpace(c.Icon) != "" {
-			c.ImageURL = strings.TrimSpace(c.Icon)
-		} else if strings.TrimSpace(c.Icon) == "" && strings.TrimSpace(c.ImageURL) != "" {
-			c.Icon = strings.TrimSpace(c.ImageURL)
+		imgURL := strings.TrimSpace(rc.ImageURL)
+		if imgURL == "" {
+			imgURL = strings.TrimSpace(rc.Icon)
 		}
-		normalized = append(normalized, c)
+		normalized = append(normalized, CryptoCurrency{
+			Code:                code,
+			Currency:            cur,
+			Name:                rc.Name,
+			Chain:               rc.Chain,
+			Network:             rc.Network,
+			Decimals:            rc.Decimals,
+			MinAmount:           rc.MinAmount,
+			TokenMint:           rc.TokenMint,
+			ImageURL:            imgURL,
+			PriceUsd:            priceUSD,
+			Change24hPct:        rc.Change24hPct,
+			Enabled:             rc.Enabled,
+			WhiteLabelSupported: rc.WhiteLabelSupported,
+			EstimatedAmount:     rc.EstimatedAmount,
+			EstimatedUnits:      rc.EstimatedUnits,
+			QuoteAmountUSD:      rc.QuoteAmountUSD,
+			MinAmountUSD:        rc.MinAmountUSD,
+			MeetsMinimum:        rc.MeetsMinimum,
+			QuoteAvailable:      rc.QuoteAvailable,
+		})
 	}
 	if len(normalized) == 0 {
 		return nil, errors.New("gateway currencies: no valid currencies returned")
@@ -324,7 +359,7 @@ func (g *CryptoGateway) parseCurrenciesResponse(body []byte) ([]CryptoCurrency, 
 	return normalized, nil
 }
 
-// ResolveCurrency matches a requested coin code/currency/cid against the live
+// ResolveCurrency matches a requested coin code/currency against the live
 // gateway catalog returned by GET /v1/currencies.
 func (g *CryptoGateway) ResolveCurrency(ctx context.Context, requested string) (*CryptoCurrency, []CryptoCurrency, error) {
 	coins, err := g.FetchCurrencies(ctx)
@@ -338,10 +373,7 @@ func (g *CryptoGateway) ResolveCurrency(ctx context.Context, requested string) (
 	}
 	for i := range coins {
 		c := coins[i]
-		if strings.EqualFold(c.Code, target) ||
-			strings.EqualFold(c.Currency, target) ||
-			strings.EqualFold(c.CID, target) ||
-			strings.EqualFold(c.Symbol, target) {
+		if strings.EqualFold(c.Code, target) || strings.EqualFold(c.Currency, target) {
 			selected := c
 			return &selected, coins, nil
 		}
@@ -374,9 +406,6 @@ func (g *CryptoGateway) IsSupportedCurrency(ctx context.Context, code string) bo
 }
 
 func currencyUSDPrice(c CryptoCurrency) float64 {
-	if c.PriceUsdNumeric > 0 {
-		return c.PriceUsdNumeric
-	}
 	if c.PriceUsd != "" {
 		if v, err := strconv.ParseFloat(c.PriceUsd, 64); err == nil && v > 0 {
 			return v
@@ -713,7 +742,16 @@ func (g *CryptoGateway) CreateSimulatedInvoice(amountSats int, _ string) *Crypto
 	}
 }
 
-// GetOperation fetches the live status of a Zacrypt white-label invoice (BTC, SOL, or USDC).
+func cloneOperation(op *CryptoOperation) *CryptoOperation {
+	if op == nil {
+		return nil
+	}
+	cp := *op
+	return &cp
+}
+
+// GetOperation fetches the live status of a Zacrypt white-label invoice (BTC, SOL, USDC, USDT, or HYPE),
+// caching responses for 5 seconds to shield Zacrypt from burst reads.
 func (g *CryptoGateway) GetOperation(ctx context.Context, invoiceID string) (*CryptoOperation, error) {
 	if !g.IsConfigured() {
 		return nil, ErrGatewayUnavailable
@@ -722,6 +760,81 @@ func (g *CryptoGateway) GetOperation(ctx context.Context, invoiceID string) (*Cr
 		return nil, errors.New("no remote operation")
 	}
 
+	now := time.Now()
+	g.mu.Lock()
+	if entry, ok := g.opCache[invoiceID]; ok && now.Before(entry.expiry) && entry.op != nil {
+		out := cloneOperation(entry.op)
+		g.mu.Unlock()
+		return out, nil
+	}
+	g.mu.Unlock()
+
+	op, err := g.fetchOperation(ctx, invoiceID)
+	if err != nil {
+		return nil, err
+	}
+
+	now = time.Now()
+	g.mu.Lock()
+	if g.opCache == nil {
+		g.opCache = make(map[string]cachedOperationEntry)
+	} else if len(g.opCache) >= maxOpCacheItems {
+		for k, v := range g.opCache {
+			if !now.Before(v.expiry) {
+				delete(g.opCache, k)
+			}
+		}
+		if len(g.opCache) >= maxOpCacheItems {
+			g.opCache = make(map[string]cachedOperationEntry)
+		}
+	}
+	g.opCache[invoiceID] = cachedOperationEntry{
+		op:     cloneOperation(op),
+		expiry: now.Add(operationTTL),
+	}
+	g.mu.Unlock()
+
+	return op, nil
+}
+
+// InvalidateOperationCache evicts a cached invoice operation status immediately.
+func (g *CryptoGateway) InvalidateOperationCache(invoiceID string) {
+	if g == nil || invoiceID == "" {
+		return
+	}
+	g.mu.Lock()
+	if g.opCache != nil {
+		delete(g.opCache, invoiceID)
+	}
+	g.mu.Unlock()
+}
+
+// GetOperationFresh bypasses the short TTL cache and queries Zacrypt directly
+// (used for authoritative webhook verification and watchdog checks). It also
+// invalidates any stale cached entry so subsequent reads never lag behind.
+func (g *CryptoGateway) GetOperationFresh(ctx context.Context, invoiceID string) (*CryptoOperation, error) {
+	if !g.IsConfigured() {
+		return nil, ErrGatewayUnavailable
+	}
+	if invoiceID == "" || strings.HasPrefix(invoiceID, "SIM-") {
+		return nil, errors.New("no remote operation")
+	}
+
+	op, err := g.fetchOperation(ctx, invoiceID)
+	if err != nil {
+		return nil, err
+	}
+
+	g.mu.Lock()
+	if g.opCache != nil {
+		delete(g.opCache, invoiceID)
+	}
+	g.mu.Unlock()
+
+	return op, nil
+}
+
+func (g *CryptoGateway) fetchOperation(ctx context.Context, invoiceID string) (*CryptoOperation, error) {
 	path := "/v1/invoices/" + url.PathEscape(invoiceID) + "?mode=whitelabel"
 	body, err := g.doJSON(ctx, http.MethodGet, path, nil, "")
 	if err != nil {

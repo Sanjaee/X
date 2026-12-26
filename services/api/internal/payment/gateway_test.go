@@ -34,18 +34,18 @@ func TestCreateWhiteLabelInvoice(t *testing.T) {
 					"quote_currency":"USD",
 					"quote_amount_usd":"1.00",
 					"currencies": [
-						{"code":"BTC","cid":"BTC","currency":"BTC","chain":"bitcoin","name":"Bitcoin","decimals":8,"min_amount":"0.00000546","price_usd":"49261.18","estimated_amount":"0.00002030","estimated_units":2030,"meets_minimum":true,"min_amount_usd":"0.27"},
-						{"code":"SOL","cid":"SOL","currency":"SOL","chain":"solana","name":"Solana","decimals":9,"min_amount":"0.000100000","price_usd":"61.28","estimated_amount":"0.016318538","estimated_units":16318538,"meets_minimum":true,"min_amount_usd":"0.01"},
-						{"code":"USDC_SOL","cid":"USDC","currency":"USDC","chain":"solana","name":"USD Coin (Solana)","decimals":6,"min_amount":"0.01","price_usd":"1.00","estimated_amount":"1.00","estimated_units":1000000,"meets_minimum":true,"min_amount_usd":"0.01"}
+						{"code":"BTC","currency":"BTC","chain":"bitcoin","name":"Bitcoin","decimals":8,"min_amount":"0.00000546","image_url":"https://lostmedia.pro/uploads/chain-btc.png","price_usd":"49261.18","estimated_amount":"0.00002030","estimated_units":2030,"meets_minimum":true,"min_amount_usd":"0.27"},
+						{"code":"SOL","currency":"SOL","chain":"solana","name":"Solana","decimals":9,"min_amount":"0.000100000","image_url":"https://lostmedia.pro/uploads/chain-sol.png","price_usd":"61.28","estimated_amount":"0.016318538","estimated_units":16318538,"meets_minimum":true,"min_amount_usd":"0.01"},
+						{"code":"USDC_SOL","currency":"USDC","chain":"solana","name":"USD Coin (Solana)","decimals":6,"min_amount":"0.01","image_url":"https://lostmedia.pro/uploads/chain-usdc.png","price_usd":"1.00","estimated_amount":"1.00","estimated_units":1000000,"meets_minimum":true,"min_amount_usd":"0.01"}
 					]
 				}`))
 				return
 			}
 			_, _ = w.Write([]byte(`{
 				"currencies": [
-					{"code":"BTC","cid":"BTC","currency":"BTC","chain":"bitcoin","name":"Bitcoin","decimals":8,"min_amount":"0.00000546","price_usd":"50000.00"},
-					{"code":"SOL","cid":"SOL","currency":"SOL","chain":"solana","name":"Solana","decimals":9,"min_amount":"0.000100000","price_usd":"100.00"},
-					{"code":"USDC_SOL","cid":"USDC","currency":"USDC","chain":"solana","name":"USD Coin (Solana)","decimals":6,"min_amount":"0.01","price_usd":"1.00"}
+					{"code":"BTC","currency":"BTC","chain":"bitcoin","name":"Bitcoin","decimals":8,"min_amount":"0.00000546","image_url":"https://lostmedia.pro/uploads/chain-btc.png","price_usd":"50000.00"},
+					{"code":"SOL","currency":"SOL","chain":"solana","name":"Solana","decimals":9,"min_amount":"0.000100000","image_url":"https://lostmedia.pro/uploads/chain-sol.png","price_usd":"100.00"},
+					{"code":"USDC_SOL","currency":"USDC","chain":"solana","name":"USD Coin (Solana)","decimals":6,"min_amount":"0.01","image_url":"https://lostmedia.pro/uploads/chain-usdc.png","price_usd":"1.00"}
 				],
 				"quote_currency":"USD"
 			}`))
@@ -124,6 +124,18 @@ func TestCreateWhiteLabelInvoice(t *testing.T) {
 	if calcCoins[0].EstimatedAmount != "0.00002030" || calcCoins[0].MeetsMinimum == nil || !*calcCoins[0].MeetsMinimum {
 		t.Fatalf("unexpected BTC calculated coin: %+v", calcCoins[0])
 	}
+	if calcCoins[0].ImageURL != "https://lostmedia.pro/uploads/chain-btc.png" {
+		t.Fatalf("expected clean image_url on BTC coin, got %q", calcCoins[0].ImageURL)
+	}
+	rawJSON, err := json.Marshal(calcCoins[0])
+	if err != nil {
+		t.Fatalf("marshal coin: %v", err)
+	}
+	for _, removed := range []string{`"cid"`, `"symbol"`, `"asset"`, `"icon"`, `"price_usd_numeric"`} {
+		if strings.Contains(string(rawJSON), removed) {
+			t.Fatalf("expected redundant field %s to be omitted, got %s", removed, string(rawJSON))
+		}
+	}
 }
 
 func TestGetOperationWhiteLabelStatus(t *testing.T) {
@@ -197,9 +209,9 @@ func TestFetchCurrenciesAndSolanaWhiteLabel(t *testing.T) {
 		case r.Method == http.MethodGet && r.URL.Path == "/v1/currencies":
 			_, _ = w.Write([]byte(`{
 				"currencies": [
-					{"cid":"BTC","currency":"BTC","chain":"bitcoin","name":"Bitcoin","decimals":8,"price_usd":"50000.00"},
-					{"cid":"SOL","currency":"SOL","chain":"solana","name":"Solana","decimals":9,"price_usd":"100.00"},
-					{"cid":"USDC","currency":"USDC","chain":"solana","name":"USD Coin (Solana)","decimals":6,"price_usd":"1.00"}
+					{"code":"BTC","currency":"BTC","chain":"bitcoin","name":"Bitcoin","decimals":8,"price_usd":"50000.00"},
+					{"code":"SOL","currency":"SOL","chain":"solana","name":"Solana","decimals":9,"price_usd":"100.00"},
+					{"code":"USDC_SOL","currency":"USDC","chain":"solana","name":"USD Coin (Solana)","decimals":6,"price_usd":"1.00"}
 				],
 				"quote_currency":"USD"
 			}`))
@@ -325,7 +337,7 @@ func TestFetchCurrenciesForUSDCache(t *testing.T) {
 			"quote_currency":"USD",
 			"quote_amount_usd":"` + key + `",
 			"currencies": [
-				{"code":"BTC","cid":"BTC","currency":"BTC","chain":"bitcoin","name":"Bitcoin","decimals":8,"price_usd":"50000.00","estimated_amount":"0.00002000","meets_minimum":true}
+				{"code":"BTC","currency":"BTC","chain":"bitcoin","name":"Bitcoin","decimals":8,"price_usd":"50000.00","estimated_amount":"0.00002000","meets_minimum":true}
 			]
 		}`))
 	}))
@@ -351,5 +363,46 @@ func TestFetchCurrenciesForUSDCache(t *testing.T) {
 	}
 	if calls["9.60"] != 1 {
 		t.Fatalf("expected 1 upstream call for amount_usd=9.60, got %d", calls["9.60"])
+	}
+}
+
+func TestGetOperationCacheAndFresh(t *testing.T) {
+	calls := 0
+	status := "pending"
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls++
+		_, _ = w.Write([]byte(`{
+			"public_id": "inv_cache_1",
+			"status": "` + status + `",
+			"btc_amount": "0.00010000",
+			"received_btc": "0.00000000",
+			"remaining_btc": "0.00010000"
+		}`))
+	}))
+	defer srv.Close()
+
+	gw := NewCryptoGateway(&config.Config{
+		PaymentGatewayBaseURL:   srv.URL,
+		PaymentGatewayAPIKey:    "pk_test_abc",
+		PaymentGatewayAPISecret: "sk_test_xyz",
+	})
+
+	op1, err := gw.GetOperation(context.Background(), "inv_cache_1")
+	if err != nil || op1.Status != "pending" {
+		t.Fatalf("first GetOperation failed: %+v err=%v", op1, err)
+	}
+	op2, err := gw.GetOperation(context.Background(), "inv_cache_1")
+	if err != nil || op2.Status != "pending" || calls != 1 {
+		t.Fatalf("expected cached GetOperation with 1 upstream call, got calls=%d op=%+v err=%v", calls, op2, err)
+	}
+
+	status = "confirmed"
+	fresh, err := gw.GetOperationFresh(context.Background(), "inv_cache_1")
+	if err != nil || fresh.Status != "confirmed" || calls != 2 {
+		t.Fatalf("expected GetOperationFresh to bypass cache, got calls=%d op=%+v err=%v", calls, fresh, err)
+	}
+	op3, err := gw.GetOperation(context.Background(), "inv_cache_1")
+	if err != nil || op3.Status != "confirmed" || calls != 3 {
+		t.Fatalf("expected cache invalidated after GetOperationFresh, got calls=%d op=%+v err=%v", calls, op3, err)
 	}
 }

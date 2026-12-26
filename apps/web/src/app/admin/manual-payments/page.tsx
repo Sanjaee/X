@@ -24,19 +24,22 @@ import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
+const EMPTY_MANUAL_PAYMENTS: AdminManualPayment[] = [];
+
 export default function AdminManualPaymentsPage() {
   const queryClient = useQueryClient();
   const { showStatus } = useAdminContext();
   const [filter, setFilter] = useState<"pending" | "approved" | "rejected" | "all">("pending");
   const [reviewingId, setReviewingId] = useState<string | null>(null);
 
-  const { data: payments = [], isLoading } = useQuery({
+  const { data: payments = EMPTY_MANUAL_PAYMENTS, isLoading } = useQuery({
     queryKey: adminKeys.manualPayments(filter),
     queryFn: () => fetchAdminManualPayments(filter),
     placeholderData: keepPreviousData,
     staleTime: 10_000,
     refetchInterval: 20_000,
     refetchIntervalInBackground: false,
+    retry: false,
   });
 
   useEffect(() => {

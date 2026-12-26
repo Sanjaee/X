@@ -565,9 +565,13 @@ func (h *Handler) HandleCryptoWebhook(w http.ResponseWriter, r *http.Request) {
 	case eventType == "payment.confirmed" || eventType == "payment.settled" || eventType == "payment.overpaid" || invStatus == "confirmed" || invStatus == "settled" || invStatus == "overpaid":
 		inv := invoiceFromMetadata(order.Metadata)
 		settled := false
+		var liveOp *payment.CryptoOperation
 		if h.gateway.IsConfigured() && order.ProviderOrderID != "" {
-			if live, err := h.gateway.GetOperation(r.Context(), order.ProviderOrderID); err == nil && isOperationFullyPaid(live, inv) {
-				settled = true
+			if live, err := h.gateway.GetOperationFresh(r.Context(), order.ProviderOrderID); err == nil {
+				liveOp = live
+				if isOperationFullyPaid(live, inv) {
+					settled = true
+				}
 			}
 		} else if evt.Data.RequiredSats > 0 && evt.Data.ConfirmedSats >= evt.Data.RequiredSats && evt.Data.RemainingSats <= 0 {
 			settled = true
@@ -579,33 +583,50 @@ func (h *Handler) HandleCryptoWebhook(w http.ResponseWriter, r *http.Request) {
 				h.settleOrder(r, order.ID)
 			}
 		} else {
+			if liveOp != nil {
+				h.broadcastPaymentOrderUpdate(r.Context(), order.ID, liveOp)
+			}
 			slog.Warn("payments.webhook_unverified_settlement", "order_id", order.ID, "event_type", eventType, "remaining_sats", evt.Data.RemainingSats)
 		}
 	case eventType == "payment.detected" || eventType == "payment.confirming" || invStatus == "detected" || invStatus == "confirming":
 		inv := invoiceFromMetadata(order.Metadata)
 		mempoolOK := false
+		var liveOp *payment.CryptoOperation
 		if h.gateway.IsConfigured() && order.ProviderOrderID != "" {
-			if live, err := h.gateway.GetOperation(r.Context(), order.ProviderOrderID); err == nil && isOperationMempoolPaid(live, inv) {
-				mempoolOK = true
+			if live, err := h.gateway.GetOperationFresh(r.Context(), order.ProviderOrderID); err == nil {
+				liveOp = live
+				if isOperationMempoolPaid(live, inv) {
+					mempoolOK = true
+				}
 			}
 		} else if evt.Data.RequiredSats > 0 && evt.Data.ReceivedSats >= evt.Data.RequiredSats && evt.Data.RemainingSats <= 0 {
 			mempoolOK = true
 		}
 		if mempoolOK {
-			_ = h.activateProvisionalOrder(r.Context(), order.ID)
+			if !h.activateProvisionalOrder(r.Context(), order.ID) && liveOp != nil {
+				h.broadcastPaymentOrderUpdate(r.Context(), order.ID, liveOp)
+			}
+		} else if liveOp != nil {
+			h.broadcastPaymentOrderUpdate(r.Context(), order.ID, liveOp)
 		}
 	case eventType == "invoice.expired" || invStatus == "expired" || eventType == "payment.underpaid" || invStatus == "underpaid" || invStatus == "pending":
 		if order.Status == "provisional" {
 			// Verify directly with Zacrypt before revoking so spoofed/stale events cannot drop valid orders.
 			if h.gateway.IsConfigured() && order.ProviderOrderID != "" {
-				if live, err := h.gateway.GetOperation(r.Context(), order.ProviderOrderID); err == nil {
-					_ = h.reconcileSingleProvisionalOrder(r.Context(), order, live, invoiceFromMetadata(order.Metadata))
+				if live, err := h.gateway.GetOperationFresh(r.Context(), order.ProviderOrderID); err == nil {
+					if !h.reconcileSingleProvisionalOrder(r.Context(), order, live, invoiceFromMetadata(order.Metadata)) {
+						h.broadcastPaymentOrderUpdate(r.Context(), order.ID, live)
+					}
 				}
 			} else if eventType == "invoice.expired" || invStatus == "expired" {
 				h.revokeProvisionalOrder(r.Context(), order.ID, "webhook_"+invStatus)
 			}
 		} else if eventType == "invoice.expired" || invStatus == "expired" {
 			h.closeOrder(r, order.ID, "expired")
+		} else if h.gateway.IsConfigured() && order.ProviderOrderID != "" {
+			if live, err := h.gateway.GetOperationFresh(r.Context(), order.ProviderOrderID); err == nil {
+				h.broadcastPaymentOrderUpdate(r.Context(), order.ID, live)
+			}
 		}
 	default:
 		slog.Info("payments.webhook_event_ignored", "order_id", order.ID, "event_type", eventType, "status", invStatus)
@@ -650,6 +671,7 @@ func (h *Handler) activateProvisionalOrder(ctx context.Context, orderID uuid.UUI
 		},
 	})
 	h.notifyUserSessionRefresh(ctx, order.UserID, "payment_provisional_activated", order.PlanID, order.PlanID)
+	h.broadcastPaymentOrderUpdate(ctx, order.ID, nil)
 	slog.Info("payments.provisional_activated", "order_id", order.ID, "plan", order.PlanID)
 	return true
 }
@@ -679,6 +701,7 @@ func (h *Handler) finalizeProvisionalOrder(ctx context.Context, orderID uuid.UUI
 		},
 	})
 	h.notifyUserSessionRefresh(ctx, order.UserID, "payment_settled", order.PlanID, order.PlanID)
+	h.broadcastPaymentOrderUpdate(ctx, order.ID, nil)
 	slog.Info("payments.provisional_finalized", "order_id", order.ID, "plan", order.PlanID)
 }
 
@@ -710,6 +733,7 @@ func (h *Handler) revokeProvisionalOrder(ctx context.Context, orderID uuid.UUID,
 		},
 	})
 	h.notifyUserSessionRefresh(ctx, order.UserID, "payment_provisional_revoked", order.PlanID, order.PlanID)
+	h.broadcastPaymentOrderUpdate(ctx, order.ID, nil)
 	slog.Warn("payments.provisional_revoked", "order_id", order.ID, "user_id", order.UserID, "reason", reason)
 }
 
@@ -756,7 +780,7 @@ func (h *Handler) ReconcileProvisionalOrders(ctx context.Context) {
 			continue
 		}
 		reqCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
-		live, err := h.gateway.GetOperation(reqCtx, order.ProviderOrderID)
+		live, err := h.gateway.GetOperationFresh(reqCtx, order.ProviderOrderID)
 		cancel()
 		if err != nil {
 			continue
@@ -796,6 +820,7 @@ func (h *Handler) settleOrder(r *http.Request, orderID uuid.UUID) {
 	}
 	h.activateOrderMembershipAndRole(r.Context(), order)
 	h.notifyUserSessionRefresh(r.Context(), order.UserID, "payment_settled", order.PlanID, order.PlanID)
+	h.broadcastPaymentOrderUpdate(r.Context(), order.ID, nil)
 	slog.Info("payments.settled", "order_id", order.ID, "plan", order.PlanID)
 }
 
@@ -809,16 +834,33 @@ func (h *Handler) closeOrder(r *http.Request, orderID uuid.UUID, status string) 
 		return
 	}
 	_ = h.repo.UpdatePaymentOrderStatus(r.Context(), order.ID, status, "")
+	h.broadcastPaymentOrderUpdate(r.Context(), order.ID, nil)
 }
 
-func (h *Handler) planDisplayName(r *http.Request, planID string) string {
-	if memPlan, err := h.repo.GetMembershipPlanByID(r.Context(), planID); err == nil && memPlan != nil {
+func (h *Handler) broadcastPaymentOrderUpdate(ctx context.Context, orderID uuid.UUID, op *payment.CryptoOperation) {
+	if h.hub == nil {
+		return
+	}
+	order, err := h.repo.GetPaymentOrderByID(ctx, orderID)
+	if err != nil || order == nil {
+		return
+	}
+	payload := h.buildOrderStatus(order, h.planDisplayNameCtx(ctx, order.PlanID), invoiceFromMetadata(order.Metadata), op)
+	h.hub.BroadcastToUser(order.UserID, "payment.order.updated", payload)
+}
+
+func (h *Handler) planDisplayNameCtx(ctx context.Context, planID string) string {
+	if memPlan, err := h.repo.GetMembershipPlanByID(ctx, planID); err == nil && memPlan != nil {
 		return memPlan.Name
 	}
-	if plan, err := h.repo.GetSubscriptionPlanByID(r.Context(), planID); err == nil && plan != nil {
+	if plan, err := h.repo.GetSubscriptionPlanByID(ctx, planID); err == nil && plan != nil {
 		return plan.Name
 	}
 	return planID
+}
+
+func (h *Handler) planDisplayName(r *http.Request, planID string) string {
+	return h.planDisplayNameCtx(r.Context(), planID)
 }
 
 // buildOrderStatus returns the sanitized status payload consumed by the UI.

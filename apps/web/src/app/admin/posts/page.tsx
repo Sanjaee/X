@@ -69,6 +69,8 @@ import {
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 
+const EMPTY_POSTS: Post[] = [];
+
 export default function AdminPostsPage() {
   const queryClient = useQueryClient();
   const { showStatus } = useAdminContext();
@@ -84,7 +86,7 @@ export default function AdminPostsPage() {
   const [moderateReason, setModerateReason] = useState("");
   const [deleteTarget, setDeleteTarget] = useState<Post | null>(null);
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isFetching } = useQuery({
     queryKey: adminKeys.posts(searchQuery, modFilter),
     queryFn: () => fetchAdminPosts(searchQuery, modFilter),
     placeholderData: keepPreviousData,
@@ -225,7 +227,7 @@ export default function AdminPostsPage() {
     []
   );
 
-  const posts = data?.posts || [];
+  const posts = data?.posts ?? EMPTY_POSTS;
   const table = useReactTable({
     data: posts,
     columns,
@@ -296,7 +298,7 @@ export default function AdminPostsPage() {
               </TableRow>
             ))}
           </TableHeader>
-          <TableBody>
+          <TableBody className={isFetching && !isLoading ? "opacity-60 transition-opacity" : "transition-opacity"}>
             {isLoading ? (
               Array.from({ length: 6 }).map((_, i) => (
                 <TableRow key={i}>

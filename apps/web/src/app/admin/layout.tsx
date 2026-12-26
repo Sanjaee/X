@@ -1,17 +1,16 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useIsFetching, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, Lock, TriangleAlert, X } from "lucide-react";
-import { apiRequest } from "@/lib/api";
+import { useCurrentUser } from "@/lib/useCurrentUser";
 import {
   adminKeys,
   fetchAdminManualPayments,
   isOwnerAccount,
 } from "@/lib/admin-queries";
-import type { User } from "@/types";
 import { AdminContextProvider } from "@/components/admin/AdminContext";
 import { AdminAppSidebar } from "@/components/admin/AdminAppSidebar";
 import { AdminSiteHeader } from "@/components/admin/AdminSiteHeader";
@@ -22,10 +21,11 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
+const EMPTY_PENDING_PAYMENTS: Awaited<ReturnType<typeof fetchAdminManualPayments>> = [];
+
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const isFetchingAdmin = useIsFetching({ queryKey: adminKeys.all });
   const [statusMsg, setStatusMsg] = useState<{ type: "success" | "error"; text: string } | null>(
     null
   );
@@ -35,26 +35,18 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     window.setTimeout(() => setStatusMsg(null), 5000);
   }, []);
 
-  const {
-    data: currentUser = null,
-    isLoading: checkingAuth,
-    isError: authError,
-  } = useQuery({
-    queryKey: adminKeys.me(),
-    queryFn: () => apiRequest<User>("/me"),
-    retry: false,
-    staleTime: 60_000,
-  });
-
+  const { currentUser, isLoading: checkingAuth } = useCurrentUser();
+  const authError = !checkingAuth && !currentUser;
   const isOwner = isOwnerAccount(currentUser);
 
-  const { data: pendingPayments = [] } = useQuery({
+  const { data: pendingPayments = EMPTY_PENDING_PAYMENTS } = useQuery({
     queryKey: adminKeys.manualPayments("pending"),
     queryFn: () => fetchAdminManualPayments("pending"),
     enabled: isOwner,
     staleTime: 15_000,
     refetchInterval: 30_000,
     refetchIntervalInBackground: false,
+    retry: false,
   });
 
   useEffect(() => {
@@ -86,6 +78,17 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const refreshAll = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: adminKeys.all });
   }, [queryClient]);
+
+  const adminContextValue = useMemo(
+    () => ({
+      currentUser,
+      isOwner,
+      showStatus,
+      refreshAll,
+      pendingManualCount: pendingPayments.length,
+    }),
+    [currentUser, isOwner, showStatus, refreshAll, pendingPayments.length]
+  );
 
   if (checkingAuth) {
     return (
@@ -138,30 +141,17 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   }
 
   return (
-    <AdminContextProvider
-      value={{
-        currentUser,
-        isOwner,
-        showStatus,
-        refreshAll,
-        isRefreshing: isFetchingAdmin > 0,
-        pendingManualCount: pendingPayments.length,
-      }}
-    >
+    <AdminContextProvider value={adminContextValue}>
       <div className="admin-theme min-h-screen bg-sidebar text-foreground">
         <SidebarProvider>
           <AdminAppSidebar
             variant="inset"
             currentUser={currentUser}
             pendingManualCount={pendingPayments.length}
-            isRefreshing={isFetchingAdmin > 0}
             onRefreshAll={refreshAll}
           />
           <SidebarInset>
-            <AdminSiteHeader
-              isRefreshing={isFetchingAdmin > 0}
-              onRefreshAll={refreshAll}
-            />
+            <AdminSiteHeader onRefreshAll={refreshAll} />
             <div className="flex flex-1 flex-col gap-4 p-4 md:gap-6 md:p-6">
               {statusMsg && (
                 <div

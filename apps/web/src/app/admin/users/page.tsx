@@ -75,6 +75,9 @@ import {
 } from "@/components/ui/table";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
+const EMPTY_USERS: User[] = [];
+const EMPTY_ROLES: Role[] = [];
+
 export default function AdminUsersPage() {
   const queryClient = useQueryClient();
   const { showStatus } = useAdminContext();
@@ -100,7 +103,7 @@ export default function AdminUsersPage() {
     staleTime: 30_000,
   });
 
-  const { data: roles = [] } = useQuery({
+  const { data: roles = EMPTY_ROLES } = useQuery({
     queryKey: adminKeys.roles(),
     queryFn: fetchAdminRoles,
     staleTime: 60_000,
@@ -147,7 +150,7 @@ export default function AdminUsersPage() {
   });
 
   const filteredUsers = useMemo(() => {
-    const list = data?.users || [];
+    const list = data?.users ?? EMPTY_USERS;
     if (statusFilter === "active") return list.filter((u) => !u.deleted_at);
     if (statusFilter === "suspended") return list.filter((u) => !!u.deleted_at);
     return list;

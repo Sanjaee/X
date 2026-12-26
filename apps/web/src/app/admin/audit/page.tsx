@@ -29,12 +29,14 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
+const EMPTY_LOGS: AuditLog[] = [];
+
 export default function AdminAuditPage() {
   const [globalFilter, setGlobalFilter] = useState("");
   const [sorting, setSorting] = useState<SortingState>([{ id: "created_at", desc: true }]);
   const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 15 });
 
-  const { data: logs = [], isLoading } = useQuery({
+  const { data: logs = EMPTY_LOGS, isLoading } = useQuery({
     queryKey: adminKeys.auditLogs(),
     queryFn: fetchAdminAuditLogs,
     staleTime: 15_000,

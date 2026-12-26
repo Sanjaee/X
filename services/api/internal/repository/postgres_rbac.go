@@ -109,6 +109,27 @@ func (r *PostgresRepository) ensureRBACSchema(ctx context.Context) {
 			metadata_redacted JSONB NOT NULL DEFAULT '{}'::jsonb,
 			created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 		);`,
+		`CREATE TABLE IF NOT EXISTS manual_payment_proofs (
+			id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+			user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+			plan_id VARCHAR(50) NOT NULL,
+			billing_cycle VARCHAR(20) NOT NULL DEFAULT 'monthly',
+			amount_cents INTEGER NOT NULL,
+			coin VARCHAR(20) NOT NULL,
+			wallet_address TEXT NOT NULL,
+			contact_type VARCHAR(20) NOT NULL,
+			contact_value VARCHAR(255) NOT NULL,
+			proof_image_url TEXT NOT NULL,
+			tx_hash VARCHAR(255) NULL,
+			status VARCHAR(30) NOT NULL DEFAULT 'pending',
+			reviewed_by UUID NULL REFERENCES users(id) ON DELETE SET NULL,
+			review_note TEXT NULL,
+			reviewed_at TIMESTAMPTZ NULL,
+			created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+			updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+		);`,
+		`CREATE INDEX IF NOT EXISTS idx_manual_payment_proofs_user_created ON manual_payment_proofs(user_id, created_at DESC);`,
+		`CREATE INDEX IF NOT EXISTS idx_manual_payment_proofs_status_created ON manual_payment_proofs(status, created_at DESC);`,
 		`ALTER TABLE posts ADD COLUMN IF NOT EXISTS visibility VARCHAR(20) NOT NULL DEFAULT 'public';`,
 		`ALTER TABLE posts ADD COLUMN IF NOT EXISTS moderation_status VARCHAR(20) NOT NULL DEFAULT 'active';`,
 		`ALTER TABLE users ADD COLUMN IF NOT EXISTS totp_secret VARCHAR(128) NOT NULL DEFAULT '';`,
@@ -1243,9 +1264,13 @@ func (r *PostgresRepository) GetAdminPosts(ctx context.Context, filter domain.Ad
 	}
 
 	if filter.ModerationStatus != "" && filter.ModerationStatus != "all" {
-		conditions = append(conditions, fmt.Sprintf("p.moderation_status = $%d", idx))
-		args = append(args, filter.ModerationStatus)
-		idx++
+		if filter.ModerationStatus == "normal" {
+			conditions = append(conditions, "COALESCE(p.moderation_status, 'active') IN ('normal', 'active')")
+		} else {
+			conditions = append(conditions, fmt.Sprintf("p.moderation_status = $%d", idx))
+			args = append(args, filter.ModerationStatus)
+			idx++
+		}
 	}
 
 	if filter.Visibility != "" && filter.Visibility != "all" {
@@ -1287,7 +1312,7 @@ func (r *PostgresRepository) GetAdminPosts(ctx context.Context, filter domain.Ad
 	}
 	defer rows.Close()
 
-	var posts []domain.Post
+	posts := make([]domain.Post, 0)
 	for rows.Next() {
 		var p domain.Post
 		var u domain.User
