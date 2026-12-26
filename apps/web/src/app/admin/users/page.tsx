@@ -16,17 +16,12 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import {
-  ArrowDown,
-  ArrowUp,
   ArrowUpDown,
   ChevronLeft,
   ChevronRight,
   Crown,
-  KeyRound,
-  Lock,
-  RefreshCw,
+  MoreVertical,
   Search,
-  Unlock,
 } from "lucide-react";
 import { apiRequest } from "@/lib/api";
 import {
@@ -36,20 +31,40 @@ import {
   isOwnerAccount,
 } from "@/lib/admin-queries";
 import { useAdminContext } from "@/components/admin/AdminContext";
+import { AdminStatusBadge } from "@/components/admin/AdminStatusBadge";
 import type { Role, User } from "@/types";
-import { Badge, StatusBadge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogTitle,
 } from "@/components/ui/dialog";
-import { Input, Label } from "@/components/ui/input";
-import { Select } from "@/components/ui/select";
-import { AdminTableSkeleton } from "@/components/ui/skeleton";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
   TableBody,
@@ -58,12 +73,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-
-function SortIcon({ sorted }: { sorted: false | "asc" | "desc" }) {
-  if (sorted === "asc") return <ArrowUp className="h-3.5 w-3.5 text-[#F7931A]" />;
-  if (sorted === "desc") return <ArrowDown className="h-3.5 w-3.5 text-[#F7931A]" />;
-  return <ArrowUpDown className="h-3.5 w-3.5 opacity-40" />;
-}
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export default function AdminUsersPage() {
   const queryClient = useQueryClient();
@@ -83,7 +93,7 @@ export default function AdminUsersPage() {
     nextStatus: "active" | "suspended";
   } | null>(null);
 
-  const { data, isLoading, isFetching, refetch } = useQuery({
+  const { data, isLoading, isFetching } = useQuery({
     queryKey: adminKeys.users(page, searchQuery, pageSize),
     queryFn: () => fetchAdminUsers(page, searchQuery, pageSize),
     placeholderData: keepPreviousData,
@@ -163,31 +173,18 @@ export default function AdminUsersPage() {
         cell: ({ row }) => {
           const u = row.original;
           const initial = (u.display_name || u.username || "U").trim().charAt(0).toUpperCase();
-          const owner = isOwnerAccount(u);
           return (
-            <div className="flex items-center gap-2.5 min-w-[200px]">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border bg-subtle text-xs font-semibold text-foreground overflow-hidden">
-                {u.avatar_url ? (
-                  <img
-                    src={u.avatar_url}
-                    alt={u.username}
-                    className="h-full w-full object-cover"
-                    onError={(e) => {
-                      e.currentTarget.style.display = "none";
-                    }}
-                  />
-                ) : (
-                  initial
-                )}
-              </div>
+            <div className="flex items-center gap-3 min-w-[200px]">
+              <Avatar className="h-8 w-8">
+                <AvatarImage src={u.avatar_url || undefined} alt={u.username} />
+                <AvatarFallback className="text-xs">{initial}</AvatarFallback>
+              </Avatar>
               <div className="min-w-0">
-                <div className="flex items-center gap-1.5">
-                  <span className="truncate font-medium text-foreground">
-                    {u.display_name || u.username}
-                  </span>
-                  {owner && <Crown className="h-3.5 w-3.5 text-amber-400 shrink-0" />}
+                <div className="flex items-center gap-1.5 font-medium">
+                  <span className="truncate">{u.display_name || u.username}</span>
+                  {isOwnerAccount(u) && <Crown className="h-3.5 w-3.5 text-amber-500 shrink-0" />}
                 </div>
-                <div className="truncate text-[11px] text-muted">@{u.username}</div>
+                <div className="truncate text-xs text-muted-foreground">@{u.username}</div>
               </div>
             </div>
           );
@@ -197,14 +194,16 @@ export default function AdminUsersPage() {
         accessorKey: "email",
         header: "Email",
         cell: ({ row }) => (
-          <span className="font-mono text-xs text-muted">{row.original.email || "—"}</span>
+          <span className="font-mono text-xs text-muted-foreground">
+            {row.original.email || "—"}
+          </span>
         ),
       },
       {
         accessorKey: "role",
         header: "Role",
         cell: ({ row }) => (
-          <Badge variant="accent" className="capitalize">
+          <Badge variant="outline" className="font-normal capitalize text-muted-foreground">
             {row.original.role || "member"}
           </Badge>
         ),
@@ -214,49 +213,48 @@ export default function AdminUsersPage() {
         accessorFn: (u) => (u.deleted_at ? "suspended" : "active"),
         header: "Status",
         cell: ({ row }) => (
-          <StatusBadge status={row.original.deleted_at ? "suspended" : "active"} />
+          <AdminStatusBadge status={row.original.deleted_at ? "suspended" : "active"} />
         ),
       },
       {
         id: "actions",
         enableSorting: false,
-        header: () => <div className="text-right">Actions</div>,
+        header: () => <span className="sr-only">Actions</span>,
         cell: ({ row }) => {
           const u = row.original;
           const isSuspended = !!u.deleted_at;
           const owner = isOwnerAccount(u);
           return (
-            <div className="flex items-center justify-end gap-1.5">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => void openRoleDialog(u)}
-              >
-                <KeyRound className="h-3.5 w-3.5" />
-                <span>Roles</span>
-              </Button>
-              {!owner && (
-                <Button
-                  type="button"
-                  variant={isSuspended ? "secondary" : "outline"}
-                  size="sm"
-                  className={isSuspended ? "text-emerald-400" : "text-red-400 hover:text-red-300"}
-                  onClick={() =>
-                    setStatusTarget({
-                      user: u,
-                      nextStatus: isSuspended ? "active" : "suspended",
-                    })
-                  }
-                >
-                  {isSuspended ? (
-                    <Unlock className="h-3.5 w-3.5" />
-                  ) : (
-                    <Lock className="h-3.5 w-3.5" />
+            <div className="flex justify-end">
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground">
+                    <MoreVertical className="h-4 w-4" />
+                    <span className="sr-only">Open menu</span>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-40">
+                  <DropdownMenuItem onClick={() => void openRoleDialog(u)}>
+                    Assign Roles
+                  </DropdownMenuItem>
+                  {!owner && (
+                    <>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem
+                        className={isSuspended ? "text-emerald-500" : "text-red-500"}
+                        onClick={() =>
+                          setStatusTarget({
+                            user: u,
+                            nextStatus: isSuspended ? "active" : "suspended",
+                          })
+                        }
+                      >
+                        {isSuspended ? "Reactivate Account" : "Suspend Account"}
+                      </DropdownMenuItem>
+                    </>
                   )}
-                  <span>{isSuspended ? "Restore" : "Suspend"}</span>
-                </Button>
-              )}
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
           );
         },
@@ -283,245 +281,219 @@ export default function AdminUsersPage() {
   };
 
   return (
-    <div className="space-y-5">
+    <div className="flex flex-col gap-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">All Users</h1>
-          <p className="text-xs text-muted mt-0.5">
-            Manage platform accounts, assign RBAC roles, and moderate account status.
-          </p>
-        </div>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={() => void refetch()}
-          disabled={isFetching}
-        >
-          <RefreshCw className={`h-3.5 w-3.5 ${isFetching ? "animate-spin" : ""}`} />
-          <span>Refresh</span>
-        </Button>
-      </div>
+        <Tabs value={statusFilter} onValueChange={(v) => setStatusFilter(v as any)}>
+          <TabsList>
+            <TabsTrigger value="all">All</TabsTrigger>
+            <TabsTrigger value="active">Active</TabsTrigger>
+            <TabsTrigger value="suspended">Suspended</TabsTrigger>
+          </TabsList>
+        </Tabs>
 
-      <Card>
-        <CardHeader className="border-b border-border/80 pb-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <CardTitle>User Directory</CardTitle>
-              <CardDescription>{totalUsers} total registered accounts</CardDescription>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="relative flex-1 sm:w-64">
-                <Search className="h-3.5 w-3.5 absolute left-3 top-2.5 text-muted pointer-events-none" />
-                <Input
-                  placeholder="Search username, email, ID..."
-                  value={searchInput}
-                  onChange={(e) => setSearchInput(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") applySearch();
-                  }}
-                  className="pl-8"
-                />
-              </div>
-              <Select
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value as any)}
-              >
-                <option value="all">All Status</option>
-                <option value="active">Active</option>
-                <option value="suspended">Suspended</option>
-              </Select>
-              <Button type="button" variant="primary" size="default" onClick={applySearch}>
-                Search
-              </Button>
-            </div>
-          </div>
-        </CardHeader>
-
-        <CardContent className="p-0">
-          {isLoading ? (
-            <AdminTableSkeleton rows={6} cols={5} />
-          ) : table.getRowModel().rows.length === 0 ? (
-            <div className="py-14 text-center text-sm text-muted">
-              No users found matching your query.
-            </div>
-          ) : (
-            <Table>
-              <TableHeader>
-                {table.getHeaderGroups().map((hg) => (
-                  <TableRow key={hg.id} className="hover:bg-transparent">
-                    {hg.headers.map((header) => {
-                      const canSort = header.column.getCanSort();
-                      return (
-                        <TableHead key={header.id}>
-                          {header.isPlaceholder ? null : canSort ? (
-                            <button
-                              type="button"
-                              onClick={header.column.getToggleSortingHandler()}
-                              className="inline-flex items-center gap-1 hover:text-foreground transition-colors cursor-pointer"
-                            >
-                              {flexRender(header.column.columnDef.header, header.getContext())}
-                              <SortIcon sorted={header.column.getIsSorted()} />
-                            </button>
-                          ) : (
-                            flexRender(header.column.columnDef.header, header.getContext())
-                          )}
-                        </TableHead>
-                      );
-                    })}
-                  </TableRow>
-                ))}
-              </TableHeader>
-              <TableBody>
-                {table.getRowModel().rows.map((row) => (
-                  <TableRow key={row.id}>
-                    {row.getVisibleCells().map((cell) => (
-                      <TableCell key={cell.id}>
-                        {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                      </TableCell>
-                    ))}
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
-
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-2 px-5 py-3 border-t border-border bg-subtle/30 text-xs text-muted">
-            <span>
-              Page {page} of {totalPages} · Showing {filteredUsers.length} of {totalUsers}
-            </span>
-            <div className="flex items-center gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={page <= 1 || isFetching}
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-              >
-                <ChevronLeft className="h-3.5 w-3.5" /> Prev
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={page >= totalPages || isFetching}
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              >
-                Next <ChevronRight className="h-3.5 w-3.5" />
-              </Button>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Role Assignment Dialog */}
-      <Dialog
-        open={Boolean(roleTarget)}
-        onClose={() => !saveRolesMutation.isPending && setRoleTarget(null)}
-        maxWidthClass="max-w-md"
-        closeDisabled={saveRolesMutation.isPending}
-      >
-        <DialogHeader
-          title={`Assign Roles · @${roleTarget?.username || ""}`}
-          description="Select RBAC roles for this account."
-          icon={<KeyRound className="h-4 w-4 text-[#F7931A]" />}
-          onClose={() => setRoleTarget(null)}
-        />
-        <DialogContent className="space-y-4">
-          <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
-            {roles
-              .filter((r) => r.key !== "owner")
-              .map((r) => {
-                const checked = selectedRoleIds.includes(r.id);
-                return (
-                  <label
-                    key={r.id}
-                    className="flex items-center gap-3 rounded-lg border border-border bg-background/60 px-3 py-2.5 cursor-pointer hover:bg-subtle transition-colors"
-                  >
-                    <input
-                      type="checkbox"
-                      checked={checked}
-                      onChange={(e) => {
-                        if (e.target.checked) {
-                          setSelectedRoleIds((prev) => [...prev, r.id]);
-                        } else {
-                          setSelectedRoleIds((prev) => prev.filter((id) => id !== r.id));
-                        }
-                      }}
-                      className="rounded border-border accent-[#F7931A]"
-                    />
-                    <div className="min-w-0">
-                      <div className="text-xs font-semibold text-foreground">{r.name}</div>
-                      <div className="text-[11px] font-mono text-muted">{r.key}</div>
-                    </div>
-                  </label>
-                );
-              })}
-          </div>
-          <div>
-            <Label htmlFor="role-change-reason">Audit Reason</Label>
+        <div className="flex items-center gap-2">
+          <div className="relative flex-1 sm:w-64">
+            <Search className="h-4 w-4 absolute left-2.5 top-2.5 text-muted-foreground pointer-events-none" />
             <Input
-              id="role-change-reason"
-              placeholder="Document the reason for this change..."
-              value={roleReason}
-              onChange={(e) => setRoleReason(e.target.value)}
+              placeholder="Search users..."
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") applySearch();
+              }}
+              className="pl-8"
             />
           </div>
-        </DialogContent>
-        <DialogFooter>
+          <Button type="button" variant="outline" size="sm" onClick={applySearch}>
+            Search
+          </Button>
+        </div>
+      </div>
+
+      <div className="overflow-hidden rounded-lg border">
+        <Table>
+          <TableHeader className="bg-muted/50">
+            {table.getHeaderGroups().map((hg) => (
+              <TableRow key={hg.id} className="hover:bg-transparent">
+                {hg.headers.map((header) => (
+                  <TableHead key={header.id}>
+                    {header.isPlaceholder ? null : header.column.getCanSort() ? (
+                      <button
+                        type="button"
+                        onClick={header.column.getToggleSortingHandler()}
+                        className="inline-flex items-center gap-1 hover:text-foreground transition-colors"
+                      >
+                        {flexRender(header.column.columnDef.header, header.getContext())}
+                        <ArrowUpDown className="h-3.5 w-3.5 opacity-50" />
+                      </button>
+                    ) : (
+                      flexRender(header.column.columnDef.header, header.getContext())
+                    )}
+                  </TableHead>
+                ))}
+              </TableRow>
+            ))}
+          </TableHeader>
+          <TableBody>
+            {isLoading ? (
+              Array.from({ length: 6 }).map((_, i) => (
+                <TableRow key={i}>
+                  <TableCell colSpan={5}>
+                    <Skeleton className="h-8 w-full" />
+                  </TableCell>
+                </TableRow>
+              ))
+            ) : table.getRowModel().rows.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={5} className="h-24 text-center text-muted-foreground">
+                  No users found.
+                </TableCell>
+              </TableRow>
+            ) : (
+              table.getRowModel().rows.map((row) => (
+                <TableRow key={row.id}>
+                  {row.getVisibleCells().map((cell) => (
+                    <TableCell key={cell.id}>
+                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                    </TableCell>
+                  ))}
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
+      </div>
+
+      <div className="flex items-center justify-between text-xs text-muted-foreground">
+        <span>
+          Showing {filteredUsers.length} of {totalUsers} user(s) · Page {page} of {totalPages}
+        </span>
+        <div className="flex items-center gap-2">
           <Button
             type="button"
             variant="outline"
             size="sm"
-            onClick={() => setRoleTarget(null)}
-            disabled={saveRolesMutation.isPending}
+            disabled={page <= 1 || isFetching}
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
           >
-            Cancel
+            <ChevronLeft className="h-4 w-4" />
+            Previous
           </Button>
           <Button
             type="button"
-            variant="primary"
+            variant="outline"
             size="sm"
-            disabled={saveRolesMutation.isPending}
-            onClick={() => {
-              if (!roleTarget) return;
-              saveRolesMutation.mutate({
-                userId: roleTarget.id,
-                role_ids: selectedRoleIds,
-                reason: roleReason,
-              });
-            }}
+            disabled={page >= totalPages || isFetching}
+            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
           >
-            {saveRolesMutation.isPending ? "Saving..." : "Save Roles"}
+            Next
+            <ChevronRight className="h-4 w-4" />
           </Button>
-        </DialogFooter>
+        </div>
+      </div>
+
+      <Dialog open={Boolean(roleTarget)} onOpenChange={(o) => !o && setRoleTarget(null)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Assign Roles · @{roleTarget?.username}</DialogTitle>
+            <DialogDescription>Select RBAC roles for this account.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
+              {roles
+                .filter((r) => r.key !== "owner")
+                .map((r) => {
+                  const checked = selectedRoleIds.includes(r.id);
+                  return (
+                    <label
+                      key={r.id}
+                      className="flex items-center gap-3 rounded-md border p-3 cursor-pointer hover:bg-muted/50 transition-colors"
+                    >
+                      <Checkbox
+                        checked={checked}
+                        onCheckedChange={(v) => {
+                          if (v) setSelectedRoleIds((prev) => [...prev, r.id]);
+                          else setSelectedRoleIds((prev) => prev.filter((id) => id !== r.id));
+                        }}
+                      />
+                      <div className="grid gap-0.5 leading-none">
+                        <span className="text-sm font-medium">{r.name}</span>
+                        <span className="text-xs font-mono text-muted-foreground">{r.key}</span>
+                      </div>
+                    </label>
+                  );
+                })}
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="role-reason">Audit Reason</Label>
+              <Input
+                id="role-reason"
+                placeholder="Document the reason for this change..."
+                value={roleReason}
+                onChange={(e) => setRoleReason(e.target.value)}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setRoleTarget(null)}
+              disabled={saveRolesMutation.isPending}
+            >
+              Cancel
+            </Button>
+            <Button
+              disabled={saveRolesMutation.isPending}
+              onClick={() =>
+                roleTarget &&
+                saveRolesMutation.mutate({
+                  userId: roleTarget.id,
+                  role_ids: selectedRoleIds,
+                  reason: roleReason,
+                })
+              }
+            >
+              {saveRolesMutation.isPending ? "Saving..." : "Save Roles"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
       </Dialog>
 
-      {/* Suspend / Restore AlertDialog */}
-      <AlertDialog
-        open={Boolean(statusTarget)}
-        onClose={() => setStatusTarget(null)}
-        isPending={toggleStatusMutation.isPending}
-        variant={statusTarget?.nextStatus === "suspended" ? "destructive" : "primary"}
-        title={
-          statusTarget?.nextStatus === "suspended"
-            ? `Suspend @${statusTarget?.user.username}?`
-            : `Reactivate @${statusTarget?.user.username}?`
-        }
-        description={
-          statusTarget?.nextStatus === "suspended"
-            ? "This account will be suspended and blocked from signing in."
-            : "This account will regain access to the platform."
-        }
-        confirmText={statusTarget?.nextStatus === "suspended" ? "Suspend" : "Reactivate"}
-        onConfirm={() => {
-          if (!statusTarget) return;
-          toggleStatusMutation.mutate({
-            userId: statusTarget.user.id,
-            status: statusTarget.nextStatus,
-          });
-        }}
-      />
+      <AlertDialog open={Boolean(statusTarget)} onOpenChange={(o) => !o && setStatusTarget(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {statusTarget?.nextStatus === "suspended"
+                ? `Suspend @${statusTarget?.user.username}?`
+                : `Reactivate @${statusTarget?.user.username}?`}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {statusTarget?.nextStatus === "suspended"
+                ? "This account will be suspended and blocked from signing in."
+                : "This account will regain access to the platform."}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={toggleStatusMutation.isPending}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={toggleStatusMutation.isPending}
+              onClick={() =>
+                statusTarget &&
+                toggleStatusMutation.mutate({
+                  userId: statusTarget.user.id,
+                  status: statusTarget.nextStatus,
+                })
+              }
+            >
+              {toggleStatusMutation.isPending
+                ? "Processing..."
+                : statusTarget?.nextStatus === "suspended"
+                ? "Suspend"
+                : "Reactivate"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

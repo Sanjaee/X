@@ -1,159 +1,121 @@
-"use client";
+"use client"
 
-import React, { useEffect } from "react";
-import { createPortal } from "react-dom";
-import { X } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
+import * as React from "react"
+import * as DialogPrimitive from "@radix-ui/react-dialog"
+import { cn } from "@/lib/utils"
+import { Cross2Icon } from "@radix-ui/react-icons"
 
-export function Dialog({
-  open,
-  onClose,
-  maxWidthClass = "max-w-lg",
-  closeDisabled = false,
-  children,
-}: {
-  open: boolean;
-  onClose: () => void;
-  maxWidthClass?: string;
-  closeDisabled?: boolean;
-  children: React.ReactNode;
-}) {
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !closeDisabled) onClose();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, closeDisabled, onClose]);
+const Dialog = DialogPrimitive.Root
 
-  if (!open || typeof document === "undefined") return null;
+const DialogTrigger = DialogPrimitive.Trigger
 
-  return createPortal(
-    <div
-      className="admin-theme fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs"
-      onClick={() => {
-        if (!closeDisabled) onClose();
-      }}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        onClick={(e) => e.stopPropagation()}
-        className={cn(
-          "relative w-full rounded-xl border border-border bg-card text-foreground shadow-2xl overflow-hidden flex flex-col max-h-[90vh]",
-          maxWidthClass
-        )}
-      >
-        {children}
-      </div>
-    </div>,
-    document.body
-  );
-}
+const DialogPortal = DialogPrimitive.Portal
 
-export function DialogHeader({
-  title,
-  description,
-  onClose,
-  icon,
-}: {
-  title: string;
-  description?: string;
-  onClose?: () => void;
-  icon?: React.ReactNode;
-}) {
-  return (
-    <div className="flex items-start justify-between gap-3 px-5 py-4 border-b border-border shrink-0">
-      <div className="min-w-0">
-        <h3 className="text-base font-semibold text-foreground flex items-center gap-2">
-          {icon}
-          <span className="truncate">{title}</span>
-        </h3>
-        {description && <p className="text-xs text-muted mt-0.5">{description}</p>}
-      </div>
-      {onClose && (
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close dialog"
-          className="rounded-md p-1 text-muted hover:text-foreground hover:bg-subtle transition-colors cursor-pointer shrink-0"
-        >
-          <X className="h-4 w-4" />
-        </button>
-      )}
-    </div>
-  );
-}
+const DialogClose = DialogPrimitive.Close
 
-export function DialogContent({
-  className,
-  children,
-}: {
-  className?: string;
-  children: React.ReactNode;
-}) {
-  return <div className={cn("px-5 py-4 overflow-y-auto flex-1", className)}>{children}</div>;
-}
+const DialogOverlay = React.forwardRef<
+  React.ElementRef<typeof DialogPrimitive.Overlay>,
+  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Overlay>
+>(({ className, ...props }, ref) => (
+  <DialogPrimitive.Overlay
+    ref={ref}
+    className={cn(
+      "admin-theme fixed inset-0 z-50 bg-black/80  data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
+      className
+    )}
+    {...props}
+  />
+))
+DialogOverlay.displayName = DialogPrimitive.Overlay.displayName
 
-export function DialogFooter({
-  className,
-  children,
-}: {
-  className?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div
+const DialogContent = React.forwardRef<
+  React.ElementRef<typeof DialogPrimitive.Content>,
+  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
+>(({ className, children, ...props }, ref) => (
+  <DialogPortal>
+    <DialogOverlay />
+    <DialogPrimitive.Content
+      ref={ref}
       className={cn(
-        "flex items-center justify-end gap-2 px-5 py-3.5 border-t border-border bg-subtle/40 shrink-0",
+        "admin-theme fixed left-[50%] top-[50%] z-50 grid w-full max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 border bg-background p-6 shadow-lg duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-[48%] data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%] sm:rounded-lg",
         className
       )}
+      {...props}
     >
       {children}
-    </div>
-  );
-}
+      <DialogPrimitive.Close className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground">
+        <Cross2Icon className="h-4 w-4" />
+        <span className="sr-only">Close</span>
+      </DialogPrimitive.Close>
+    </DialogPrimitive.Content>
+  </DialogPortal>
+))
+DialogContent.displayName = DialogPrimitive.Content.displayName
 
-export function AlertDialog({
-  open,
-  onClose,
-  onConfirm,
-  title,
-  description,
-  confirmText = "Confirm",
-  cancelText = "Cancel",
-  variant = "destructive",
-  isPending = false,
-}: {
-  open: boolean;
-  onClose: () => void;
-  onConfirm: () => void | Promise<void>;
-  title: string;
-  description: string;
-  confirmText?: string;
-  cancelText?: string;
-  variant?: "destructive" | "primary";
-  isPending?: boolean;
-}) {
-  return (
-    <Dialog open={open} onClose={onClose} maxWidthClass="max-w-md" closeDisabled={isPending}>
-      <DialogHeader title={title} description={description} />
-      <DialogFooter>
-        <Button type="button" variant="outline" size="sm" onClick={onClose} disabled={isPending}>
-          {cancelText}
-        </Button>
-        <Button
-          type="button"
-          variant={variant === "destructive" ? "destructive" : "primary"}
-          size="sm"
-          disabled={isPending}
-          onClick={() => void onConfirm()}
-        >
-          {isPending ? "Processing..." : confirmText}
-        </Button>
-      </DialogFooter>
-    </Dialog>
-  );
+const DialogHeader = ({
+  className,
+  ...props
+}: React.HTMLAttributes<HTMLDivElement>) => (
+  <div
+    className={cn(
+      "flex flex-col space-y-1.5 text-center sm:text-left",
+      className
+    )}
+    {...props}
+  />
+)
+DialogHeader.displayName = "DialogHeader"
+
+const DialogFooter = ({
+  className,
+  ...props
+}: React.HTMLAttributes<HTMLDivElement>) => (
+  <div
+    className={cn(
+      "flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2",
+      className
+    )}
+    {...props}
+  />
+)
+DialogFooter.displayName = "DialogFooter"
+
+const DialogTitle = React.forwardRef<
+  React.ElementRef<typeof DialogPrimitive.Title>,
+  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Title>
+>(({ className, ...props }, ref) => (
+  <DialogPrimitive.Title
+    ref={ref}
+    className={cn(
+      "text-lg font-semibold leading-none tracking-tight",
+      className
+    )}
+    {...props}
+  />
+))
+DialogTitle.displayName = DialogPrimitive.Title.displayName
+
+const DialogDescription = React.forwardRef<
+  React.ElementRef<typeof DialogPrimitive.Description>,
+  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Description>
+>(({ className, ...props }, ref) => (
+  <DialogPrimitive.Description
+    ref={ref}
+    className={cn("text-sm text-muted-foreground", className)}
+    {...props}
+  />
+))
+DialogDescription.displayName = DialogPrimitive.Description.displayName
+
+export {
+  Dialog,
+  DialogPortal,
+  DialogOverlay,
+  DialogTrigger,
+  DialogClose,
+  DialogContent,
+  DialogHeader,
+  DialogFooter,
+  DialogTitle,
+  DialogDescription,
 }

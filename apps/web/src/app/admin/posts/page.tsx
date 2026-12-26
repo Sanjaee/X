@@ -15,32 +15,49 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import {
-  ArrowDown,
-  ArrowUp,
-  ArrowUpDown,
-  Flag,
-  RefreshCw,
-  Search,
-  Trash2,
-} from "lucide-react";
+import { ArrowUpDown, MoreVertical, Search } from "lucide-react";
 import { apiRequest } from "@/lib/api";
 import { adminKeys, fetchAdminPosts } from "@/lib/admin-queries";
 import { useAdminContext } from "@/components/admin/AdminContext";
+import { AdminStatusBadge } from "@/components/admin/AdminStatusBadge";
 import type { Post } from "@/types";
-import { StatusBadge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogTitle,
 } from "@/components/ui/dialog";
-import { Input, Label, Textarea } from "@/components/ui/input";
-import { Select } from "@/components/ui/select";
-import { AdminTableSkeleton } from "@/components/ui/skeleton";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
   TableBody,
@@ -49,12 +66,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-
-function SortIcon({ sorted }: { sorted: false | "asc" | "desc" }) {
-  if (sorted === "asc") return <ArrowUp className="h-3.5 w-3.5 text-[#F7931A]" />;
-  if (sorted === "desc") return <ArrowDown className="h-3.5 w-3.5 text-[#F7931A]" />;
-  return <ArrowUpDown className="h-3.5 w-3.5 opacity-40" />;
-}
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Textarea } from "@/components/ui/textarea";
 
 export default function AdminPostsPage() {
   const queryClient = useQueryClient();
@@ -71,7 +84,7 @@ export default function AdminPostsPage() {
   const [moderateReason, setModerateReason] = useState("");
   const [deleteTarget, setDeleteTarget] = useState<Post | null>(null);
 
-  const { data, isLoading, isFetching, refetch } = useQuery({
+  const { data, isLoading } = useQuery({
     queryKey: adminKeys.posts(searchQuery, modFilter),
     queryFn: () => fetchAdminPosts(searchQuery, modFilter),
     placeholderData: keepPreviousData,
@@ -129,26 +142,14 @@ export default function AdminPostsPage() {
             .charAt(0)
             .toUpperCase();
           return (
-            <div className="flex items-center gap-2.5 min-w-[160px]">
-              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-border bg-subtle text-[11px] font-semibold text-foreground overflow-hidden">
-                {p.author?.avatar_url ? (
-                  <img
-                    src={p.author.avatar_url}
-                    alt={p.author.username}
-                    className="h-full w-full object-cover"
-                    onError={(e) => {
-                      e.currentTarget.style.display = "none";
-                    }}
-                  />
-                ) : (
-                  initial
-                )}
-              </div>
+            <div className="flex items-center gap-3 min-w-[170px]">
+              <Avatar className="h-8 w-8">
+                <AvatarImage src={p.author?.avatar_url || undefined} alt={p.author?.username} />
+                <AvatarFallback className="text-xs">{initial}</AvatarFallback>
+              </Avatar>
               <div className="min-w-0">
-                <div className="text-xs font-semibold text-foreground truncate">
-                  @{p.author?.username || "user"}
-                </div>
-                <div className="text-[11px] text-muted truncate">
+                <div className="font-medium truncate">@{p.author?.username || "user"}</div>
+                <div className="text-xs text-muted-foreground truncate">
                   {p.author?.display_name || "—"}
                 </div>
               </div>
@@ -160,7 +161,7 @@ export default function AdminPostsPage() {
         accessorKey: "content",
         header: "Content",
         cell: ({ row }) => (
-          <p className="max-w-md line-clamp-2 text-xs text-foreground whitespace-pre-wrap">
+          <p className="max-w-md line-clamp-2 text-sm whitespace-pre-wrap">
             {row.original.content || "(Media post)"}
           </p>
         ),
@@ -170,14 +171,14 @@ export default function AdminPostsPage() {
         accessorFn: (p) => p.moderation_status || "normal",
         header: "Status",
         cell: ({ row }) => (
-          <StatusBadge status={row.original.moderation_status || "normal"} />
+          <AdminStatusBadge status={row.original.moderation_status || "normal"} />
         ),
       },
       {
         accessorKey: "created_at",
         header: "Created",
         cell: ({ row }) => (
-          <span className="text-xs font-mono text-muted whitespace-nowrap">
+          <span className="font-mono text-xs text-muted-foreground whitespace-nowrap">
             {new Date(row.original.created_at).toLocaleDateString()}
           </span>
         ),
@@ -185,34 +186,37 @@ export default function AdminPostsPage() {
       {
         id: "actions",
         enableSorting: false,
-        header: () => <div className="text-right">Actions</div>,
+        header: () => <span className="sr-only">Actions</span>,
         cell: ({ row }) => {
           const p = row.original;
           return (
-            <div className="flex items-center justify-end gap-1.5">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  setModerateTarget(p);
-                  setModerateStatus((p.moderation_status as any) || "hidden");
-                  setModerateReason("");
-                }}
-              >
-                <Flag className="h-3.5 w-3.5 text-amber-400" />
-                <span>Moderate</span>
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="icon"
-                className="text-red-400 hover:text-red-300"
-                title="Delete post"
-                onClick={() => setDeleteTarget(p)}
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-              </Button>
+            <div className="flex justify-end">
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground">
+                    <MoreVertical className="h-4 w-4" />
+                    <span className="sr-only">Open menu</span>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-40">
+                  <DropdownMenuItem
+                    onClick={() => {
+                      setModerateTarget(p);
+                      setModerateStatus((p.moderation_status as any) || "hidden");
+                      setModerateReason("");
+                    }}
+                  >
+                    Moderate
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    className="text-red-500"
+                    onClick={() => setDeleteTarget(p)}
+                  >
+                    Delete Post
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
           );
         },
@@ -232,200 +236,181 @@ export default function AdminPostsPage() {
   });
 
   return (
-    <div className="space-y-5">
+    <div className="flex flex-col gap-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">Post Moderation</h1>
-          <p className="text-xs text-muted mt-0.5">
-            Review timeline posts, update moderation state, or remove policy violations.
-          </p>
-        </div>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={() => void refetch()}
-          disabled={isFetching}
-        >
-          <RefreshCw className={`h-3.5 w-3.5 ${isFetching ? "animate-spin" : ""}`} />
-          <span>Refresh</span>
-        </Button>
-      </div>
+        <Tabs value={modFilter} onValueChange={(v) => setModFilter(v as any)}>
+          <TabsList className="flex-wrap h-auto">
+            <TabsTrigger value="all">All</TabsTrigger>
+            <TabsTrigger value="normal">Normal</TabsTrigger>
+            <TabsTrigger value="flagged">Flagged</TabsTrigger>
+            <TabsTrigger value="hidden">Hidden</TabsTrigger>
+            <TabsTrigger value="removed">Removed</TabsTrigger>
+          </TabsList>
+        </Tabs>
 
-      <Card>
-        <CardHeader className="border-b border-border/80 pb-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <CardTitle>Content Queue</CardTitle>
-              <CardDescription>{data?.total ?? posts.length} matching posts</CardDescription>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="relative flex-1 sm:w-64">
-                <Search className="h-3.5 w-3.5 absolute left-3 top-2.5 text-muted pointer-events-none" />
-                <Input
-                  placeholder="Search content or author..."
-                  value={searchInput}
-                  onChange={(e) => setSearchInput(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") setSearchQuery(searchInput.trim());
-                  }}
-                  className="pl-8"
-                />
-              </div>
-              <Select
-                value={modFilter}
-                onChange={(e) => setModFilter(e.target.value as any)}
-              >
-                <option value="all">All Status</option>
-                <option value="normal">Normal</option>
-                <option value="flagged">Flagged</option>
-                <option value="hidden">Hidden</option>
-                <option value="removed">Removed</option>
-              </Select>
-              <Button
-                type="button"
-                variant="primary"
-                size="default"
-                onClick={() => setSearchQuery(searchInput.trim())}
-              >
-                Filter
-              </Button>
-            </div>
-          </div>
-        </CardHeader>
-        <CardContent className="p-0">
-          {isLoading ? (
-            <AdminTableSkeleton rows={6} cols={5} />
-          ) : table.getRowModel().rows.length === 0 ? (
-            <div className="py-14 text-center text-sm text-muted">
-              No posts found for this filter.
-            </div>
-          ) : (
-            <Table>
-              <TableHeader>
-                {table.getHeaderGroups().map((hg) => (
-                  <TableRow key={hg.id} className="hover:bg-transparent">
-                    {hg.headers.map((header) => {
-                      const canSort = header.column.getCanSort();
-                      return (
-                        <TableHead key={header.id}>
-                          {header.isPlaceholder ? null : canSort ? (
-                            <button
-                              type="button"
-                              onClick={header.column.getToggleSortingHandler()}
-                              className="inline-flex items-center gap-1 hover:text-foreground transition-colors cursor-pointer"
-                            >
-                              {flexRender(header.column.columnDef.header, header.getContext())}
-                              <SortIcon sorted={header.column.getIsSorted()} />
-                            </button>
-                          ) : (
-                            flexRender(header.column.columnDef.header, header.getContext())
-                          )}
-                        </TableHead>
-                      );
-                    })}
-                  </TableRow>
-                ))}
-              </TableHeader>
-              <TableBody>
-                {table.getRowModel().rows.map((row) => (
-                  <TableRow key={row.id}>
-                    {row.getVisibleCells().map((cell) => (
-                      <TableCell key={cell.id}>
-                        {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                      </TableCell>
-                    ))}
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Moderate Dialog */}
-      <Dialog
-        open={Boolean(moderateTarget)}
-        onClose={() => !moderateMutation.isPending && setModerateTarget(null)}
-        maxWidthClass="max-w-md"
-        closeDisabled={moderateMutation.isPending}
-      >
-        <DialogHeader
-          title="Moderate Post"
-          description={`Post by @${moderateTarget?.author?.username || "user"}`}
-          icon={<Flag className="h-4 w-4 text-amber-400" />}
-          onClose={() => setModerateTarget(null)}
-        />
-        <DialogContent className="space-y-4">
-          <div className="rounded-lg border border-border bg-background/60 p-3 text-xs text-muted line-clamp-3">
-            {moderateTarget?.content || "(Media post)"}
-          </div>
-          <div>
-            <Label htmlFor="mod-status">Moderation Status</Label>
-            <Select
-              id="mod-status"
-              value={moderateStatus}
-              onChange={(e) => setModerateStatus(e.target.value as any)}
-              className="w-full"
-            >
-              <option value="normal">Normal (Publicly Visible)</option>
-              <option value="flagged">Flagged (Marked for review)</option>
-              <option value="hidden">Hidden (Invisible in feed)</option>
-            </Select>
-          </div>
-          <div>
-            <Label htmlFor="mod-reason">Justification Reason</Label>
-            <Textarea
-              id="mod-reason"
-              rows={3}
-              placeholder="Explain reason for audit trail..."
-              value={moderateReason}
-              onChange={(e) => setModerateReason(e.target.value)}
+        <div className="flex items-center gap-2">
+          <div className="relative flex-1 sm:w-64">
+            <Search className="h-4 w-4 absolute left-2.5 top-2.5 text-muted-foreground pointer-events-none" />
+            <Input
+              placeholder="Search content or author..."
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") setSearchQuery(searchInput.trim());
+              }}
+              className="pl-8"
             />
           </div>
-        </DialogContent>
-        <DialogFooter>
           <Button
             type="button"
             variant="outline"
             size="sm"
-            onClick={() => setModerateTarget(null)}
-            disabled={moderateMutation.isPending}
+            onClick={() => setSearchQuery(searchInput.trim())}
           >
-            Cancel
+            Filter
           </Button>
-          <Button
-            type="button"
-            variant="primary"
-            size="sm"
-            disabled={moderateMutation.isPending}
-            onClick={() => {
-              if (!moderateTarget) return;
-              moderateMutation.mutate({
-                postId: moderateTarget.id,
-                status: moderateStatus,
-                reason: moderateReason,
-              });
-            }}
-          >
-            {moderateMutation.isPending ? "Saving..." : "Save Status"}
-          </Button>
-        </DialogFooter>
+        </div>
+      </div>
+
+      <div className="overflow-hidden rounded-lg border">
+        <Table>
+          <TableHeader className="bg-muted/50">
+            {table.getHeaderGroups().map((hg) => (
+              <TableRow key={hg.id} className="hover:bg-transparent">
+                {hg.headers.map((header) => (
+                  <TableHead key={header.id}>
+                    {header.isPlaceholder ? null : header.column.getCanSort() ? (
+                      <button
+                        type="button"
+                        onClick={header.column.getToggleSortingHandler()}
+                        className="inline-flex items-center gap-1 hover:text-foreground transition-colors"
+                      >
+                        {flexRender(header.column.columnDef.header, header.getContext())}
+                        <ArrowUpDown className="h-3.5 w-3.5 opacity-50" />
+                      </button>
+                    ) : (
+                      flexRender(header.column.columnDef.header, header.getContext())
+                    )}
+                  </TableHead>
+                ))}
+              </TableRow>
+            ))}
+          </TableHeader>
+          <TableBody>
+            {isLoading ? (
+              Array.from({ length: 6 }).map((_, i) => (
+                <TableRow key={i}>
+                  <TableCell colSpan={5}>
+                    <Skeleton className="h-8 w-full" />
+                  </TableCell>
+                </TableRow>
+              ))
+            ) : table.getRowModel().rows.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={5} className="h-24 text-center text-muted-foreground">
+                  No posts found for this filter.
+                </TableCell>
+              </TableRow>
+            ) : (
+              table.getRowModel().rows.map((row) => (
+                <TableRow key={row.id}>
+                  {row.getVisibleCells().map((cell) => (
+                    <TableCell key={cell.id}>
+                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                    </TableCell>
+                  ))}
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
+      </div>
+
+      <div className="text-xs text-muted-foreground">
+        {data?.total ?? posts.length} matching post(s)
+      </div>
+
+      <Dialog open={Boolean(moderateTarget)} onOpenChange={(o) => !o && setModerateTarget(null)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Moderate Post</DialogTitle>
+            <DialogDescription>Post by @{moderateTarget?.author?.username || "user"}</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <div className="rounded-md border bg-muted/40 p-3 text-xs text-muted-foreground line-clamp-3">
+              {moderateTarget?.content || "(Media post)"}
+            </div>
+            <div className="space-y-2">
+              <Label>Moderation Status</Label>
+              <Select
+                value={moderateStatus}
+                onValueChange={(v) => setModerateStatus(v as any)}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="normal">Normal (Publicly Visible)</SelectItem>
+                  <SelectItem value="flagged">Flagged (Marked for review)</SelectItem>
+                  <SelectItem value="hidden">Hidden (Invisible in feed)</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="mod-reason">Justification Reason</Label>
+              <Textarea
+                id="mod-reason"
+                rows={3}
+                placeholder="Explain reason for audit trail..."
+                value={moderateReason}
+                onChange={(e) => setModerateReason(e.target.value)}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setModerateTarget(null)}
+              disabled={moderateMutation.isPending}
+            >
+              Cancel
+            </Button>
+            <Button
+              disabled={moderateMutation.isPending}
+              onClick={() =>
+                moderateTarget &&
+                moderateMutation.mutate({
+                  postId: moderateTarget.id,
+                  status: moderateStatus,
+                  reason: moderateReason,
+                })
+              }
+            >
+              {moderateMutation.isPending ? "Saving..." : "Save Status"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
       </Dialog>
 
-      {/* Delete Confirm */}
-      <AlertDialog
-        open={Boolean(deleteTarget)}
-        onClose={() => setDeleteTarget(null)}
-        isPending={deleteMutation.isPending}
-        title="Delete post?"
-        description="Are you sure you want to delete this post administratively? This action cannot be undone."
-        confirmText="Delete Post"
-        onConfirm={() => {
-          if (!deleteTarget) return;
-          deleteMutation.mutate(deleteTarget.id);
-        }}
-      />
+      <AlertDialog open={Boolean(deleteTarget)} onOpenChange={(o) => !o && setDeleteTarget(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete post?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete this post administratively? This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleteMutation.isPending}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={deleteMutation.isPending}
+              onClick={() => deleteTarget && deleteMutation.mutate(deleteTarget.id)}
+            >
+              {deleteMutation.isPending ? "Deleting..." : "Delete Post"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

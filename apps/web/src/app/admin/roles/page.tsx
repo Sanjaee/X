@@ -2,15 +2,22 @@
 
 import React, { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { KeyRound, Plus, Shield, Trash2 } from "lucide-react";
+import { KeyRound, Plus, Trash2 } from "lucide-react";
 import { apiRequest } from "@/lib/api";
-import {
-  adminKeys,
-  fetchAdminPermissions,
-  fetchAdminRoles,
-} from "@/lib/admin-queries";
+import { adminKeys, fetchAdminPermissions, fetchAdminRoles } from "@/lib/admin-queries";
 import { useAdminContext } from "@/components/admin/AdminContext";
+import { AdminStatusBadge } from "@/components/admin/AdminStatusBadge";
 import type { Permission, Role } from "@/types";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -21,15 +28,19 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
-  AlertDialog,
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogTitle,
 } from "@/components/ui/dialog";
-import { Input, Label, Textarea } from "@/components/ui/input";
-import { AdminCardsSkeleton } from "@/components/ui/skeleton";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Textarea } from "@/components/ui/textarea";
 
 export default function AdminRolesPage() {
   const queryClient = useQueryClient();
@@ -113,17 +124,12 @@ export default function AdminRolesPage() {
   };
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">Roles & RBAC</h1>
-          <p className="text-xs text-muted mt-0.5">
-            Platform authorization hierarchy and granular permission assignments.
-          </p>
-        </div>
+    <div className="flex flex-col gap-4">
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-sm text-muted-foreground">
+          Platform authorization hierarchy and granular permission assignments.
+        </p>
         <Button
-          type="button"
-          variant="primary"
           size="sm"
           onClick={() => {
             setFormData({ key: "", name: "", description: "" });
@@ -131,12 +137,16 @@ export default function AdminRolesPage() {
           }}
         >
           <Plus className="h-4 w-4" />
-          <span>Create Role</span>
+          Create Role
         </Button>
       </div>
 
       {loadingRoles ? (
-        <AdminCardsSkeleton count={6} />
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <Skeleton key={i} className="h-44 w-full rounded-xl" />
+          ))}
+        </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {roles
@@ -144,46 +154,48 @@ export default function AdminRolesPage() {
             .map((r) => {
               const isProtected = r.is_system || r.key === "owner";
               return (
-                <Card key={r.id} className="flex flex-col justify-between">
+                <Card
+                  key={r.id}
+                  className="bg-gradient-to-t from-primary/5 to-card shadow-xs flex flex-col justify-between"
+                >
                   <CardHeader>
                     <div className="flex items-center justify-between gap-2 mb-1">
-                      <Badge variant="accent" className="font-mono">
+                      <Badge variant="outline" className="font-mono font-normal">
                         {r.key}
                       </Badge>
-                      <Badge variant={isProtected ? "warning" : "success"}>
-                        {isProtected ? "System" : "Custom"}
-                      </Badge>
+                      <AdminStatusBadge
+                        status={isProtected ? "pending" : "active"}
+                        label={isProtected ? "System" : "Custom"}
+                      />
                     </div>
                     <CardTitle>{r.name}</CardTitle>
                     <CardDescription className="line-clamp-2">
                       {r.description || "No description provided."}
                     </CardDescription>
                   </CardHeader>
-                  <CardContent className="pb-4">
-                    <div className="flex items-center justify-between rounded-lg bg-background/60 border border-border/80 px-3 py-2 text-xs">
-                      <span className="text-muted">Assigned Users</span>
-                      <span className="font-mono font-semibold text-foreground tabular-nums">
+                  <CardContent className="pb-3">
+                    <div className="flex items-center justify-between rounded-md border bg-background px-3 py-2 text-xs">
+                      <span className="text-muted-foreground">Assigned Users</span>
+                      <span className="font-mono font-medium tabular-nums">
                         {r.user_count || 0}
                       </span>
                     </div>
                   </CardContent>
-                  <CardFooter className="border-t border-border/80 pt-3 pb-3 justify-between">
+                  <CardFooter className="gap-2 pt-0">
                     <Button
-                      type="button"
                       variant="outline"
                       size="sm"
                       className="flex-1"
                       onClick={() => void openPermissions(r)}
                     >
-                      <KeyRound className="h-3.5 w-3.5 text-[#F7931A]" />
-                      <span>Permissions</span>
+                      <KeyRound className="h-3.5 w-3.5" />
+                      Permissions
                     </Button>
                     {!isProtected && (
                       <Button
-                        type="button"
                         variant="outline"
                         size="icon"
-                        className="text-red-400 hover:text-red-300"
+                        className="h-8 w-8 text-red-500"
                         title="Delete custom role"
                         onClick={() => setDeleteTarget(r)}
                       >
@@ -197,157 +209,136 @@ export default function AdminRolesPage() {
         </div>
       )}
 
-      {/* Permissions Matrix Dialog */}
-      <Dialog
-        open={Boolean(editRole)}
-        onClose={() => !savePermsMutation.isPending && setEditRole(null)}
-        maxWidthClass="max-w-2xl"
-        closeDisabled={savePermsMutation.isPending}
-      >
-        <DialogHeader
-          title={`Permissions · ${editRole?.name || ""}`}
-          description="Toggle capabilities granted to accounts with this role."
-          icon={<Shield className="h-4 w-4 text-[#F7931A]" />}
-          onClose={() => setEditRole(null)}
-        />
-        <DialogContent>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+      <Dialog open={Boolean(editRole)} onOpenChange={(o) => !o && setEditRole(null)}>
+        <DialogContent className="sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Permissions · {editRole?.name}</DialogTitle>
+            <DialogDescription>
+              Toggle capabilities granted to accounts with this role.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-[60vh] overflow-y-auto py-2 pr-1">
             {permissions.map((p) => {
               const checked = selectedPermIds.includes(p.id);
               return (
                 <label
                   key={p.id}
-                  className="flex items-start gap-2.5 rounded-lg border border-border bg-background/60 p-3 cursor-pointer hover:bg-subtle transition-colors"
+                  className="flex items-start gap-2.5 rounded-md border p-3 cursor-pointer hover:bg-muted/50 transition-colors"
                 >
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     checked={checked}
-                    onChange={(e) => {
-                      if (e.target.checked) {
-                        setSelectedPermIds((prev) => [...prev, p.id]);
-                      } else {
-                        setSelectedPermIds((prev) => prev.filter((id) => id !== p.id));
-                      }
+                    className="mt-0.5"
+                    onCheckedChange={(v) => {
+                      if (v) setSelectedPermIds((prev) => [...prev, p.id]);
+                      else setSelectedPermIds((prev) => prev.filter((id) => id !== p.id));
                     }}
-                    className="mt-0.5 rounded border-border accent-[#F7931A]"
                   />
-                  <div className="min-w-0">
-                    <div className="font-mono text-xs font-semibold text-foreground break-all">
-                      {p.key}
-                    </div>
-                    <div className="text-[11px] text-muted mt-0.5">{p.description}</div>
+                  <div className="grid gap-0.5 leading-none min-w-0">
+                    <span className="font-mono text-xs font-medium break-all">{p.key}</span>
+                    <span className="text-xs text-muted-foreground">{p.description}</span>
                   </div>
                 </label>
               );
             })}
           </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setEditRole(null)}
+              disabled={savePermsMutation.isPending}
+            >
+              Cancel
+            </Button>
+            <Button
+              disabled={savePermsMutation.isPending}
+              onClick={() =>
+                editRole &&
+                savePermsMutation.mutate({
+                  roleId: editRole.id,
+                  permission_ids: selectedPermIds,
+                })
+              }
+            >
+              {savePermsMutation.isPending ? "Saving..." : "Save Permissions"}
+            </Button>
+          </DialogFooter>
         </DialogContent>
-        <DialogFooter>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => setEditRole(null)}
-            disabled={savePermsMutation.isPending}
-          >
-            Cancel
-          </Button>
-          <Button
-            type="button"
-            variant="primary"
-            size="sm"
-            disabled={savePermsMutation.isPending}
-            onClick={() => {
-              if (!editRole) return;
-              savePermsMutation.mutate({
-                roleId: editRole.id,
-                permission_ids: selectedPermIds,
-              });
-            }}
-          >
-            {savePermsMutation.isPending ? "Saving..." : "Save Permissions"}
-          </Button>
-        </DialogFooter>
       </Dialog>
 
-      {/* Create Role Dialog */}
-      <Dialog
-        open={createOpen}
-        onClose={() => !createMutation.isPending && setCreateOpen(false)}
-        maxWidthClass="max-w-md"
-        closeDisabled={createMutation.isPending}
-      >
-        <DialogHeader
-          title="Create Custom Role"
-          description="Define a new RBAC identifier and display name."
-          icon={<Plus className="h-4 w-4 text-[#F7931A]" />}
-          onClose={() => setCreateOpen(false)}
-        />
-        <DialogContent className="space-y-4">
-          <div>
-            <Label htmlFor="role-key">Role Key</Label>
-            <Input
-              id="role-key"
-              placeholder="e.g. content_lead"
-              className="font-mono"
-              value={formData.key}
-              onChange={(e) => setFormData({ ...formData, key: e.target.value })}
-            />
+      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Create Custom Role</DialogTitle>
+            <DialogDescription>Define a new RBAC identifier and display name.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <div className="space-y-2">
+              <Label htmlFor="role-key">Role Key</Label>
+              <Input
+                id="role-key"
+                placeholder="e.g. content_lead"
+                className="font-mono"
+                value={formData.key}
+                onChange={(e) => setFormData({ ...formData, key: e.target.value })}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="role-name">Display Name</Label>
+              <Input
+                id="role-name"
+                placeholder="e.g. Content Lead"
+                value={formData.name}
+                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="role-desc">Description</Label>
+              <Textarea
+                id="role-desc"
+                rows={2}
+                placeholder="Role responsibilities..."
+                value={formData.description}
+                onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+              />
+            </div>
           </div>
-          <div>
-            <Label htmlFor="role-name">Display Name</Label>
-            <Input
-              id="role-name"
-              placeholder="e.g. Content Lead"
-              value={formData.name}
-              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-            />
-          </div>
-          <div>
-            <Label htmlFor="role-desc">Description</Label>
-            <Textarea
-              id="role-desc"
-              rows={2}
-              placeholder="Role responsibilities..."
-              value={formData.description}
-              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-            />
-          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setCreateOpen(false)}
+              disabled={createMutation.isPending}
+            >
+              Cancel
+            </Button>
+            <Button
+              disabled={createMutation.isPending || !formData.key.trim() || !formData.name.trim()}
+              onClick={() => createMutation.mutate(formData)}
+            >
+              {createMutation.isPending ? "Creating..." : "Create Role"}
+            </Button>
+          </DialogFooter>
         </DialogContent>
-        <DialogFooter>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => setCreateOpen(false)}
-            disabled={createMutation.isPending}
-          >
-            Cancel
-          </Button>
-          <Button
-            type="button"
-            variant="primary"
-            size="sm"
-            disabled={createMutation.isPending || !formData.key.trim() || !formData.name.trim()}
-            onClick={() => createMutation.mutate(formData)}
-          >
-            {createMutation.isPending ? "Creating..." : "Create Role"}
-          </Button>
-        </DialogFooter>
       </Dialog>
 
-      <AlertDialog
-        open={Boolean(deleteTarget)}
-        onClose={() => setDeleteTarget(null)}
-        isPending={deleteMutation.isPending}
-        title={`Delete role ${deleteTarget?.name}?`}
-        description="Members assigned this custom role will lose its permissions."
-        confirmText="Delete Role"
-        onConfirm={() => {
-          if (!deleteTarget) return;
-          deleteMutation.mutate(deleteTarget.id);
-        }}
-      />
+      <AlertDialog open={Boolean(deleteTarget)} onOpenChange={(o) => !o && setDeleteTarget(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete role {deleteTarget?.name}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Members assigned this custom role will lose its permissions.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleteMutation.isPending}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={deleteMutation.isPending}
+              onClick={() => deleteTarget && deleteMutation.mutate(deleteTarget.id)}
+            >
+              {deleteMutation.isPending ? "Deleting..." : "Delete Role"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

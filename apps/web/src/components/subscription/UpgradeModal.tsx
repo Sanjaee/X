@@ -42,6 +42,7 @@ interface CryptoCurrencyOption {
   min_amount?: string;
   name: string;
   icon: string;
+  image_url?: string;
   price_usd?: string;
   priceUsd?: string;
   price_usd_numeric?: number;
@@ -324,6 +325,7 @@ export function UpgradeModal() {
   const [selectedCoin, setSelectedCoin] = useState<string>('');
   const [coinSearch, setCoinSearch] = useState('');
   const [loadingCoins, setLoadingCoins] = useState(false);
+  const [failedIcons, setFailedIcons] = useState<Record<string, boolean>>({});
 
   // Checkout and Payment state (Zacrypt white-label Bitcoin | Manual transfer)
   const [paymentMethod, setPaymentMethod] = useState<'whitelabel' | 'manual'>('whitelabel');
@@ -1387,11 +1389,17 @@ export function UpgradeModal() {
                                 )}
                               >
                                 <div className={cn('flex items-center', isSingle ? 'gap-3' : 'flex-col')}>
-                                  {coin.icon ? (
+                                  {(coin.image_url || coin.icon) && !failedIcons[coinCode] ? (
                                     <img
-                                      src={coin.icon}
+                                      src={coin.image_url || coin.icon}
                                       alt={coin.name}
-                                      className={cn('object-contain', isSingle ? 'w-9 h-9' : 'w-7 h-7 mb-1.5')}
+                                      onError={() =>
+                                        setFailedIcons((prev) => ({ ...prev, [coinCode]: true }))
+                                      }
+                                      className={cn(
+                                        'rounded-full object-contain shrink-0',
+                                        isSingle ? 'w-10 h-10' : 'w-8 h-8 mb-1.5'
+                                      )}
                                     />
                                   ) : (
                                     <div

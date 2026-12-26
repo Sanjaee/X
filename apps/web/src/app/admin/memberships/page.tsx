@@ -6,6 +6,7 @@ import { Sliders } from "lucide-react";
 import { apiRequest } from "@/lib/api";
 import { adminKeys, fetchAdminMemberships } from "@/lib/admin-queries";
 import { useAdminContext } from "@/components/admin/AdminContext";
+import { AdminStatusBadge } from "@/components/admin/AdminStatusBadge";
 import { TierBadge } from "@/components/common/TierPresentation";
 import { UserNameWithRole } from "@/components/ui/UserNameWithRole";
 import type { MembershipPlan } from "@/types";
@@ -22,11 +23,15 @@ import {
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogTitle,
 } from "@/components/ui/dialog";
-import { Input, Label } from "@/components/ui/input";
-import { AdminCardsSkeleton } from "@/components/ui/skeleton";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Separator } from "@/components/ui/separator";
+import { Skeleton } from "@/components/ui/skeleton";
 
 const formatPlanPrice = (amountCents: number, currency?: string): string => {
   const safeVal = Math.max(0, Number.isFinite(amountCents) ? amountCents : 0);
@@ -129,34 +134,36 @@ export default function AdminMembershipsPage() {
   };
 
   return (
-    <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-foreground">
-          Memberships & Quotas
-        </h1>
-        <p className="text-xs text-muted mt-0.5">
-          Configure USD tier pricing, daily post allowances, and media limits.
-        </p>
-      </div>
+    <div className="flex flex-col gap-4">
+      <p className="text-sm text-muted-foreground">
+        Configure USD tier pricing, daily post allowances, and media limits.
+      </p>
 
       {isLoading ? (
-        <AdminCardsSkeleton count={3} />
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <Skeleton key={i} className="h-72 w-full rounded-xl" />
+          ))}
+        </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {plans.map((plan) => (
-            <Card key={plan.id} className="flex flex-col justify-between">
+            <Card
+              key={plan.id}
+              className="bg-gradient-to-t from-primary/5 to-card shadow-xs flex flex-col justify-between"
+            >
               <CardHeader>
                 <div className="flex items-center justify-between gap-2 mb-1">
-                  <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-muted">
-                    {plan.key} Tier
-                  </span>
+                  <Badge variant="outline" className="font-mono uppercase text-[10px] font-normal">
+                    {plan.key}
+                  </Badge>
                   <TierBadge tier={plan.key} />
                 </div>
-                <CardTitle className="text-lg">{plan.name}</CardTitle>
+                <CardTitle>{plan.name}</CardTitle>
                 <CardDescription>{plan.description}</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="rounded-lg bg-background/60 border border-border/80 px-3 py-2 flex items-center gap-2 text-xs text-muted">
+                <div className="rounded-md border bg-background px-3 py-2 flex items-center gap-2 text-xs text-muted-foreground">
                   <span>Preview:</span>
                   <UserNameWithRole
                     displayName={currentUser?.display_name || currentUser?.username || plan.name}
@@ -165,37 +172,36 @@ export default function AdminMembershipsPage() {
                   />
                 </div>
 
-                <div className="rounded-lg bg-subtle border border-border/80 p-3 flex items-center justify-between">
+                <div className="rounded-md border bg-muted/40 p-3 flex items-center justify-between">
                   <div className="flex items-baseline gap-1 whitespace-nowrap">
-                    <span className="text-lg font-bold tracking-tight tabular-nums text-emerald-400">
+                    <span className="text-lg font-semibold tracking-tight tabular-nums">
                       {formatPlanPrice(plan.price_amount_cents, plan.currency)}
                     </span>
-                    <span className="text-xs text-muted">/ {plan.billing_interval}</span>
+                    <span className="text-xs text-muted-foreground">/ {plan.billing_interval}</span>
                   </div>
-                  {plan.key !== "free" && <Badge variant="accent">Active</Badge>}
+                  {plan.key !== "free" && <AdminStatusBadge status="active" />}
                 </div>
 
                 <div className="space-y-2 text-xs">
                   {plan.entitlements?.map((ent) => (
-                    <div key={ent.id} className="flex items-center justify-between text-muted">
-                      <span>{ent.entitlement_key}</span>
-                      <span className="font-mono font-semibold text-foreground tabular-nums">
+                    <div key={ent.id} className="flex items-center justify-between">
+                      <span className="text-muted-foreground">{ent.entitlement_key}</span>
+                      <span className="font-mono font-medium tabular-nums">
                         {ent.limit_value} {ent.unit}
                       </span>
                     </div>
                   ))}
                 </div>
               </CardContent>
-              <CardFooter className="border-t border-border/80 pt-3 pb-3">
+              <CardFooter className="pt-0">
                 <Button
-                  type="button"
                   variant="outline"
                   size="sm"
                   className="w-full"
                   onClick={() => openEditor(plan)}
                 >
-                  <Sliders className="h-3.5 w-3.5 text-[#F7931A]" />
-                  <span>Configure Price & Quotas</span>
+                  <Sliders className="h-3.5 w-3.5" />
+                  Configure Price & Quotas
                 </Button>
               </CardFooter>
             </Card>
@@ -203,69 +209,62 @@ export default function AdminMembershipsPage() {
         </div>
       )}
 
-      <Dialog
-        open={Boolean(selectedPlan)}
-        onClose={() => !saveMutation.isPending && setSelectedPlan(null)}
-        maxWidthClass="max-w-lg"
-        closeDisabled={saveMutation.isPending}
-      >
-        <DialogHeader
-          title={`Configure · ${selectedPlan?.name || ""}`}
-          description="Adjust display metadata, USD pricing, and quota entitlements."
-          icon={<Sliders className="h-4 w-4 text-[#F7931A]" />}
-          onClose={() => setSelectedPlan(null)}
-        />
-        <DialogContent className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <Label htmlFor="plan-name">Display Name</Label>
-              <Input
-                id="plan-name"
-                value={planPriceForm.name}
-                onChange={(e) => setPlanPriceForm({ ...planPriceForm, name: e.target.value })}
-              />
+      <Dialog open={Boolean(selectedPlan)} onOpenChange={(o) => !o && setSelectedPlan(null)}>
+        <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Configure · {selectedPlan?.name}</DialogTitle>
+            <DialogDescription>
+              Adjust display metadata, USD pricing, and quota entitlements.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label htmlFor="plan-name">Display Name</Label>
+                <Input
+                  id="plan-name"
+                  value={planPriceForm.name}
+                  onChange={(e) => setPlanPriceForm({ ...planPriceForm, name: e.target.value })}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="plan-usd">Monthly Price (USD)</Label>
+                <Input
+                  id="plan-usd"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  className="font-mono"
+                  disabled={selectedPlan?.key === "free"}
+                  value={planPriceForm.price_usd}
+                  onChange={(e) =>
+                    setPlanPriceForm({ ...planPriceForm, price_usd: e.target.value })
+                  }
+                />
+                <p className="text-[11px] text-muted-foreground">
+                  {formatPlanPrice(
+                    Math.round(parseFloat(planPriceForm.price_usd || "0") * 100),
+                    "USD"
+                  )}
+                </p>
+              </div>
             </div>
-            <div>
-              <Label htmlFor="plan-usd">Monthly Price (USD)</Label>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="plan-desc">Description</Label>
               <Input
-                id="plan-usd"
-                type="number"
-                step="0.01"
-                min="0"
-                className="font-mono"
-                disabled={selectedPlan?.key === "free"}
-                value={planPriceForm.price_usd}
+                id="plan-desc"
+                value={planPriceForm.description}
                 onChange={(e) =>
-                  setPlanPriceForm({ ...planPriceForm, price_usd: e.target.value })
+                  setPlanPriceForm({ ...planPriceForm, description: e.target.value })
                 }
               />
-              <span className="text-[11px] text-muted mt-1 block">
-                {formatPlanPrice(
-                  Math.round(parseFloat(planPriceForm.price_usd || "0") * 100),
-                  "USD"
-                )}{" "}
-                (auto-converted at checkout)
-              </span>
             </div>
-          </div>
 
-          <div>
-            <Label htmlFor="plan-desc">Description</Label>
-            <Input
-              id="plan-desc"
-              value={planPriceForm.description}
-              onChange={(e) =>
-                setPlanPriceForm({ ...planPriceForm, description: e.target.value })
-              }
-            />
-          </div>
+            <Separator />
 
-          <div className="pt-3 border-t border-border">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-muted mb-3">
-              Quota Entitlements
-            </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
+              <div className="space-y-1.5">
                 <Label htmlFor="q-posts">Daily Posts Limit</Label>
                 <Input
                   id="q-posts"
@@ -280,7 +279,7 @@ export default function AdminMembershipsPage() {
                   }
                 />
               </div>
-              <div>
+              <div className="space-y-1.5">
                 <Label htmlFor="q-len">Max Post Length (max 1,000)</Label>
                 <Input
                   id="q-len"
@@ -295,11 +294,8 @@ export default function AdminMembershipsPage() {
                     })
                   }
                 />
-                <span className="text-[11px] text-muted mt-1 block">
-                  API enforces a hard cap of 1,000 characters.
-                </span>
               </div>
-              <div>
+              <div className="space-y-1.5">
                 <Label htmlFor="q-img">Max Images per Post</Label>
                 <Input
                   id="q-img"
@@ -314,7 +310,7 @@ export default function AdminMembershipsPage() {
                   }
                 />
               </div>
-              <div>
+              <div className="space-y-1.5">
                 <Label htmlFor="q-vid">Max Videos per Post</Label>
                 <Input
                   id="q-vid"
@@ -329,7 +325,7 @@ export default function AdminMembershipsPage() {
                   }
                 />
               </div>
-              <div>
+              <div className="space-y-1.5">
                 <Label htmlFor="q-vmin">Max Video Length (min)</Label>
                 <Input
                   id="q-vmin"
@@ -344,7 +340,7 @@ export default function AdminMembershipsPage() {
                   }
                 />
               </div>
-              <div>
+              <div className="space-y-1.5">
                 <Label htmlFor="q-mb">Max File Size (MB)</Label>
                 <Input
                   id="q-mb"
@@ -361,27 +357,22 @@ export default function AdminMembershipsPage() {
               </div>
             </div>
           </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setSelectedPlan(null)}
+              disabled={saveMutation.isPending}
+            >
+              Cancel
+            </Button>
+            <Button
+              disabled={saveMutation.isPending}
+              onClick={() => selectedPlan && saveMutation.mutate(selectedPlan)}
+            >
+              {saveMutation.isPending ? "Saving..." : "Save Price & Quotas"}
+            </Button>
+          </DialogFooter>
         </DialogContent>
-        <DialogFooter>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => setSelectedPlan(null)}
-            disabled={saveMutation.isPending}
-          >
-            Cancel
-          </Button>
-          <Button
-            type="button"
-            variant="primary"
-            size="sm"
-            disabled={saveMutation.isPending}
-            onClick={() => selectedPlan && saveMutation.mutate(selectedPlan)}
-          >
-            {saveMutation.isPending ? "Saving..." : "Save Price & Quotas"}
-          </Button>
-        </DialogFooter>
       </Dialog>
     </div>
   );

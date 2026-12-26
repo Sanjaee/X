@@ -85,6 +85,7 @@ type CryptoCurrency struct {
 	MinAmount           string  `json:"min_amount,omitempty"`
 	TokenMint           string  `json:"token_mint,omitempty"`
 	Icon                string  `json:"icon"`
+	ImageURL            string  `json:"image_url,omitempty"`
 	PriceUsd            string  `json:"price_usd,omitempty"`
 	PriceUsdNumeric     float64 `json:"price_usd_numeric,omitempty"`
 	Change24hPct        float64 `json:"change_24h_pct,omitempty"`
@@ -309,6 +310,11 @@ func (g *CryptoGateway) parseCurrenciesResponse(body []byte) ([]CryptoCurrency, 
 			}
 		} else if c.PriceUsd == "" && c.PriceUsdNumeric > 0 {
 			c.PriceUsd = fmt.Sprintf("%.2f", c.PriceUsdNumeric)
+		}
+		if strings.TrimSpace(c.ImageURL) == "" && strings.TrimSpace(c.Icon) != "" {
+			c.ImageURL = strings.TrimSpace(c.Icon)
+		} else if strings.TrimSpace(c.Icon) == "" && strings.TrimSpace(c.ImageURL) != "" {
+			c.Icon = strings.TrimSpace(c.ImageURL)
 		}
 		normalized = append(normalized, c)
 	}
